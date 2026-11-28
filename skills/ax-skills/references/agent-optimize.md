@@ -1,6 +1,6 @@
 # AxAgent Optimization and Evaluation
 
-Use for `agent.optimize(...)`, task datasets, judge options, optimization targets, evaluation semantics, delegation tuning, and saved `optimizedProgram` artifacts in `@ax-llm/ax`. Source API snapshot: 25.4.13. Configure a runnable agent first; see [agent authoring](agent.md). Generic `ax(...)`/`flow(...)` tuning with top-level `optimize(program, train, metric, options)` belongs in [GEPA](gepa.md), not this agent workflow. Keep examples short and copyable; repeat general agent guidance only when needed.
+Use for `agent.optimize(...)`, task datasets, judge options, optimization targets, evaluation semantics, delegation tuning, and saved `optimizedProgram` artifacts in `@ax-llm/ax`. Source API snapshot: 25.4.14. Configure a runnable agent first; see [agent authoring](agent.md). Generic `ax(...)`/`flow(...)` tuning with top-level `optimize(program, train, metric, options)` belongs in [GEPA](gepa.md), not this agent workflow. Keep examples short and copyable; repeat general agent guidance only when needed.
 
 ## Defaults and target selection
 
@@ -138,6 +138,8 @@ assistant.applyOptimization(result.optimizedProgram!);
 Use for crisp correctness plus cost/behavior tradeoffs, including exact actions, tool/child-call counts, and turn budgets.
 
 `prediction.functionCalls` contains recorded tool and child-call attempts, not dispatch counts. For example, a batch member can be recorded when reauthorization fails after `onFunctionCall` but before its handler runs. Use handler-side evidence to verify dispatch, and verify actual effects in the application when they matter; a matching `qualifiedName` establishes only a recorded attempt ([25.4.13 source map](https://unpkg.com/@ax-llm/ax@25.4.13/index.js.map), `../agent/agentInternal/runtimeGlobals.ts:203–259,632–668`, `pipelineForwardForEvaluation.ts:201–214`).
+
+A [global execution guard](agent-observability.md#global-execution-guard) can deny a child run after the parent has observed the call. In `batch(...)`, that denial is terminal, not an ordinary rejected member result. Neither the parent observer nor a call record proves the child ran.
 
 For model cost, use observed provider usage rather than action counts: a cutoff re-ask can spend another model request without adding an action-log turn. In the two-actor pipeline `prediction.turnCount` is the executor action-log count when the executor runs, otherwise the distiller's; it is not the total provider request count. See [usage and traces](agent-observability.md#chat-logs-usage-and-traces).
 

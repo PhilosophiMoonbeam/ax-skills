@@ -1,6 +1,6 @@
 # Executable Ax Examples
 
-Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25.4.13**. CLI discovery declares **39 flat modules** and **242 cases**; see [observed acceptance](#observed-acceptance-boundary) for separate execution evidence. This is an executable layer beside the guides, not another skill or a replacement for API contracts. Links resolve relative to this file; run the commands below from the installed skill root.
+Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25.4.14**. The declared inventory is **39 flat modules** and **249 cases**; see the [current release routes](#25414-release-and-runtime-boundaries) and the separate [acceptance boundary](#observed-acceptance-boundary). This is an executable layer beside the guides, not another skill or a replacement for API contracts. Links resolve relative to this file; run the commands below from the installed skill root.
 
 ## Select, then run
 
@@ -25,7 +25,7 @@ The frozen install downloads packages and writes `examples/node_modules` with li
 
 ### Complete offline acceptance
 
-The default `offline` script runs **239** trusted/scripted cases on Bun. The three Node-only cases below complete the **242-case** inventory. Use **Node 24.15.0** (the verified exception version) on `PATH`; `offline:node` and `live:node` use Node's native TypeScript type stripping.
+The default `offline` script selects **246** trusted/scripted cases on Bun. The three Node-only cases below complete the **249-case** inventory. Use **Node 24.15.0** (the previously verified exception version) on `PATH`; `offline:node` and `live:node` use Node's native TypeScript type stripping.
 
 ```sh
 bun run --no-env-file --cwd examples setup:sqlite
@@ -137,9 +137,25 @@ These cases use injected I/O, not live services or model-quality evidence. Follo
 
 For the browser surface, run `bun run --no-env-file --cwd examples build:browser` to bundle with Bun, serve `examples/browser/` with a local static HTTP server and open `chrome-ai.html`. `check` includes this entry. Only a compatible Chrome profile can run its local model; scripted adapter fixtures and an unavailable-state rendering do not establish Gemini Nano inference. No model session or download starts on import.
 
+## 25.4.14 release and runtime boundaries
+
+Select one owning guide and exact ID. These seven additions are Bun offline cases against the pinned SDK with injected I/O; no credentials, billed models or external services are needed.
+
+| Exact case ID / module | Contract to inspect |
+| --- | --- |
+| [`15-observability/attributed-execution-guard`](15-observability.ts) | [Observability](../references/agent-observability.md): the awaited global gate receives merged attribution; denial is distinct from best-effort usage observation. |
+| [`16-flow/execution-guard-before-cache`](16-flow.ts) | [Flow](../references/flow.md): the run gate executes before cache lookup and node work. |
+| [`32-executor-context/stage-description-isolation`](32-executor-context.ts) | [RLM](../references/agent-rlm.md): the distiller receives `contextOptions.description`; each stage keeps its own prompt addendum. |
+| [`04-providers/gemini-tool-media`](04-providers.ts) | [Providers](../references/ai.md): Gemini tool-result media uses provider-specific wire parts. |
+| [`04-providers/openai-routed-chat-state`](04-providers.ts) | [Providers](../references/ai.md): OpenAI Chat's Responses route preserves response state for continuation. |
+| [`03-tools-streaming/responses-optional-arguments`](03-tools-streaming.ts) | [Generators](../references/gen.md): Responses function tools send `strict: false` so optional arguments may be omitted; strict structured response schemas remain separate. |
+| [`27-provider-replay/native-session-guard`](27-provider-replay.ts) | [Providers](../references/ai.md): the native OpenAI Responses session checks response requests before transport, including continuation. |
+
+Use the separate [native AWS guide](../references/ai.md#aws-bedrock) for `@ax-llm/ax-ai-aws-bedrock` GPT-6.2 Sol/Astra; these cases neither install that optional package nor qualify AWS or Mantle. Generated-language parity and the internal LRU change are source scope, not additional runnable cases.
+
 ## 25.4.13 release and runtime boundaries
 
-Select one owning guide and exact case. The four **new** IDs are marked below; the other IDs retain or amend existing routes.
+These routes record the historical 25.4.13 release origin. The four IDs marked **New** were new in that release; the other IDs retained or amended existing routes.
 
 | Exact case ID / module | Contract to inspect |
 | --- | --- |
@@ -194,6 +210,8 @@ The protocol/playbook rows need only the pinned SDK, scripted AI and owned local
 
 ## Observed acceptance boundary
 
-The exact [examples audit](../assets/examples-audit.json) and [coverage audit](../assets/coverage-audit.json) receipts for root task `ax-skills-b6v` cover the published 25.4.13 integration at `8488a0f9afea4af0ca482a0eb8503cb3e7ba7b34`, not the Bun 1.4.5/Biome migration or later edits. On **2026-11-19 UTC**, CLI discovery listed **242 cases in 39 modules**; the separate full offline run used the old `node --import tsx run.ts` script, executed all 242 and exited 0. It recorded **zero model HTTP requests**, 197 fixture HTTP requests and 53 loopback connections. Strict TypeScript and the then-esbuild browser build also exited 0; the build does not qualify browser inference. None of these results establishes live quality, independent review, generated-language parity or whole-root semantic acceptance.
+The [current examples audit](../assets/examples-audit.json) (schema 5) and [current coverage audit](../assets/coverage-audit.json) (schema 7) separate `current` from the immutable `historical_baseline` at `746b05a`. The inventory and commands above specify the current integration gate, not observed 25.4.14 results.
+
+The historical [examples audit](https://github.com/PhilosophiMoonbeam/ax-skills/blob/746b05a20856db0e835ca1e0307c797e6e8f571d/skills/ax-skills/assets/examples-audit.json) and [coverage audit](https://github.com/PhilosophiMoonbeam/ax-skills/blob/746b05a20856db0e835ca1e0307c797e6e8f571d/skills/ax-skills/assets/coverage-audit.json) receipts for root task `ax-skills-b6v` cover the published 25.4.13 integration at `8488a0f9afea4af0ca482a0eb8503cb3e7ba7b34`, not the Bun 1.4.5/Biome migration or later edits. On **2026-11-19 UTC**, CLI discovery listed **242 cases in 39 modules**; the separate full offline run used the old `node --import tsx run.ts` script, executed all 242 and exited 0. It recorded **zero model HTTP requests**, 197 fixture HTTP requests and 53 loopback connections. Strict TypeScript and the then-esbuild browser build also exited 0; the build does not qualify browser inference. None of these results establishes live quality, independent review, generated-language parity or whole-root semantic acceptance.
 
 Earlier receipts at `58063332e6433ad46c73bc5237478cb58eab68f2` separately record **238 offline cases in 39 modules** passing on **2026-11-17**, with zero model HTTP requests, 197 fixture HTTP requests and 53 loopback connections. Zero model HTTP is not zero network traffic. See the archived [examples audit](https://github.com/PhilosophiMoonbeam/ax-skills/blob/58063332e6433ad46c73bc5237478cb58eab68f2/skills/ax-skills/assets/examples-audit.json) and [coverage audit](https://github.com/PhilosophiMoonbeam/ax-skills/blob/58063332e6433ad46c73bc5237478cb58eab68f2/skills/ax-skills/assets/coverage-audit.json).

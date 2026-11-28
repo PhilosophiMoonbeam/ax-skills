@@ -1,6 +1,6 @@
 # Ax Library Quick Reference
 
-Ax (`@ax-llm/ax`) is a TypeScript library for type-safe LLM signatures, streaming, and multiple providers. Use this overview for `ax()`, `ai()`, `f()`, `s()`, `agent()`, `flow()`, `AxGen`, `AxAgent`, and `AxFlow`; use the focused companion references for detailed contracts. Source API snapshot: 25.4.13.
+Ax (`@ax-llm/ax`) is a TypeScript library for type-safe LLM signatures, streaming, and multiple providers. Use this overview for `ax()`, `ai()`, `f()`, `s()`, `agent()`, `flow()`, `AxGen`, `AxAgent`, and `AxFlow`; use the focused companion references for detailed contracts. Source API snapshot: Ax 25.4.14.
 
 Companion guidance: [AI providers](ai.md) covers providers, routing, and adaptive balancing; [Typesafe/Jev](typesafe.md) covers focused semantic judgments, host-owned policy, criteria and native scoring; [signatures](signature.md) covers signatures and types; [generators](gen.md) covers generator behavior. For agents, select [core agents/tools](agent.md), [runtime/RLM/delegation](agent-rlm.md), [callbacks/logs/usage](agent-observability.md), [recall/dynamic skills](agent-memory-skills.md), or [tuning/evaluation](agent-optimize.md). See [flows](flow.md) for workflows and [GEPA](gepa.md) for top-level `optimize(...)`, BootstrapFewShot-to-GEPA migration, and Pareto optimization.
 
@@ -101,6 +101,24 @@ Load only the owning section for the task, then select its module through the [e
 | Configure Hydrogen thinking levels, schema/tools and bounded output | [Gemini 4 Hydrogen](ai.md#gemini-4-hydrogen); the two Hydrogen cases in `04-providers`. |
 | Supply citable documents, reject incompatible native JSON, retain request-local source/passage associations | [Anthropic document citations](ai.md#anthropic-document-citations), then [normalized logs/usage](gen.md#normalized-chat-logs-and-usage) only for generation accounting; `37-document-citations`. Native citation provenance records attribution, not answer truth. |
 | Distinguish repeated object references from real ancestor cycles | [Shared-reference serialization](agent-rlm.md#shared-references-are-not-cycles); `32-executor-context/shared-reference-serialization`. |
+
+## Generated 25414 contracts
+
+These are bounded Ax 25.4.14 source and upstream conformance claims, not five-language runtime qualification by this collection. See [RLM runtime scope](agent-rlm.md#generated-runtime-scope) and [central observability](agent-observability.md#centralized-usage-observer) for runtime and attribution contracts.
+
+- The generated process-wide execution guard follows the attributed policy in [#922](https://github.com/ax-llm/ax/pull/922). Install a callback through the binding below; clear it using the same setter:
+
+  | Binding | Setter | Clear |
+  | --- | --- | --- |
+  | Python | `set_before_execution` | `set_before_execution(None)` |
+  | C++ | `axllm::set_before_execution` | `axllm::set_before_execution({})` |
+  | Rust | `set_before_execution` | `set_before_execution(None)` |
+  | Go | `axllm.SetBeforeExecution` | `axllm.SetBeforeExecution(nil)` |
+  | Java | `AxGlobals.setBeforeExecution` | `AxGlobals.setBeforeExecution(null)` |
+
+- The [tagged AxIR backlog](https://raw.githubusercontent.com/ax-llm/ax/25.4.14/docs/AXIR_BACKLOG.md) records embedded-JavaScript coverage for discovery before dispatch, observation pauses, ordered data batches with failed members, and replay that retains initialized bindings without representing unexecuted statements as effects. Separate forward and streaming clarification fixtures cover restoring shared distiller bindings. Detached rejections are reported to their owning turn; the runtime fixtures also cover handled rejections, stale resolvers, and timeout recovery.
+- The Python [`runtime-quickjs` extra](https://raw.githubusercontent.com/ax-llm/ax/25.4.14/packages/python/pyproject.toml) runs QuickJS through Wasmtime; Java's [optional QuickJS profile](https://raw.githubusercontent.com/ax-llm/ax/25.4.14/packages/java/examples/runtime_profiles/README.md) runs it through Chicory. The rejection-tracker evidence is for these tagged profiles, not arbitrary embedded engines.
+- [#916](https://github.com/ax-llm/ax/pull/916) fixes an internal TypeScript LRU: stored falsy values refresh recency and falsy keys remain eligible for eviction. `LRUCache` is not exported from `@ax-llm/ax`; there is no new API or setting. The [shared generated scanner](https://raw.githubusercontent.com/ax-llm/ax/25.4.14/ir/axcore/stream.axir) recomputes partial prefixes and has no LRU or eviction path.
 
 ## Docker session fixes (25.4.13)
 
@@ -341,10 +359,10 @@ Select [`18-event-resume/owned-pause-resume`](../examples/18-event-resume.ts) fo
 
 ## Resources
 
-Prefer the bundled [examples index](../examples/INDEX.md) for version-pinned runnable cases and their evidence. The upstream resources below preserve the original quickstart's working-example routes; `main` is moving source, not pinned execution evidence:
+Prefer the bundled [examples index](../examples/INDEX.md) for version-pinned runnable cases and their evidence. These upstream quickstart routes are tagged source, not local execution evidence:
 
-- [Standard Schema (zod)](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/standard-schema.ts): zod with `f()` and `fn()`.
-- [Chat Log](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/chat-log.ts): conversation history and multi-step tool calls.
-- [Marketing](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/marketing.ts): product use case.
-- [MCP Integration](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/mcp-client-memory.ts): MCP integration.
-- [Original Typesafe/Jev guidance](https://github.com/ax-llm/ax/blob/main/src/ax/skills/ax-typesafe.md): upstream resource; local guidance is [Typesafe/Jev](typesafe.md).
+- [Standard Schema (zod)](https://raw.githubusercontent.com/ax-llm/ax/25.4.14/src/examples/standard-schema.ts): zod with `f()` and `fn()`.
+- [Chat Log](https://raw.githubusercontent.com/ax-llm/ax/25.4.14/src/examples/chat-log.ts): conversation history and multi-step tool calls.
+- [Marketing](https://raw.githubusercontent.com/ax-llm/ax/25.4.14/src/examples/marketing.ts): product use case.
+- [MCP Integration](https://raw.githubusercontent.com/ax-llm/ax/25.4.14/src/examples/mcp-client-memory.ts): MCP integration.
+- [Upstream Typesafe/Jev guidance](https://raw.githubusercontent.com/ax-llm/ax/25.4.14/src/ax/skills/ax-typesafe.md): local guidance is [Typesafe/Jev](typesafe.md).

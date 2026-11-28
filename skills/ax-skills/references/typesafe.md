@@ -1,8 +1,10 @@
 # Typed decisions: Typesafe / Jev, OpenAI and Gemini
 
-Use for TypeScript decision signatures, native questions, probabilities, rubric scores, evidence and explicit hybrid generation. Source API snapshot: 25.4.13. Jev-specific details include structured criteria and experimental images/Box. Select `name: 'typesafe'` for Jev (`jev-latest` by default); neither Jev nor the dedicated OpenAI/Gemini Decisions endpoints is a freeform generation or tool-use provider. Official Jev adapter/native clients also cover Python, Java, C++, Go and Rust; use each package's syntax and qualify target behavior rather than assuming universal parity.
+Use for TypeScript decision signatures, native questions, probabilities, rubric scores, evidence and explicit hybrid generation. Source API snapshot: Ax 25.4.14. Jev-specific details include structured criteria and experimental images/Box. Select `name: 'typesafe'` for Jev (`jev-latest` by default); neither Jev nor the dedicated OpenAI/Gemini Decisions endpoints is a freeform generation or tool-use provider. Official Jev adapter/native clients also cover Python, Java, C++, Go and Rust; use each package's syntax and qualify target behavior rather than assuming universal parity.
 
 Jev supplies observable semantic judgments → host facts/policy/effects, not direct decision authority. Compute exact arithmetic, counts, dates and lookups in code first; ask only questions whose answers feed an explicit host rule.
+
+For the live TypeSafe service, start at the [provider documentation index](https://docs.typesafe.ai/llms.txt) and use the [OpenAPI document](https://api.typesafe.ai/openapi.json) for exact HTTP request and response schemas. For calls through Ax, use the installed Ax version's types and validation; provider docs do not expand Ax 25.4.14 support. Where they differ, report the two contracts separately. If live docs are unavailable, identify the pinned source used and leave current service behavior unconfirmed.
 
 ## Choose an interface
 
@@ -115,11 +117,11 @@ Send still PNG/JPEG as raw base64 or matching image data URLs, never hosted URLs
 
 Native assets use `assets: { [reference]: { type: 'image', format: 'png' | 'jpg' | 'jpeg', data_base64: string } }`. Include references in state, question instructions, or criteria. References match substrings in string values; use unique long references, preferably UUIDs. Box questions are `{ type: 'box', instructions: 'The target in photo' }`, with no criteria, returning `{ type: 'box', box: { top, bottom, left, right }, confidence }`. The client does not support multipart uploads.
 
-**Pinned SDK versus current OpenAPI:** Ax requires Box instructions (not null or a blank string), at least one referenced image asset, no Box criteria, and finite numeric confidence in `[0, 1]` on the native answer. The provider OpenAPI requires only the Box question `type` and permits nullable answer confidence. Ax rejects null or missing native Box confidence even though the provider schema permits null. The generic `AxBoxEvidence.confidence?` shape does not relax this transport validation. This is a source-backed compatibility limitation, not a reproduced live failure; do not synthesize confidence or silently substitute a region. Compare the [released declarations](https://unpkg.com/@ax-llm/ax@25.4.13/index.d.ts), [released validation source map](https://unpkg.com/@ax-llm/ax@25.4.13/index.js.map) (`ai/typesafe/validate.ts`), and [current OpenAPI](https://docs.typesafe.ai/api/system-one).
+**Pinned SDK versus current OpenAPI:** Ax requires Box instructions (not null or a blank string), at least one referenced image asset, no Box criteria, and finite numeric confidence in `[0, 1]` on the native answer. The provider OpenAPI requires only the Box question `type` and permits nullable answer confidence. Ax rejects null or missing native Box confidence even though the provider schema permits null. The generic `AxBoxEvidence.confidence?` shape does not relax this transport validation. This is a source-backed compatibility limitation, not a reproduced live failure; do not synthesize confidence or silently substitute a region. Compare the [25.4.14 declarations](https://unpkg.com/@ax-llm/ax@25.4.14/index.d.ts), [tagged core validation](https://raw.githubusercontent.com/ax-llm/ax/25.4.14/src/ax/ai/typesafe/validate.ts), and [System One HTTP reference](https://docs.typesafe.ai/api/system-one).
 
 Generative vision providers use the same Box signature with validated JSON schema; evidence has `provenance.source: 'elicited'` and no invented confidence. Jev supplies native provenance and requires numeric native confidence in this SDK. OpenAI Decisions supports inline images for boolean/class/score questions, but has no documented native Box primitive: Ax rejects Box outputs before transport. Use a generative OpenAI vision model for Box.
 
-**Upstream source scope:** The Ax Typesafe guide describes Jev Image/Box signatures and runnable localization examples for TypeScript, Python, Java, C++, Go, and Rust. The Ax signature guide documents TypeScript Box fields and describes generated-language Box support as AxIR backlog work. The guides disagree about generated-language scope; the Jev examples do not establish which general Box field forms each generated package supports. This reference establishes the TypeScript contract only. See the [signature scope note](signature.md#bounding-boxes) and upstream [Images](https://docs.typesafe.ai/images) / [Box](https://docs.typesafe.ai/primitives/box) contracts.
+**Upstream source scope:** The [tagged Typesafe guide](https://raw.githubusercontent.com/ax-llm/ax/25.4.14/src/ax/skills/ax-typesafe.md) describes Jev Image/Box signatures and runnable localization examples for TypeScript, Python, Java, C++, Go, and Rust. The [tagged signature guide](https://raw.githubusercontent.com/ax-llm/ax/25.4.14/src/ax/skills/ax-signature.md) documents TypeScript Box fields and describes generated-language Box support as AxIR backlog work. The Jev examples do not establish which general Box field forms each generated package supports. This reference establishes the TypeScript contract only. See the [signature scope note](signature.md#bounding-boxes) and upstream [Images](https://docs.typesafe.ai/images) / [Box](https://docs.typesafe.ai/primitives/box) contracts.
 
 ## Native questions and application decisions
 
@@ -169,7 +171,7 @@ const supportOnTen = (support / 2) * 10; // Explicit host scale, not correctness
 const models = await client.listModels();
 ```
 
-Keep questions inline or use `as const satisfies AxAITypesafeQuestions` for reusable definitions to preserve literal question keys/Choice labels.
+Keep one-off questions inline. For reusable decisions, keep versioned question wording, options, criteria, and host thresholds together in one auditable module; apply thresholds in code rather than sending them as native criteria. Use `as const satisfies AxAITypesafeQuestions` for reusable native definitions to preserve literal question keys and Choice labels.
 
 - Noul returns `noul` in `[0, 1]`, with no separate confidence. Adapter `trueThreshold` does not apply to native clients.
 - Choice returns `choice`, `probabilities`, `confidence`; Score returns `score`, `probabilities`, `legend`, `confidence`.
@@ -186,7 +188,7 @@ State and question craft:
 - Choice labels are visible to the model; native question IDs are not instructions. Give similar labels distinct descriptions. Cover plausible candidates or provide an application-valid catch-all/companion applicability Noul. Empty pools bypass inference; singleton pools still require applicability, not an invented confidence convention. A missing correct candidate cannot be recovered by Choice.
 - Inspect `probabilities[choice]` independently of applicability. Jev Choice confidence transforms the maximum probability for a fixed option count; it is not corroboration or permission. For a level-specific Score rule inspect that level's probability: equal mean scores can conceal opposite distributions.
 - Use one dimension per Score rubric; describe each level independently, not “more than the previous level.” Preserve fractional zero-based scores and distributions; choose normalization/rounding/weights in code.
-- Each sibling question must be answerable from state and its own instructions, never another sibling answer. Scoring the chosen candidate requires a later request containing that candidate. Group only sufficient relevant shared context; split interfering contexts.
+- Batch answer-independent questions over the same sufficient, relevant state. Each must be answerable from state and its own instructions, never another sibling answer. Split calls when an answer determines later state, evidence or options; when context needed by one group interferes with another; or when groups must be cached or versioned independently. Scoring the chosen candidate requires a later request containing that candidate.
 - Evaluate held-out representative inputs, adversarial/irrelevant state, negation, boundaries and option-order changes. Higher confidence after a rewrite does not prove higher accuracy; confidence describes a distribution, not correctness.
 
 Provider guidance: [Noul](https://docs.typesafe.ai/primitives/noul), [Choice](https://docs.typesafe.ai/primitives/choice), [Score](https://docs.typesafe.ai/primitives/score), [official API types](https://github.com/typesafe-ai/typesafe-sdk-js/blob/main/src/types.ts).
@@ -224,6 +226,8 @@ Start with the complete ordered host truth table: accepted, negative/inapplicabl
 | Bounded event/UI judgment | A bounded, attributed event/window or visible UI snapshot plus explicit target → semantic flags feeding a host branch or in-memory proposal | Missing/stale snapshots hold; unrelated events are excluded. Uncertain target/presence holds; transport/decode fails separately. Exact event counts, timing and permissions stay in code. A UI label/Box never grants clicks, navigation or other effects. |
 
 Use a separate semantic screen only before genuinely different work: larger retrieval, generation or human review. Clear no takes the defined negative path; uncertain holds; errors stay unavailable. Shared-state fan-out may avoid repeated state/round trips, but extra questions still consume work and can introduce distractors. Screening adds a serial stage for positives. Bound candidates, context and concurrency; compare observed total workload including review/errors and returned usage. Neither decomposition, indexing, caching nor screening guarantees numerical savings, latency, invoice reductions or `O(log N)` retrieval.
+
+For a worked starting point, choose the closest recipe in the provider [cookbook index](https://docs.typesafe.ai/cookbooks.md), such as candidate extraction, reranking or verification. Use the [patterns index](https://docs.typesafe.ai/patterns.md) for smaller composition patterns; neither index defines the Ax SDK contract or grants effect authority.
 
 Offline composition cases in [`39-decision-patterns`](../examples/39-decision-patterns.ts):
 - `39-decision-patterns/candidate-selection`: host-owned copy, applicability, ambiguity, empty pool and failure.
@@ -304,6 +308,10 @@ Local offline contracts: [`06-decisions`](../examples/06-decisions.ts), cases `a
 
 The four general offline cases above extend these contracts; no fixture result establishes model quality. Fresh live tests need separate permission, disclosure of transmitted data/credential use and budget approval before execution; commands below are references, not authorization.
 
+For an authorized TypeSafe evaluation, start with representative, hard and negative cases, including no match. Compare wording variants as separate questions in one request over the same state. Inspect per-question answers and host outcomes, not only aggregates, and check the chosen change on inputs held out from tuning.
+
+Keep the TypeSafe credential server-side. Sanitize state and assets before sending when exact replay is needed. Retain the exact sanitized request body or a versioned fixture that reproduces it only when retention is permitted; otherwise retain only permitted provenance and do not claim exact replay. Do not log full requests blindly or retain authorization headers, secrets or unapproved data.
+
 Run the upstream examples from the root of an Ax source checkout. Supply approved credentials through the environment; these commands do not automatically load `.env` files:
 
 ```bash
@@ -313,7 +321,7 @@ bun --no-env-file src/examples/typescript/generation/typesafe-hybrid.ts
 bun --no-env-file src/examples/typescript/generation/value-descriptions.ts
 ```
 
-First two require `TYPESAFE_API_KEY` or `TYPESAFE_APIKEY`; last two also require `OPENAI_API_KEY` or `OPENAI_APIKEY`. [Comparison](https://github.com/ax-llm/ax/blob/main/src/examples/typescript/generation/value-descriptions.ts) uses the same described signature across providers; [native](https://github.com/ax-llm/ax/blob/main/src/examples/typescript/generation/typesafe-native.ts) covers all primitives/model discovery; [hybrid](https://github.com/ax-llm/ax/blob/main/src/examples/typescript/generation/typesafe-hybrid.ts) composes two programs. Assert response contracts in live checks, never exact model probabilities.
+First two require `TYPESAFE_API_KEY` or `TYPESAFE_APIKEY`; last two also require `OPENAI_API_KEY` or `OPENAI_APIKEY`. [Comparison](https://raw.githubusercontent.com/ax-llm/ax/25.4.14/src/examples/typescript/generation/value-descriptions.ts) uses the same described signature across providers; [native](https://raw.githubusercontent.com/ax-llm/ax/25.4.14/src/examples/typescript/generation/typesafe-native.ts) covers all primitives/model discovery; [hybrid](https://raw.githubusercontent.com/ax-llm/ax/25.4.14/src/examples/typescript/generation/typesafe-hybrid.ts) composes two programs. Assert response contracts in live checks, never exact model probabilities.
 
 ## Provider differences
 

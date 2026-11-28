@@ -1,11 +1,12 @@
 # AxAgent Observability
 
-Use for AxAgent runtime visibility, progress, callbacks, telemetry, centralized or multi-tenant usage accounting, chat logs, and traces in `@ax-llm/ax`. Source API snapshot: 25.4.13. For setup see [agent authoring](agent.md); for runtime policy see [RLM Context Policy Presets](agent-rlm.md#context-policy-presets); for memories and dynamic skills see [memory and skills](agent-memory-skills.md). This is not general application logging.
+Use for execution admission, runtime visibility, usage accounting, progress, callbacks, logs, and traces in `@ax-llm/ax`. Source API snapshot: 25.4.14. For setup see [agent authoring](agent.md); for context policy see [RLM presets](agent-rlm.md#context-policy-presets); for memories and dynamic skills see [memory and skills](agent-memory-skills.md). This is not general application logging.
 
 ## Choose the smallest hook
 
 | Need | Surface |
 | --- | --- |
+| Allow or deny work before it starts | [`axGlobals.beforeExecution`](#global-execution-guard) |
 | Development prompt/runtime trace | `debug: true` |
 | Structured per-turn submitted code, runtime result, observation/replay output, provider thoughts, actor stage | `actorTurnCallback` |
 | Context pressure and compaction | `onContextEvent` |
@@ -33,9 +34,60 @@ axGlobals.logger = axCreateDefaultColorLogger();
 axGlobals.onUsage = (event) => usageQueue.enqueue(event);
 ```
 
-Each run snapshots the globals. Forward-scoped `rateLimiter`, `tracer`, or `meter` overrides agent defaults, child-generator defaults, service hooks, and globals for that invocation. Ax propagates it through distiller, executor, responder, repeated actor turns, citation repair, built-in `llmQuery`, context-map work, checkpoint/tombstone summaries, and other direct internal model calls without mutating child programs or leaking between concurrent runs.
+Each run snapshots the limiter, tracer, and meter globals. Forward-scoped `rateLimiter`, `tracer`, or `meter` overrides agent defaults, child-generator defaults, service hooks, and globals for that invocation. Ax propagates it through distiller, executor, responder, repeated actor turns, citation repair, built-in `llmQuery`, context-map work, checkpoint/tombstone summaries, and other direct internal model calls without mutating child programs or leaking between concurrent runs. Ax reads `beforeExecution` when it checks an operation and `onUsage` when it emits usage.
 
 The limiter wraps model execution; its failures propagate. Tracer, meter, and usage-observer failures are fail-open. Runtime-hook spans contain metadata only, never prompts, outputs, tool arguments, or results, and preserve agent → internal AxGen → provider/tool parentage. External meter instruments neither replace nor derive from balancer-local `getMetrics()` snapshots. Use agent callbacks for structured turn events rather than spans/metrics.
+
+## Global execution guard
+
+In TypeScript, register `axGlobals.beforeExecution` once at application startup. There is no guard by default. Ax awaits the `AxBeforeExecution` callback: return `true` or `void` to allow, or return `false`, throw, or reject to deny with `AxExecutionDeniedError`. A thrown or rejected value is preserved as `error.cause`. In tests, save the previous hook and restore it in `finally`; do not swap the process-wide hook per request.
+
+| `operation` | Check boundary and available metadata |
+| --- | --- |
+| `gen`, `agent`, `flow` | Program entry, before result-cache lookup, steps, or tools for that invocation. Includes `programId`, not a resolved provider or model. Gen and Agent report `streaming`; Flow omits it. |
+| `chat`, `embed` | Standard AI base methods, after provider/model resolution and before transport. Includes `provider`, `model`, and `streaming` (`false` for embed). |
+| `speak`, `transcribe` | Standard AI base methods, before dispatch to a supported implementation. Includes `provider`; `model` is set only if the request names one. No `streaming` flag. |
+
+`AxBeforeExecutionEvent` is metadata only. Ax shallow-freezes the event, a copy of its `context` (empty when no attribution is set), and a copy of `context.attributes` when present. `executionPath` is optional: supply it in run options or use the path set by a composed call. `programId` is not a request ID. Caller-supplied IDs such as `requestId` and `runId` belong in `context`; there are no provider response IDs at this boundary. Never put prompts, outputs, tool payloads, or secrets in attribution.
+
+- **Nested work and streams.** An allowed outer program does not authorize nested programs or model calls. Each reached boundary checks again; a cache hit still needs program approval but skips work behind the hit. Gen, Agent, and Flow `streamingForward()` check when iteration begins, not when the iterator is created. Agent streams only its responder; Flow delegates to `forward()` and emits one final delta. A standard streaming `chat()` checks before opening the stream, not per chunk. See [Native OpenAI sessions](ai.md#native-openai-sessions) for checks on session response requests and steering.
+- **Attribution precedence.** For a checked operation the selected AI service's `usageContext` is the low-priority default, then program construction options, then run options. Later top-level fields win; `attributes` merges by key, with later values winning for duplicate keys. Direct base methods merge service defaults with their call options. Attribute requests using authenticated server identity, not user-provided IDs or model arguments. Keep result caches scoped to the applicable tenant, user, and policy; the guard does not partition the cache.
+- **Flow and agent propagation.** Flow merges factory and forward context, then overlays `.execute(..., { options: { usageContext } })` for that node. A built-in child program treats this merged context as its run options, over its own constructor defaults; a node AI override supplies that service's defaults. Agent passes run attribution through distiller, executor, and responder work. Built-in `llmQuery` merges parent context with recursion options, and agent-managed context-map upkeep receives the run context and path.
+- **Tool handlers and wrappers.** Agent runtime tool handlers receive program/run attribution in `extra?.usageContext`, not the service-enriched guard context. The field exists on the shared handler type, but AxGen's built-in tool dispatcher does not forward it in 25.4.14. `AxFlow.toFunction()` uses `extra.ai` without forwarding `extra.usageContext`. Bind trusted attribution in host code and pass it explicitly to any further calls that a handler makes.
+- **Scope.** Service checks cover the standard Ax base methods, not an arbitrary `AxAIService` implementation or every dedicated provider API. Check the actual route, including wrappers and provider-specific sessions. There is no `tool` operation: enforce authorization and idempotency at the host tool boundary. Use the guard for admission, `rateLimiter` for model-execution scheduling, and [`onUsage`](#centralized-usage-observer) for non-awaited, fail-open, post-use telemetry. Counting guard calls is not a hard per-retry request or billing tally.
+- **Denial.** Treat `AxExecutionDeniedError` as a local policy decision, not a reason to retry or switch providers. Ordinary AxGen and balancer retries do not classify it as transient. Do not assume every wrapper surfaces it unmodified: the agent can discard failures in best-effort context-map upkeep, and the AI router's already-entered media fallback loop catches errors from fallback candidates, including a denial. A denial protects the operation it blocks; it does not undo earlier or concurrent work.
+
+**Batch audio scope in TypeScript 25.4.14.** The `speak` and `transcribe` events are not a contract for every provider exposing those methods. [`AxBaseAI`](https://github.com/ax-llm/ax/blob/d11752fa300a5f3790f14ff89b4f057a3ba37897/src/ax/ai/base.ts#L1087-L1141) checks before calling the corresponding implementation method. [Gemini](https://github.com/ax-llm/ax/blob/d11752fa300a5f3790f14ff89b4f057a3ba37897/src/ax/ai/google-gemini/api.ts#L2510-L2523) inherits both checks: its [transcription](https://github.com/ax-llm/ax/blob/d11752fa300a5f3790f14ff89b4f057a3ba37897/src/ax/ai/google-gemini/api.ts#L813) and [speech](https://github.com/ax-llm/ax/blob/d11752fa300a5f3790f14ff89b4f057a3ba37897/src/ax/ai/google-gemini/api.ts#L892) methods live on the implementation. [OpenAI Chat batch methods](https://github.com/ax-llm/ax/blob/d11752fa300a5f3790f14ff89b4f057a3ba37897/src/ax/ai/openai/api.ts#L1173-L1240), [OpenAI-compatible Chat profile batch methods](https://github.com/ax-llm/ax/blob/d11752fa300a5f3790f14ff89b4f057a3ba37897/src/ax/ai/provider_profiles.ts#L1006-L1114) where supported, and [Meta Muse Voice batch transcription](https://github.com/ax-llm/ax/blob/d11752fa300a5f3790f14ff89b4f057a3ba37897/src/ax/ai/provider_profiles.ts#L1324-L1397) override the base methods and dispatch without those checks. The [`ai()` wrapper forwards both calls](https://github.com/ax-llm/ax/blob/d11752fa300a5f3790f14ff89b4f057a3ba37897/src/ax/ai/wrap.ts#L507-L519); it does not add admission.
+
+For an unguarded audio route, authenticate and authorize in the host before issuing the audio request. A Gen or Agent entry check does not separately admit preprocessing transcription or output synthesis. See [audio admission](audio.md#batch-audio-admission) for placement and the distinction from realtime turns.
+
+For example, require identity on covered operations and set the feature once on the generator. Supply `auth` from authenticated server middleware; this check verifies attribution is present, not that an identity was authenticated.
+
+```typescript
+import { ax, axGlobals, type AxAIService } from '@ax-llm/ax';
+
+const support = ax('question:string -> answer:string', {
+  usageContext: { feature: 'support' },
+});
+
+axGlobals.beforeExecution = ({ context }) =>
+  Boolean(context.tenantId && context.userId);
+
+function runSupport(
+  llm: AxAIService,
+  question: string,
+  auth: { tenantId: string; userId: string },
+  requestId: string,
+) {
+  return support.forward(llm, { question }, {
+    usageContext: { tenantId: auth.tenantId, userId: auth.userId, requestId },
+  });
+}
+```
+
+Local TypeScript cases: [`15-observability/attributed-execution-guard`](../examples/15-observability.ts) and [`16-flow/execution-guard-before-cache`](../examples/16-flow.ts). For language-specific names and evidence scope, see [Generated 25.4.14 contracts](llm.md#generated-25414-contracts).
+
+Tagged source: [guard](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/ai/executionGuard.ts), [attribution merge](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/ai/usage.ts), [Gen](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/dsp/generate.ts), [Gen tool dispatch](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/dsp/functions.ts#L336-L384), [Flow](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/flow/flow.ts), [agent pipeline](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/agent/agentInternal/pipelineForward.ts), [agent tool dispatch](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/agent/agentInternal/runtimeGlobals.ts#L226-L235), [AI base methods](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/ai/base.ts), and [router](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/ai/router.ts#L392-L437).
 
 ## Centralized usage observer
 
@@ -66,9 +118,9 @@ await supportAgent.forward(
 
 - One immutable normalized event is emitted per completed chat or embedding call reporting provider usage. Fully consumed streams emit once; unconsumed/cancelled streams may not emit.
 - Events include `operation`, `ai`, `model`, normalized `tokens`, `streaming`, optional `context`, and available session/remote request IDs. See [AI services](ai.md) for direct calls and the complete event shape.
-- Put stable application/environment attribution in service-level `usageContext`; tenant, user, request, run, and feature attribution belongs in per-call/per-forward context. Per-call context overrides service defaults; `attributes` shallow-merge.
+- Put stable application/environment attribution in service-level `usageContext`; tenant, user, request, run, and feature attribution belongs in per-call/per-forward context. See the [guard's attribution rules](#global-execution-guard) for merge precedence.
 - Ax does not await the best-effort observer and ignores its failures. Enqueue synchronously; persist/aggregate out of band. Never perform database or network work inline.
-- Registration is process-wide; reassignment replaces the observer. Set `axGlobals.onUsage = undefined` during teardown/shutdown when appropriate.
+- Registration is process-wide; reassignment replaces the observer. In tests restore the previous observer in `finally`; set `axGlobals.onUsage = undefined` to clear it when appropriate.
 - Multi-process/serverless accounting requires a shared durable pipeline, not an in-memory application-wide total. The best-effort observer is not itself a durable ledger or provider billing reconciliation; missing events do not prove zero provider cost.
 - Keep identifiers opaque and attributes low-cardinality; exclude prompts, responses, secrets, and sensitive payloads.
 - Token events do not estimate currency cost; apply a versioned provider/model pricing table downstream.

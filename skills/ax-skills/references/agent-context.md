@@ -1,6 +1,6 @@
 # AxAgent Context Tool Selection
 
-Use this decision guide when choosing a context feature, distinguishing `contextMap` from `contextPolicy` or memory, or designing long-context agents. Select the tool, then use the exact implementation reference below; this is not a core-agent or runtime-code guide. Prefer a direct recommendation over tutorial prose. Source API snapshot: `@ax-llm/ax` 25.4.13.
+Use this decision guide when choosing a context feature, distinguishing `contextMap` from `contextPolicy` or memory, or designing long-context agents. Select the tool, then use the exact implementation reference below; this is not a core-agent or runtime-code guide. Prefer a direct recommendation over tutorial prose. Source API snapshot: `@ax-llm/ax` 25.4.14.
 
 ## Select by Need and Scope
 
@@ -27,6 +27,7 @@ Use this decision guide when choosing a context feature, distinguishing `context
 
 - Do not use `contextMap` to compact a single run's history. Use `maxRuntimeChars` for fresh feedback and `contextPolicy` for older replay; neither setting is a runtime state retention policy.
 - Do not use `contextPolicy` to carry knowledge across runs. Use `contextMap` for corpus orientation, or saved continuation state to resume runtime work.
+- Do not use `contextMap` to supply standing instructions to the distiller. Use [`contextOptions.description`](agent-rlm.md#stage-prompt-controls) for distiller-only prompt guidance.
 - Do not hand-build a strategy playbook in the prompt; evolve it with `agent.playbook(...)`.
 - Do not put the full corpus into every run's prompt; combine a context map with on-demand `recall(...)`.
 - Runtime skills loaded with `discover({ skills })` are guides for the running agent, not this installable code-generation reference collection.

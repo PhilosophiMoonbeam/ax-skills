@@ -1,6 +1,6 @@
 # AxFlow workflows, DAGs, and execution contracts
 
-Use `flow()` and `AxFlow` for workflows, DAG orchestration, parallel execution, conditional routing, and array/map-reduce processing. This reference preserves the source API snapshot **25.4.13**. Prefer short, copyable patterns; provide tutorial prose only when requested. Provider setup belongs in [AI services](ai.md); generic generation in [Generators](gen.md); event ingestion, persistence, and safe routing in [Event runtime](event-runtime.md).
+Use `flow()` and `AxFlow` for workflows, DAG orchestration, parallel execution, conditional routing, and array/map-reduce processing. Source API snapshot: **25.4.14**. Prefer short, copyable patterns; provide tutorial prose only when requested. Provider setup belongs in [AI services](ai.md); generic generation in [Generators](gen.md); event ingestion, persistence, and safe routing in [Event runtime](event-runtime.md).
 
 ## Builder rules and boundaries
 
@@ -42,6 +42,8 @@ const wf = flow<InputType, OutputType>();
 // Typed with options
 const wf = flow<InputType, OutputType>({ autoParallel: true, batchSize: 5 });
 ```
+
+Set `flow({ usageContext: { feature: 'support' } })` for workflow attribution defaults. `wf.forward(..., { usageContext })` overrides factory fields; `.execute(..., { options: { usageContext } })` overrides them for one node only. `attributes` merges by key. For node program defaults and selected AI service defaults, see [Global execution guard](agent-observability.md#global-execution-guard).
 
 ## State Evolution
 
@@ -381,6 +383,7 @@ Rules:
 - Flow spans preserve Flow → nested program → AxGen → provider/tool parentage. Hook telemetry is metadata-only.
 - Limiter failures propagate; tracing and metric failures are fail-open. External meter output is separate from balancer `getMetrics()` state.
 - `axGlobals.abortSignal` is merged with flow-level abort signals.
+- The [global execution guard](agent-observability.md#global-execution-guard) is awaited before result-cache reads and DAG execution, even on a cache hit. For `streamingForward()` the same check runs on first iteration; the `flow` event has no `streaming` flag.
 
 For a real tracer provider, exporter and shutdown lifecycle, select [`16-flow/opentelemetry-lifecycle`](../examples/16-flow.ts). It uses `@opentelemetry/api` 1.9.0 and `@opentelemetry/sdk-trace-base` 2.0.1; that SDK release is registry-deprecated but tested compatible with this pinned collection.
 
@@ -450,6 +453,7 @@ try {
 ```
 
 Common errors:
+- `AxExecutionDeniedError` is [local policy denial](agent-observability.md#global-execution-guard), not a cache read error or a retry/fallback signal. The denied program or model operation does not start; earlier work or parallel siblings may already have run.
 - `"Node 'x' not found"` -- define `.node()` before `.execute()`.
 - `"endWhile() without matching while()"` -- every `.while()` needs `.endWhile()`.
 - `"when() without matching branch()"` -- `.when()` must be inside `.branch()`/`.merge()`.
@@ -655,7 +659,7 @@ flowchart TD
 
 ## Examples
 
-Local executable contracts: [`16-flow`](../examples/16-flow.ts), cases `typesafe-rubric-score`, `serial-contracts`, `branch-boundaries`, `parallel-merge`, `map-reduce`, `async-parallel-map`, `bounded-state-loops`, `program-cache`, `automatic-session-control`, `mermaid-roundtrip`, `automatic-planning`, and `opentelemetry-lifecycle`.
+Local executable contracts: [`16-flow`](../examples/16-flow.ts), cases `typesafe-rubric-score`, `serial-contracts`, `branch-boundaries`, `parallel-merge`, `map-reduce`, `async-parallel-map`, `bounded-state-loops`, `program-cache`, `execution-guard-before-cache`, `automatic-session-control`, `mermaid-roundtrip`, `automatic-planning`, and `opentelemetry-lifecycle`.
 
 Fetch these for full working code:
 

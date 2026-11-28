@@ -1,6 +1,6 @@
 # Ax event ingestion, continuations, and safe output routing
 
-Use `AxEventRuntime` to react to notifications, webhooks, timers, queues, task completion, and application events: explicitly wake or resume AxGen, AxAgent, or AxFlow, restore/persist state and results, and safely route output. Program construction belongs in [Generators](gen.md), [Agents](agent.md), and [Flows](flow.md); MCP transport/authentication belongs in [MCP](mcp.md). Sources and subscriptions alone must not invoke programs. Source API snapshot: 25.4.13.
+Use `AxEventRuntime` to react to notifications, webhooks, timers, queues, task completion, and application events: explicitly wake or resume AxGen, AxAgent, or AxFlow, restore/persist state and results, and safely route output. Program construction belongs in [Generators](gen.md), [Agents](agent.md), and [Flows](flow.md); MCP transport/authentication belongs in [MCP](mcp.md). Sources and subscriptions alone must not invoke programs. Source API snapshot: Ax 25.4.14.
 
 ## Mental Model
 
@@ -10,6 +10,11 @@ source -> inbox -> route -> target -> stored run -> sink
 
 Sources never call an Ax program directly. A route must explicitly choose
 `observe`, `invalidate`, `wake`, or `resume`. Only the last two invoke a model.
+
+The application owns ingestion, route authorization, and delivery policy. A
+selected program can encounter the [execution guard](llm.md#generated-25414-contracts)
+at its supported operations; the guard does not authorize event ingestion,
+routing, or sink delivery.
 
 ## Minimal Pattern
 
@@ -94,7 +99,7 @@ delivery ledger. Establish completion from the accepted business output in the
 sink callback, current delivery/run state, and removal of the sink dead letter;
 a succeeded run alone does not establish successful sink delivery.
 
-See the [released TypeScript source map](https://unpkg.com/@ax-llm/ax@25.4.13/index.js.map)
+See the [25.4.13 TypeScript source map](https://unpkg.com/@ax-llm/ax@25.4.13/index.js.map)
 (embedded `../event/runtime.ts`, `redrive`, lines 301–344) and the
 wake → pause → resume → sink-redrive composition in
 [`26-architecture.ts`](../examples/26-architecture.ts). This does not add durability
@@ -149,7 +154,7 @@ The [verified webhook example](../examples/35-ucp.ts) also covers real client
 verification, key rotation, tamper/replay rejection and host-bound tenant routing.
 Its volatile replay state is not restart durability; production hosts need
 durable replay/idempotency policy. See the
-[released TypeScript source map](https://unpkg.com/@ax-llm/ax@25.4.13/index.js.map):
+[25.4.13 TypeScript source map](https://unpkg.com/@ax-llm/ax@25.4.13/index.js.map):
 embedded `../ucp/client.ts` (`verifyOrderEvent`) and `../ucp/signing.ts`
 (`verifyRequest`).
 
@@ -158,9 +163,9 @@ UCP through Flow → Agent/Gen and preserves structured results; MCP-backed UCP
 also reuses protocol sessions and propagates cancellation. Attaching a client
 does not itself authorize purchases or establish tenant isolation.
 
-The generated-language statements below describe the supplied source's scope, not runtime qualification performed by this collection.
+The generated-language statements below describe tagged source scope, not runtime qualification performed by this collection.
 
-The supplied official event-runtime guidance specifies field-specific
+The [tagged event-runtime guide](https://raw.githubusercontent.com/ax-llm/ax/25.4.14/src/ax/skills/ax-event-runtime.md) specifies field-specific
 `id`/`source`/`type` validation before routing or enqueue in generated runtimes;
 Python dictionary envelope fields are not string-coerced. This describes source
 scope, not independently exercised generated-runtime parity. The TypeScript case

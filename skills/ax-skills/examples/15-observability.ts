@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict';
 import {
+  AxAIGoogleGeminiModel,
+  AxAIOpenAIEmbedModel,
   AxAIOpenAIModel,
+  type AxBeforeExecutionEvent,
+  AxExecutionDeniedError,
   AxJSRuntime,
   type AxProgramUsage,
+  type AxUsageContext,
   type AxUsageEvent,
   agent,
   ai,
+  ax,
   axGlobals,
   f,
   fn,
@@ -332,6 +338,313 @@ export const examples: readonly Example[] = [
       } finally {
         worker.stop();
         axGlobals.onUsage = undefined;
+      }
+    },
+  },
+  {
+    id: '15-observability/attributed-execution-guard',
+    title: 'Check attributed execution guards and the OpenAI batch-audio exception',
+    features: [
+      'axGlobals.beforeExecution',
+      'AxExecutionDeniedError',
+      'usageContext precedence',
+      'host tool attribution',
+      'streaming execution guard',
+      'guarded service operations',
+      'OpenAI direct batch-audio overrides',
+    ],
+    modes: ['offline'],
+    async run(ctx) {
+      const guards: AxBeforeExecutionEvent[] = [];
+      const usage: Readonly<AxUsageEvent>[] = [];
+      const toolContexts: (AxUsageContext | undefined)[] = [];
+      let httpCalls = 0;
+      const frames = [
+        JSON.stringify({
+          javascriptCode: 'await final("Total the invoice", { amounts: [12, 5] })',
+        }),
+        JSON.stringify({
+          javascriptCode:
+            'const total = await billing.total({ amounts: inputs.distilledContext.amounts }); console.log(total)',
+        }),
+        JSON.stringify({ javascriptCode: 'await final("Report computed total", { total })' }),
+        'Answer: 17',
+      ];
+      const service = ai({
+        name: 'openai',
+        apiKey: 'isolated-fixture-not-a-credential',
+        apiURL: 'https://fixture.invalid/v1',
+        config: {
+          model: AxAIOpenAIModel.GPT4OMini,
+          embedModel: AxAIOpenAIEmbedModel.TextEmbedding3Small,
+          stream: false,
+        },
+        options: {
+          usageContext: {
+            feature: 'service-default',
+            attributes: { environment: 'fixture', route: 'service' },
+          },
+          fetch: async (url) => {
+            const content = frames[httpCalls++];
+            assert.equal(String(url), 'https://fixture.invalid/v1/chat/completions');
+            assert.ok(content, 'finite transport fixture exhausted');
+            return Response.json({
+              id: `guard-completion-${httpCalls}`,
+              model: AxAIOpenAIModel.GPT4OMini,
+              choices: [
+                { index: 0, message: { role: 'assistant', content }, finish_reason: 'stop' },
+              ],
+              usage: { prompt_tokens: 4, completion_tokens: 2, total_tokens: 6 },
+            });
+          },
+        },
+      });
+      const worker = agent('task:string -> answer:string', {
+        runtime: new AxJSRuntime(),
+        maxTurns: 3,
+        directResponse: 'off',
+        usageContext: {
+          feature: 'agent-default',
+          attributes: { owner: 'billing', route: 'agent' },
+        },
+        functions: [
+          fn('total')
+            .namespace('billing')
+            .description('Sum supplied invoice amounts')
+            .arg('amounts', f.number('Amount').array())
+            .returns(f.number('Total'))
+            .handler(({ amounts }, call) => {
+              toolContexts.push(call?.usageContext);
+              return amounts.reduce((sum, amount) => sum + amount, 0);
+            })
+            .build(),
+        ],
+      });
+      const callOptions = {
+        ...options(ctx),
+        stream: false,
+        executionPath: 'invoice-guard',
+        // In an application, set these values only after authenticating the request.
+        usageContext: {
+          tenantId: 'opaque-invoice-tenant',
+          feature: 'invoice-total',
+          attributes: { route: 'request' },
+        },
+      };
+      const deniedContext = { tenantId: 'opaque-denied-tenant' };
+      const inputs = { task: 'Total the invoice. Private reference: guard-private-marker.' };
+      const entered = Promise.withResolvers<void>();
+      const allowGen = Promise.withResolvers<void>();
+      const policyFailure = new Error('fixture policy service unavailable');
+      let pending: Promise<unknown> | undefined;
+      const previousGuard = axGlobals.beforeExecution;
+      const previousObserver = axGlobals.onUsage;
+      try {
+        axGlobals.onUsage = (event) => {
+          usage.push(event);
+        };
+        axGlobals.beforeExecution = async (event: AxBeforeExecutionEvent) => {
+          guards.push(event);
+          if (event.context.tenantId !== 'opaque-invoice-tenant') return false;
+          if (event.operation === 'gen' && event.streaming) {
+            entered.resolve();
+            await allowGen.promise;
+          }
+          if (event.operation === 'chat' && event.streaming) throw policyFailure;
+        };
+
+        await assert.rejects(
+          () =>
+            worker.forward(service, inputs, {
+              ...callOptions,
+              usageContext: deniedContext,
+            }),
+          AxExecutionDeniedError,
+        );
+        assert.deepEqual(
+          guards.map(({ operation }) => operation),
+          ['agent'],
+        );
+        assert.equal(toolContexts.length, 0);
+
+        const stream = ax('task:string -> answer:string').streamingForward(service, inputs, {
+          ...callOptions,
+          executionPath: 'invoice-stream',
+        });
+        assert.equal(guards.length, 1, 'a Gen async iterator starts on first iteration');
+        const first = stream.next();
+        pending = first;
+        await Promise.race([
+          entered.promise,
+          first.then(() => {
+            throw new Error('stream yielded before the guard ran');
+          }),
+        ]);
+        assert.deepEqual(
+          guards.slice(1).map(({ operation, streaming }) => [operation, streaming]),
+          [['gen', true]],
+        );
+        assert.equal(httpCalls, 0, 'pending program policy has not dispatched model I/O');
+        allowGen.resolve();
+        await assert.rejects(
+          first,
+          (error: unknown) =>
+            error instanceof AxExecutionDeniedError &&
+            error.message === 'Ax execution denied for chat' &&
+            error.cause === policyFailure,
+        );
+        assert.equal(guards.at(-1)?.streaming, true);
+        assert.equal(guards.at(-1)?.model, AxAIOpenAIModel.GPT4OMini);
+
+        // OpenAI embed and Gemini batch audio go through AxBaseAI's guards.
+        const gemini = ai({
+          name: 'google-gemini',
+          apiKey: 'isolated-fixture-not-a-credential',
+          options: {
+            fetch: async () => assert.fail('denied Gemini audio reached fetch'),
+          },
+        });
+        // WAV containing one silent PCM sample.
+        const audio = {
+          data: 'UklGRiYAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQIAAAAAAA==',
+          format: 'wav' as const,
+        };
+        const directOptions = { abortSignal: ctx.signal, executionPath: 'unattributed' };
+        await assert.rejects(
+          () => service.embed({ texts: ['guard-private-marker'] }, directOptions),
+          AxExecutionDeniedError,
+        );
+        await assert.rejects(
+          () =>
+            gemini.speak(
+              { text: 'guard-private-marker', model: AxAIGoogleGeminiModel.Gemini38FlashTTS },
+              directOptions,
+            ),
+          AxExecutionDeniedError,
+        );
+        await assert.rejects(
+          () =>
+            gemini.transcribe(
+              { audio, model: AxAIGoogleGeminiModel.Gemini35Transcribe },
+              directOptions,
+            ),
+          AxExecutionDeniedError,
+        );
+        assert.deepEqual(
+          guards
+            .slice(-3)
+            .map(({ operation, model, executionPath }) => [operation, model, executionPath]),
+          [
+            ['embed', AxAIOpenAIEmbedModel.TextEmbedding3Small, 'unattributed'],
+            ['speak', AxAIGoogleGeminiModel.Gemini38FlashTTS, 'unattributed'],
+            ['transcribe', AxAIGoogleGeminiModel.Gemini35Transcribe, 'unattributed'],
+          ],
+        );
+        assert.equal(httpCalls, 0);
+        assert.equal(usage.length, 0);
+
+        // These direct OpenAI overrides skip beforeExecution. The host must authorize
+        // before calling them; dispatch here is permitted only to the offline fixture.
+        const audioRoutes: string[] = [];
+        const openAIAudio = ai({
+          name: 'openai',
+          apiKey: 'isolated-fixture-not-a-credential',
+          apiURL: 'https://fixture.invalid/v1',
+          options: {
+            fetch: async (url) => {
+              const route = String(url);
+              audioRoutes.push(route);
+              switch (route) {
+                case 'https://fixture.invalid/v1/audio/speech':
+                  return new Response(Uint8Array.of(0, 0), {
+                    headers: { 'content-type': 'audio/pcm' },
+                  });
+                case 'https://fixture.invalid/v1/audio/transcriptions':
+                  return Response.json({ text: 'fixture transcript' });
+                default:
+                  return assert.fail(`unexpected OpenAI audio route: ${route}`);
+              }
+            },
+          },
+        });
+        const audioOptions = { ...directOptions, usageContext: deniedContext };
+        const guardsBeforeAudio = guards.length;
+        const speech = await openAIAudio.speak(
+          { text: 'fixture speech', model: 'gpt-4o-mini-tts', format: 'pcm16' },
+          audioOptions,
+        );
+        assert.equal(speech.data, 'AAA=');
+        const transcription = await openAIAudio.transcribe(
+          { audio, model: 'gpt-4o-mini-transcribe' },
+          audioOptions,
+        );
+        assert.equal(transcription.text, 'fixture transcript');
+        assert.deepEqual(audioRoutes, [
+          'https://fixture.invalid/v1/audio/speech',
+          'https://fixture.invalid/v1/audio/transcriptions',
+        ]);
+        const openAIAudioGuardEvents = guards.length - guardsBeforeAudio;
+        assert.equal(openAIAudioGuardEvents, 0);
+        assert.equal(usage.length, 0);
+
+        const start = guards.length;
+        const result = await worker.forward(service, inputs, callOptions);
+        assert.equal(result.answer, '17');
+        const toolContext = {
+          ...callOptions.usageContext,
+          attributes: { owner: 'billing', route: 'request' },
+        };
+        const effectiveContext = {
+          ...toolContext,
+          attributes: { environment: 'fixture', ...toolContext.attributes },
+        };
+        assert.deepEqual(toolContexts, [toolContext]);
+        const agentGuard = guards[start];
+        assert.ok(agentGuard);
+        assert.equal(agentGuard.operation, 'agent');
+        assert.equal(agentGuard.programId, worker.getId());
+        assert.equal(agentGuard.executionPath, 'invoice-guard');
+        assert.deepEqual(agentGuard.context, effectiveContext);
+        assert.ok(Object.isFrozen(agentGuard));
+        assert.ok(Object.isFrozen(agentGuard.context));
+        assert.ok(agentGuard.context.attributes && Object.isFrozen(agentGuard.context.attributes));
+        assert.equal(Reflect.set(agentGuard.context.attributes, 'route', 'rewritten'), false);
+
+        const chatGuards = guards.slice(start).filter((event) => event.operation === 'chat');
+        assert.equal(httpCalls, frames.length);
+        assert.equal(chatGuards.length, httpCalls);
+        assert.equal(usage.length, httpCalls);
+        for (const event of [...chatGuards, ...usage]) {
+          assert.deepEqual(event.context, effectiveContext);
+        }
+        assert.doesNotMatch(
+          JSON.stringify({ guards, usage, toolContexts }),
+          /guard-private-marker/,
+        );
+        return {
+          attribution: agentGuard.context,
+          hostToolAttribution: toolContext,
+          rejectedBeforeDispatch: [
+            'agent',
+            'chat',
+            'openai.embed',
+            'google-gemini.speak',
+            'google-gemini.transcribe',
+          ],
+          openAIDirectBatchAudio: {
+            offlineFixtureDispatches: audioRoutes.length,
+            guardEvents: openAIAudioGuardEvents,
+            policy: 'host authorization required',
+          },
+          allowedModelCalls: httpCalls,
+          completedUsageEvents: usage.length,
+        };
+      } finally {
+        allowGen.resolve();
+        await pending?.catch(() => {});
+        axGlobals.beforeExecution = previousGuard;
+        axGlobals.onUsage = previousObserver;
+        worker.stop();
       }
     },
   },

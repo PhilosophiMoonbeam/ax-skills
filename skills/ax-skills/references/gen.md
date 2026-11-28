@@ -1,6 +1,6 @@
 # AxGen execution, streaming, and validation
 
-Use for `ax()`, `AxGen`, `forward()`, `streamingForward()`, structured outputs, assertions, processors, hooks, and self-tuning. Source snapshot: Ax 25.4.13. Prefer short, modern, copyable code; add tutorial prose only when requested. Use [signature reference](signature.md) for field contracts, [AI reference](ai.md) for providers, [refine reference](refine.md) for reward-scored selection, [MCP reference](mcp.md) for MCP construction/transports/prompts/resources/tools/tasks/subscriptions/authentication/events, and [event runtime reference](event-runtime.md) for wake/resume routing.
+Use for `ax()`, `AxGen`, `forward()`, `streamingForward()`, structured outputs, assertions, processors, hooks, and self-tuning. Source snapshot: Ax 25.4.14. Prefer short, modern, copyable code; add tutorial prose only when requested. Use [signature reference](signature.md) for field contracts, [AI reference](ai.md) for providers, [refine reference](refine.md) for reward-scored selection, [MCP reference](mcp.md) for MCP construction/transports/prompts/resources/tools/tasks/subscriptions/authentication/events, and [event runtime reference](event-runtime.md) for wake/resume routing.
 
 ## Construction and execution defaults
 
@@ -124,6 +124,7 @@ axGlobals.cachingFunction = async (key, value?) => {
 - Limiter failures propagate; tracer/meter failures are ignored. Telemetry contains metadata, not prompts, outputs, or tool payloads.
 - Global `abortSignal` merges with local forward signals. `customLabels` merge globals → AI service → forward options.
 - `cachingFunction` / `functionResultFormatter` fall back to current globals when local options are absent.
+- The [global execution guard](agent-observability.md#global-execution-guard) is separate from those defaults. Ax awaits it before result-cache access or generation; for `streamingForward()` this happens when iteration starts.
 - For agent-specific usage/callback telemetry, see [agent observability reference](agent-observability.md).
 
 ### Constructor defaults
@@ -136,6 +137,8 @@ Constructor forward options default every call, including:
 - Service options passed to provider chat: `serviceTier`, `verbose`, `beta`, `corsProxy`, `includeRequestBodyInErrors`, `promptCacheRetention`, `excludeContentFromTrace`.
 
 `modelConfig` and `customLabels` merge key by key: constructor `{ temperature: 0.2 }` plus call `{ maxTokens: 500 }` sends both. Constructor `control` applies to every forward and skips cache, as call-scoped control does. The `stream` option's default inheritance does not replace the requirement to use `streamingForward()` for streaming generation.
+
+Set `usageContext` in `ax(signature, { usageContext })` for generator defaults and in `forward()` or `streamingForward()` for request attribution. Run fields override constructor fields, which override AI service defaults at guard and standard provider boundaries; `attributes` merges by key. AxGen's built-in tool dispatcher does not pass this context to handlers in 25.4.14. See [Global execution guard](agent-observability.md#global-execution-guard) for boundary details.
 
 ## Streaming output and replacement versions
 
@@ -382,7 +385,7 @@ try {
 - Failed forwards use `Generate failed: <reason>` with wrapped error as `cause`. Exhausted validation/assertion/refusal retries use `Generate failed: Unable to fix validation error: <last error>`, ending with `LLM Output:` and last-attempt answers (samples joined with `---`).
 - Token-limit truncation fails with `Generate failed: Max tokens reached before completion`, streamed or not.
 - A refusal retry removes the refused assistant turn and resends from the same user or function-result message, including when refusal follows already-streamed partial content. This request-history cleanup does not undo text already presented to the caller; apply the streaming version-reset rules.
-- Wrapping follows type, not message: `ValidationError` / `AxAssertionError` outside retries surface unchanged; other failures wrap regardless of message.
+- Wrapping follows type, not message: `ValidationError` / `AxAssertionError` outside retries surface unchanged. `AxExecutionDeniedError` also surfaces unchanged; treat it as [local policy denial](agent-observability.md#global-execution-guard), not a correction retry or provider fallback.
 - `stop()` / `abortSignal` cancellation throws `AxAIServiceAbortedError`.
 - Constructor/call `strictMode: true` requires the answer to start with its first required field's label. Unlabeled answers retry with correction instead of being treated as single-field answers; call value wins.
 

@@ -1,6 +1,6 @@
 # Core AxAgent Construction and Runtime Contracts
 
-Use for `agent(...)`, ordinary tool-using assistants, identity, child delegation, namespaced functions, discovery, `bubbleErrors`, host-side completion, clarification, and public run/state APIs. Generate the smallest correct factory-based shape and copyable code; do not add tutorial prose unless requested. Source API snapshot: `@ax-llm/ax` 25.4.13.
+Use for `agent(...)`, ordinary tool-using assistants, identity, child delegation, namespaced functions, discovery, `bubbleErrors`, host-side completion, clarification, and public run/state APIs. Generate the smallest correct factory-based shape and copyable code; do not add tutorial prose unless requested. Source API snapshot: `@ax-llm/ax` 25.4.14.
 
 ## Choose the Agent Shape
 
@@ -12,6 +12,7 @@ Use for `agent(...)`, ordinary tool-using assistants, identity, child delegation
 | Let selected fatal errors escape the loop | `bubbleErrors` with Error classes; propagation covers function handlers, actor code, and `llmQuery(...)` sub-queries |
 | Inspect large context with code, long-running execution, RLM, or `llmQuery(...)` | [RLM](agent-rlm.md); split at decisions that require new evidence, not at every computation |
 | Callbacks, debugging, logs, traces, progress, tool/chat logs, or usage | [Agent observability](agent-observability.md) |
+| Admit or deny execution centrally; attach trusted usage attribution | [Global execution guard](agent-observability.md#global-execution-guard) |
 | Recall, dynamic memory/skill guides, `discover({ skills })`, loaded/used tracking | [Memory and runtime skills](agent-memory-skills.md) |
 | `agent.optimize(...)`, tuning, evaluation, judge setup, datasets, saved artifacts | [Agent optimization](agent-optimize.md) |
 | MCP clients, native modules, transports, authentication, catalogs, subscriptions, tasks, Apps, server handlers, recording/replay, or event-driven wake/resume | [MCP](mcp.md); [event runtime](event-runtime.md) covers wake/resume orchestration |
@@ -205,7 +206,11 @@ const snippets = await kb.findSnippets({ topic: 'severity' });
 - Set `.resultPolicy('data')` (or `AxFunction.resultPolicy: 'data'` on a plain function definition) only when the documented successful return value can be consumed deterministically without interpreting fresh prose, caveats, or instructions. Describe argument constraints and return fields/allowed values in the schema and descriptions; inline and discovered docs carry those details. Successful `data` calls can chain or finish in one turn. Failures still produce evidence; this option does not relax handler validation, authorize effects, or change AxGen's native tool loop.
 - For independently known arguments to non-native executor tools, use the [executor `batch(...)` primitive](agent-rlm.md#executor-batches), not concurrent generated calls that bypass the normal observation sequence. Exclude active native background tools and use their results from the native loop.
 
-See the [25.4.13 declarations](https://unpkg.com/@ax-llm/ax@25.4.13/index.d.ts) (`AxFunction`, `AxFunctionBuilder`) and [source map](https://unpkg.com/@ax-llm/ax@25.4.13/index.js.map), `../agent/runtimeDiscovery.ts:498–510,589–603` and `../agent/agentInternal/runtimeGlobals.ts:156–270`.
+See the [25.4.14 declarations](https://unpkg.com/@ax-llm/ax@25.4.14/index.d.ts) (`AxFunction`, `AxFunctionBuilder`) and [tagged actor dispatch](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/agent/agentInternal/runtimeGlobals.ts#L156-L270).
+
+### Handler usage attribution
+
+A TypeScript host function can read `extra?.usageContext` in `.handler((args, extra) => ...)`. The [handler type](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/ai/types.ts#L417-L428) makes it optional. [Agent runtime dispatch](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/agent/agentInternal/runtimeGlobals.ts#L217-L235) passes run attribution and the qualified `executionPath` separately from actor-authored arguments, including for batched tools that dispatch through the same wrapper. [AxGen function dispatch](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/dsp/functions.ts#L192-L219) also forwards its options' `usageContext` to handlers that accept the extra argument; that path does not imply an actor `protocol`. These are dispatch scopes, not a guarantee that every tool, custom runtime, or generated package supplies the same metadata. Set attribution from trusted application context, not model arguments; it is not itself authorization. See [Global execution guard](agent-observability.md#global-execution-guard) for admission, propagation, and denial behavior.
 
 ## Grouped Function Modules
 
@@ -519,7 +524,7 @@ Construction-time `playbook` and `citations` both default off. The TypeScript co
 
 ### Stage guidance and generated-language spellings
 
-In TypeScript 25.4.13, the pipeline returned by `agent(...)` has **no `setInstruction` method**. Use `assistant.executor.setInstruction(text)` to **replace** that executor's stage-owned instruction; `assistant.addActorInstruction(text)` **appends** an executor-only standing rule. Neither changes distiller/responder guidance or grants tool authority. For distiller instructions and construction-time descriptions, see [stage prompt controls](agent-rlm.md#stage-prompt-controls).
+In TypeScript 25.4.14, the pipeline returned by `agent(...)` has **no `setInstruction` method**. Use `assistant.distiller.setInstruction(text)` or `assistant.executor.setInstruction(text)` to **replace** that actor's stage-owned instruction; `assistant.addActorInstruction(text)` **appends** an executor-only standing rule. These are separate from the construction-time [stage descriptions](agent-rlm.md#stage-prompt-controls): `contextOptions.description` belongs to the distiller, `executorOptions.description` to the executor, and `responderOptions.description` to the responder. None grants tool authority.
 
 Keep the canonical rules in application state and explicitly reapply the replacement after changing the signature:
 
@@ -541,7 +546,7 @@ assistant.executor.setInstruction(executorRule); // reassert application policy
 
 Inspect `assistant.executor.getInstruction()` and that stage's `getOptimizableComponents()`, not the first matching instruction key in the pipeline aggregate: default IDs can collide across stages. The executable [stage-instructions case](../examples/09-agents.ts) changes the actual schema, records the pre-reapplication boundary, explicitly reapplies the canonical rule, and checks before/after system prompts, single-copy append, absent prior replacement, stage isolation, real stock reads, and typed proposals. Its deterministic replies prove wiring and arithmetic, not model reasoning quality.
 
-Current implementation: [25.4.13 source map](https://unpkg.com/@ax-llm/ax@25.4.13/index.js.map), `../agent/AxAgent.ts:570–610` (stage instruction and inner-program rebuild), `../agent/agentInternal/coordinator.ts:901–911,959–975` (retained stage objects and process-local addenda), and `../agent/agentInternal/signatureBuilders.ts:254–271` (prompt composition); [public types](https://unpkg.com/@ax-llm/ax@25.4.13/index.d.ts). Generated-language names below follow their own APIs; they do not imply a TypeScript pipeline setter or identical retention boundaries.
+Tagged implementation: [`AxAgent.ts`](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/agent/AxAgent.ts#L576-L616) (stage instruction and inner-program rebuild), [`coordinator.ts`](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/agent/agentInternal/coordinator.ts#L901-L978) (retained stage objects and process-local addenda), and [`signatureBuilders.ts`](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/agent/agentInternal/signatureBuilders.ts#L254-L271) (prompt composition). Generated-language names below follow their own APIs; they do not imply a TypeScript pipeline setter or identical retention boundaries.
 
 The generated-language spellings below are upstream-reported navigation, not verified cross-language API, persistence, or observer-failure guarantees. Check the target package's versioned declarations/examples before porting.
 

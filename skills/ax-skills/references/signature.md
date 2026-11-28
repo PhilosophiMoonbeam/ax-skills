@@ -1,6 +1,6 @@
 # Ax signatures and field contracts
 
-Use for `s()`, `f()`, signature strings, field types, validation, and type-safe inputs/outputs. Source snapshot: Ax 25.4.13. Generator execution belongs in [generator reference](gen.md); focused semantic judgments and native decision criteria belong in [Typesafe reference](typesafe.md).
+Use for `s()`, `f()`, signature strings, field types, validation, and type-safe inputs/outputs. Source snapshot: Ax 25.4.14. Generator execution belongs in [generator reference](gen.md); focused semantic judgments and native decision criteria belong in [Typesafe reference](typesafe.md).
 
 ## String syntax and field types
 
@@ -107,7 +107,7 @@ f.class(['support', 'billing'], 'Which team?').describeValues({
 
 Boolean descriptions use the modifier bag; class descriptions follow the allowed-label list. Quote labels with spaces/punctuation: `class "in progress, done"("in progress" "Work has started", done "Work is complete")`. Partial descriptions are valid; duplicate keys, unknown labels, and empty descriptions are errors.
 
-Conventional providers, including OpenAI, receive the question plus `value: description` lines in prompts and JSON schema descriptions when used. Typesafe receives separate Noul/Choice criteria. Annotations remain separate in the signature and survive `toString()`; rendering neither mutates the signature nor duplicates descriptions. Types, allowed values, and optional/array behavior remain unchanged. Descriptions guide generation, not additional output validation. Number bounds remain validation constraints; use an explicit `score` field for an ordered rubric. Python, Java, C++, Go, and Rust generate the same description, validation, serialization, schema, and prompt semantics.
+Conventional providers, including OpenAI, receive the question plus `value: description` lines in prompts and JSON schema descriptions when used. Typesafe receives separate Noul/Choice criteria. Annotations remain separate in the signature and survive `toString()`; rendering neither mutates the signature nor duplicates descriptions. Types, allowed values, and optional/array behavior remain unchanged. Descriptions guide generation, not additional output validation. Number bounds remain validation constraints; use an explicit `score` field for an ordered rubric. The [tagged signature guide](https://raw.githubusercontent.com/ax-llm/ax/25.4.14/src/ax/skills/ax-signature.md) describes shared value-description semantics for Python, Java, C++, Go, and Rust; this is not a runtime-parity claim.
 
 For Jev boolean/class criteria, use value descriptions; add `.withEvidence()` to retain AxGen probabilities and `f.score(levels)` for ordered rubrics. Full structured criteria require the separate native client. The adapter's `trueThreshold` converts scalar booleans provider-wide; boolean evidence instead uses its field threshold, default `0.5`, independently of the provider setting. Native Noul remains unthresholded. See [Typesafe reference](typesafe.md) and [Atomic judgments and host policy](typesafe.md#atomic-judgments-and-host-policy).
 
@@ -121,7 +121,7 @@ Boolean/class evidence opt-in is `.withEvidence()` or `(evidence)`. `score "Low,
 
 Jev 1.14 supports native PNG/JPEG localization with the required experimental header supplied by Ax. Box always returns a region, not a presence judgment: pair it with a boolean if the target may be absent and consume the box only when present. Generative vision providers use validated structured output with `elicited` provenance and no invented native confidence. OpenAI Decisions and Gemini Decisions support images but reject Box outputs before transport; use a generative vision model instead. This exclusion concerns decision APIs, not those providers' generative vision paths. See [Typesafe image/Box transport and preparation](typesafe.md#image-inputs-and-box-outputs).
 
-**Upstream source scope:** The [signature guide](https://github.com/ax-llm/ax/blob/main/src/ax/skills/ax-signature.md) documents TypeScript Box fields and describes generated-language Box support as AxIR backlog work. The [Typesafe guide](https://github.com/ax-llm/ax/blob/main/src/ax/skills/ax-typesafe.md#image-inputs-and-box-outputs) describes Jev localization examples in TypeScript, Python, Java, C++, Go, and Rust. The guides disagree about generated-language scope; the localization examples do not establish which general Box field forms each generated package supports. This reference documents the TypeScript contract.
+**Upstream source scope:** The [tagged signature guide](https://raw.githubusercontent.com/ax-llm/ax/25.4.14/src/ax/skills/ax-signature.md) documents TypeScript Box fields and describes generated-language Box support as AxIR backlog work. The [tagged Typesafe guide](https://raw.githubusercontent.com/ax-llm/ax/25.4.14/src/ax/skills/ax-typesafe.md) describes Jev localization examples in TypeScript, Python, Java, C++, Go, and Rust. These descriptions disagree about generated-language scope; the localization examples do not establish which general Box field forms each generated package supports. This reference documents the TypeScript contract.
 
 
 ## Four construction forms
@@ -150,7 +150,7 @@ const sig = f()
 
 ### Standard Schema: Zod
 
-`.input()` / `.output()` accept Zod schemas exposing [Standard Schema v1](https://standardschema.dev) without wrappers/adapters. Although the official guide also names Valibot and ArkType, Ax's [released converter](https://unpkg.com/@ax-llm/ax@25.4.13/index.js.map) (`dsp/standardSchema.ts`) accepts only Zod among external vendors; Standard Schema conformance alone does not establish compatibility. Per-field schemas and whole-object schemas work; whole objects decompose in declaration order. Companion `AxFieldOptions` carry Ax-only hints: `{ cache: true }` for input prefix-cache breakpoints; `{ internal: true }` for hidden output scratchpads.
+`.input()` / `.output()` accept Zod schemas exposing [Standard Schema v1](https://standardschema.dev) without wrappers/adapters. Although the upstream guide also names Valibot and ArkType, the [tagged core converter](https://raw.githubusercontent.com/ax-llm/ax/25.4.14/src/ax/dsp/standardSchema.ts) accepts only Zod among external vendors, alongside Ax's own native `f.*()` fields. Standard Schema conformance alone does not establish compatibility. Per-field schemas and whole-object schemas work; whole objects decompose in declaration order. Companion `AxFieldOptions` carry Ax-only hints: `{ cache: true }` for input prefix-cache breakpoints; `{ internal: true }` for hidden output scratchpads.
 
 ```typescript
 import { z } from 'zod';
@@ -360,7 +360,7 @@ Additional pattern variants:
 
 Local contracts: [`01-signatures`](../examples/01-signatures.ts), cases `string-contract`, `fluent-hybrid`, `standard-schema`, `date-boundaries`, `media-shape`, `box-boundaries`, and `invalid-contracts`. For tool schemas, see [Standard Schema signatures and tools](gen.md#standard-schema-signatures-and-tools).
 
-- [Standard Schema (zod)](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/standard-schema.ts): zod with `f()` and `fn()`, all three source-described shapes.
-- [Fluent Signature](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/fluent-signature-example.ts): native fluent API.
-- [Structured Output](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/structured_output.ts): structured output with validation.
-- [Debug Schema](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/debug_schema.ts): JSON schema validation.
+- [Standard Schema (zod)](https://raw.githubusercontent.com/ax-llm/ax/25.4.14/src/examples/standard-schema.ts): zod with `f()` and `fn()`, all three source-described shapes.
+- [Fluent Signature](https://raw.githubusercontent.com/ax-llm/ax/25.4.14/src/examples/fluent-signature-example.ts): native fluent API.
+- [Structured Output](https://raw.githubusercontent.com/ax-llm/ax/25.4.14/src/examples/structured_output.ts): structured output with validation.
+- [Debug Schema](https://raw.githubusercontent.com/ax-llm/ax/25.4.14/src/examples/debug_schema.ts): JSON schema validation.

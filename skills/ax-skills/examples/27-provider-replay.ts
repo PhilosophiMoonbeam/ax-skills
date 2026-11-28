@@ -3,12 +3,16 @@ import {
   AxAIAnthropicModel,
   AxAIGoogleGeminiModel,
   AxAIOpenAIResponsesModel,
+  type AxBeforeExecutionEvent,
   type AxChatRequest,
   type AxChatResponse,
   type AxContextCacheRegistry,
   type AxContextCacheRegistryEntry,
+  AxExecutionDeniedError,
+  type AxUsageEvent,
   ai,
   ax,
+  axGlobals,
 } from '@ax-llm/ax';
 import { type Example, options } from './support.ts';
 
@@ -763,6 +767,197 @@ export const examples: readonly Example[] = [
         parsedPartialIsNotSuccess: true,
         scope: 'SSE fixture exercises actual Ax provider and program completion handling',
       };
+    },
+  },
+  {
+    id: '27-provider-replay/native-session-guard',
+    title: 'Authorize each native Responses session request before opening transport',
+    features: ['openChatSession', 'beforeExecution', 'usageContext', 'onUsage', 'Responses SSE'],
+    modes: ['offline'],
+    async run(ctx) {
+      const model = AxAIOpenAIResponsesModel.GPT6Astra;
+      const responseId = 'fixture-session-response';
+      const sessionId = 'fixture-local-session';
+      const response = {
+        id: responseId,
+        model,
+        status: 'completed',
+        service_tier_used: 'fast',
+        output: [
+          {
+            type: 'message',
+            id: 'answer-item',
+            role: 'assistant',
+            status: 'completed',
+            content: [{ type: 'output_text', text: '4', annotations: [] }],
+          },
+        ],
+        usage: {
+          input_tokens: 10,
+          input_tokens_details: { cached_tokens: 2, cache_write_tokens: 1 },
+          output_tokens: 4,
+          output_tokens_details: { reasoning_tokens: 3 },
+          total_tokens: 14,
+        },
+      };
+      let httpRequests = 0;
+      let socketAttempts = 0;
+      class UnexpectedSocket {
+        constructor() {
+          socketAttempts++;
+          throw new Error('Denied session reached the WebSocket constructor');
+        }
+      }
+      const service = ai({
+        name: 'openai-responses',
+        apiKey: 'fixture-only',
+        apiURL: 'https://fixture.invalid/v1',
+        config: { model },
+        options: {
+          usageContext: {
+            tenantId: 'service-tenant',
+            feature: 'native-chat',
+            attributes: { lane: 'offline', tier: 'service' },
+          },
+          fetch: async (url, init) => {
+            httpRequests++;
+            assert.equal(String(url), 'https://fixture.invalid/v1/responses');
+            assert.equal(init?.method, 'POST');
+            const request = requestBody(init);
+            assert.equal(request.model, model);
+            assert.equal(request.stream, true);
+            return sse([
+              { type: 'response.created', response: { id: responseId, status: 'in_progress' } },
+              { type: 'response.output_text.delta', item_id: 'answer-item', delta: '4' },
+              { type: 'response.completed', response },
+            ]);
+          },
+        },
+      });
+      const sessionOptions = {
+        abortSignal: ctx.signal,
+        sessionId,
+        executionPath: 'fixture/native-chat',
+        usageContext: {
+          tenantId: 'session-tenant',
+          userId: 'session-user',
+          requestId: 'fixture-request',
+          attributes: { tier: 'session', route: 'responses' },
+        },
+      };
+      const checks: AxBeforeExecutionEvent[] = [];
+      const usage: Readonly<AxUsageEvent>[] = [];
+      let decision: boolean | Error = false;
+      const previousGuard = axGlobals.beforeExecution;
+      const previousObserver = axGlobals.onUsage;
+      try {
+        axGlobals.beforeExecution = async (event) => {
+          checks.push(event);
+          if (decision instanceof Error) throw decision;
+          return decision;
+        };
+        axGlobals.onUsage = (event) => {
+          usage.push(event);
+        };
+        // The constructor is a sentinel, not a WebSocket implementation.
+        for (const webSocket of [undefined, UnexpectedSocket]) {
+          await assert.rejects(async () => {
+            const unexpected = await service.openChatSession(
+              { chatPrompt: question },
+              { ...sessionOptions, webSocket },
+            );
+            unexpected.close();
+          }, AxExecutionDeniedError);
+        }
+        assert.equal(checks.length, 2);
+        assert.equal(httpRequests, 0, 'Initial denial precedes HTTP fetch');
+        assert.equal(socketAttempts, 0, 'Initial denial precedes WebSocket construction');
+        assert.equal(usage.length, 0);
+
+        decision = true;
+        const session = await service.openChatSession({ chatPrompt: question }, sessionOptions);
+        try {
+          let streamedText = '';
+          let completed: AxChatResponse | undefined;
+          for await (const event of session.events()) {
+            if (event.type === 'response') {
+              streamedText += event.response.results[0]?.content ?? '';
+            }
+            if (event.type === 'response.completed') {
+              assert.equal(event.responseId, responseId);
+              completed = event.response;
+              break;
+            }
+          }
+          assert.equal(streamedText, '4');
+          assert.equal(completed?.results[0]?.content, streamedText);
+          assert.equal(completed?.sessionId, sessionId);
+          assert.equal(completed?.remoteId, responseId);
+          assert.equal(httpRequests, 1);
+
+          assert.equal(await session.steer('Repeat only the number.'), 'next-response');
+          const exhausted = new Error('Fixture request budget exhausted');
+          decision = exhausted;
+          await assert.rejects(() => session.continue(), AxExecutionDeniedError);
+          assert.ok(session.signal?.aborted);
+          assert.ok(session.signal.reason instanceof AxExecutionDeniedError);
+          assert.equal(session.signal.reason.cause, exhausted);
+          assert.equal(httpRequests, 1, 'Continuation denial precedes a second HTTP fetch');
+
+          const context = {
+            tenantId: 'session-tenant',
+            userId: 'session-user',
+            requestId: 'fixture-request',
+            feature: 'native-chat',
+            attributes: { lane: 'offline', tier: 'session', route: 'responses' },
+          };
+          assert.equal(checks.length, 4);
+          for (const check of checks) {
+            assert.deepEqual(check, {
+              operation: 'chat',
+              provider: 'openai-responses',
+              model,
+              streaming: true,
+              executionPath: sessionOptions.executionPath,
+              context,
+            });
+            assert.ok(Object.isFrozen(check.context.attributes));
+          }
+          assert.deepEqual(usage, [
+            {
+              operation: 'chat',
+              ai: 'openai-responses',
+              model,
+              streaming: true,
+              context,
+              sessionId,
+              remoteId: responseId,
+              tokens: {
+                promptTokens: 7,
+                completionTokens: 4,
+                totalTokens: 14,
+                cacheReadTokens: 2,
+                cacheCreationTokens: 1,
+                reasoningTokens: 3,
+                serviceTier: 'priority',
+              },
+            },
+          ]);
+          return {
+            streamedText,
+            httpRequests,
+            socketAttempts,
+            guardChecks: checks.length,
+            usage: usage[0],
+            scope: 'Native HTTP SSE completion; WebSocket preconnect denial only.',
+          };
+        } finally {
+          session.close();
+        }
+      } finally {
+        axGlobals.beforeExecution = previousGuard;
+        axGlobals.onUsage = previousObserver;
+      }
     },
   },
 ];

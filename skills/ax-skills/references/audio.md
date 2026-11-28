@@ -1,6 +1,6 @@
 # Audio inputs, speech artifacts, and realtime turns
 
-Use for batch speech-to-text (`ai.transcribe()`), batch text-to-speech (`ai.speak()`), synthesized `speech:audio` signature outputs, agent audio handling, and conversational/realtime `.chat()` audio. Choose the smallest matching surface; use forward-time `speech` for structured artifacts and `modelConfig.audio` for chat turns. General provider setup/routing belongs in [AI configuration](ai.md), not here. Source API snapshot: 25.4.13.
+Use for batch speech-to-text (`ai.transcribe()`), batch text-to-speech (`ai.speak()`), synthesized `speech:audio` signature outputs, agent audio handling, and conversational/realtime `.chat()` audio. Choose the smallest matching surface; use forward-time `speech` for structured artifacts and `modelConfig.audio` for chat turns. General provider setup/routing belongs in [AI configuration](ai.md), not here. Source API snapshot: 25.4.14.
 
 ## Audio values and execution boundaries
 
@@ -10,6 +10,14 @@ Use for batch speech-to-text (`ai.transcribe()`), batch text-to-speech (`ai.spea
 - Agents transcribe input audio fields before planner/executor/responder stages by default, so agent stages see text instead of base64 audio.
 - Realtime and conversational audio still use `.chat()` and `modelConfig.audio`.
 - Batch signature audio artifacts use forward-time `speech` options, not `modelConfig.audio`.
+
+## Batch Audio Admission
+
+In TypeScript 25.4.14, Gemini batch `transcribe()` and `speak()` inherit the `AxBaseAI` checks. OpenAI Chat batch methods, OpenAI-compatible Chat profile batch operations where supported, and Meta Muse Voice batch transcription override them and do not run those checks. See the [global execution guard](agent-observability.md#global-execution-guard) for tagged dispatch evidence and [`15-observability/attributed-execution-guard`](../examples/15-observability.ts) for a scoped offline fixture, not a provider coverage matrix.
+
+Authenticate the caller in the host and pass trusted attribution to covered methods. For an unguarded route, authorize the actual audio operation in the host before dispatch: before the direct call, or at the speech or transcription service boundary when Ax invokes it internally. If that boundary cannot enforce policy, use a covered route or perform the admitted audio operation separately in the host. Gen or Agent entry admission alone does not separately check preprocessing transcription or scripted synthesis.
+
+These are batch operation boundaries, not a policy for opening, using, or closing a realtime session. One-turn realtime audio uses `.chat()`; check the selected chat route, and enforce any separate session lifecycle policy in the host. Admission does not promise a check per transport retry or roll back work already dispatched.
 
 ## Direct Batch APIs
 
@@ -276,6 +284,8 @@ await openai.chat({
 });
 ```
 
+For streaming Responses session admission and usage, see [Native OpenAI sessions](ai.md#native-openai-sessions). That interface is separate from these one-turn Realtime audio calls.
+
 ## Gemini Live Defaults
 
 Use `axAIGoogleGeminiLiveAudioDefaultConfig()` for Gemini native audio. Gemini 3.8 Live accepts no thinking settings; for reasoning, use `gemini-3.8-live-extended-thinking`, which requires a thinking level (Ax sends `medium` unless `thinkingTokenBudget` asks otherwise).
@@ -327,6 +337,8 @@ Gemini Live uses a one-turn WebSocket call under `.chat()`. It expects PCM input
 The TypeScript Gemini Live implementation requires `globalThis.WebSocket`; unlike the OpenAI/Grok paths, it does not read the per-call `webSocket` option.
 
 `content` is the transcript of what the model said. Native audio models can also send thought summaries, even without `showThoughts`; those arrive in `thought`. When a model acknowledges the request before it thinks, `.chat()` waits for the answer, and `content` and `audio` hold both utterances.
+
+For audio returned by a function in GenerateContent, see [Gemini multimodal tool results](ai.md#gemini-multimodal-tool-results), not Gemini Live.
 
 ## Grok Voice Defaults
 

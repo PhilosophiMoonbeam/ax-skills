@@ -3,16 +3,19 @@ import {
   AxAIOpenAI,
   AxAIOpenAIModel,
   type AxAIServiceOptions,
+  type AxBeforeExecutionEvent,
   type AxChatRequest,
   type AxChatResponse,
   type AxChatSession,
   type AxChatSessionEvent,
   type AxEventContext,
   type AxEventIngress,
+  AxExecutionDeniedError,
   type AxGenOut,
   AxInMemoryEventStore,
   AxMockAIService,
   type AxRunControlEvent,
+  type AxUsageEvent,
   ai,
   ax,
   axGlobals,
@@ -525,6 +528,162 @@ export const examples: readonly Example[] = [
         boundary:
           'Volatile cache stores accepted output, not authorization, durability or an exactly-once effect ledger.',
       };
+    },
+  },
+  {
+    id: '16-flow/execution-guard-before-cache',
+    title: 'Guard Flow cache hits and node entry, then attribute allowed nested execution',
+    features: ['axGlobals.beforeExecution', 'flow', 'cachingFunction', 'node usageContext'],
+    modes: ['offline'],
+    async run(ctx) {
+      const guards: AxBeforeExecutionEvent[] = [];
+      const usage: Readonly<AxUsageEvent>[] = [];
+      const cache = new Map<string, AxGenOut>();
+      let cacheReads = 0;
+      let cacheWrites = 0;
+      let nodeEntries = 0;
+      let httpCalls = 0;
+      const service = ai({
+        name: 'openai',
+        apiKey: 'isolated-fixture-not-a-credential',
+        apiURL: 'https://fixture.invalid/v1',
+        config: { model: AxAIOpenAIModel.GPT4OMini, stream: false },
+        options: {
+          usageContext: {
+            feature: 'service-default',
+            attributes: { lane: 'fixture', route: 'ai' },
+          },
+          fetch: async (url) => {
+            httpCalls++;
+            assert.equal(String(url), 'https://fixture.invalid/v1/chat/completions');
+            return Response.json({
+              id: 'guarded-flow-completion',
+              model: AxAIOpenAIModel.GPT4OMini,
+              choices: [
+                {
+                  index: 0,
+                  message: { role: 'assistant', content: 'Answer: Retain the audit record.' },
+                  finish_reason: 'stop',
+                },
+              ],
+              usage: { prompt_tokens: 4, completion_tokens: 2, total_tokens: 6 },
+            });
+          },
+        },
+      });
+      const answerNode = ax('question:string -> answer:string');
+      const workflow = flow<{ question: string }>({
+        usageContext: { feature: 'flow-default', attributes: { owner: 'audit', route: 'flow' } },
+      })
+        .node('review', answerNode)
+        .execute(
+          'review',
+          (state) => {
+            nodeEntries++;
+            return { question: state.question };
+          },
+          {
+            options: {
+              usageContext: { feature: 'review-node', attributes: { route: 'node' } },
+            },
+          },
+        )
+        .returns((state) => ({ answer: state.reviewResult.answer }));
+      const forwardOptions = {
+        ...options(ctx),
+        stream: false,
+        executionPath: 'retention',
+        usageContext: {
+          tenantId: 'opaque-audit-tenant',
+          feature: 'review-request',
+          attributes: { mode: 'review', route: 'call' },
+        },
+        cachingFunction: async (key: string, value?: AxGenOut): Promise<AxGenOut | undefined> => {
+          if (value === undefined) {
+            cacheReads++;
+            return cache.get(key);
+          }
+          cacheWrites++;
+          cache.set(key, value);
+          return undefined;
+        },
+      };
+      const permitted = new Set(['opaque-audit-tenant']);
+      const input = { question: 'What is the retention policy? guard-private-marker' };
+      const previousGuard = axGlobals.beforeExecution;
+      const previousObserver = axGlobals.onUsage;
+      try {
+        axGlobals.beforeExecution = (event: AxBeforeExecutionEvent) => {
+          guards.push(event);
+          return permitted.has(event.context.tenantId ?? '');
+        };
+        axGlobals.onUsage = (event) => {
+          usage.push(event);
+        };
+
+        const first = await workflow.forward(service, input, forwardOptions);
+        assert.deepEqual(first, { answer: 'Retain the audit record.' });
+        assert.deepEqual([nodeEntries, httpCalls, usage.length], [1, 1, 1]);
+        assert.ok(cacheReads > 0 && cacheWrites > 0, 'the allowed execution populates the cache');
+        assert.deepEqual(
+          guards.map(({ operation, executionPath }) => [operation, executionPath]),
+          [
+            ['flow', 'retention'],
+            ['gen', 'retention/review'],
+            ['chat', 'retention/review'],
+          ],
+        );
+        const flowContext = {
+          tenantId: 'opaque-audit-tenant',
+          feature: 'review-request',
+          attributes: { lane: 'fixture', owner: 'audit', mode: 'review', route: 'call' },
+        };
+        const nodeContext = {
+          ...flowContext,
+          feature: 'review-node',
+          attributes: { ...flowContext.attributes, route: 'node' },
+        };
+        assert.equal(guards[0]?.programId, workflow.getId());
+        assert.equal(guards[1]?.programId, answerNode.getId());
+        assert.deepEqual(
+          guards.map(({ context }) => context),
+          [flowContext, nodeContext, nodeContext],
+        );
+        assert.deepEqual(usage[0]?.context, nodeContext);
+
+        const beforeHit = cacheReads;
+        assert.deepEqual(await workflow.forward(service, input, forwardOptions), first);
+        assert.equal(cacheReads, beforeHit + 1);
+        assert.deepEqual([nodeEntries, httpCalls, usage.length], [1, 1, 1]);
+        assert.equal(guards[3]?.operation, 'flow', 'the allowed cache hit still checks policy');
+
+        // Revoke access after proving the same request is a cache hit.
+        permitted.delete('opaque-audit-tenant');
+        const beforeDenial = { cacheReads, cacheWrites, nodeEntries, httpCalls };
+        const start = guards.length;
+        for (const candidate of [input, { question: 'A cold request' }]) {
+          await assert.rejects(
+            () => workflow.forward(service, candidate, forwardOptions),
+            AxExecutionDeniedError,
+          );
+        }
+        assert.deepEqual({ cacheReads, cacheWrites, nodeEntries, httpCalls }, beforeDenial);
+        assert.deepEqual(
+          guards.slice(start).map(({ operation }) => operation),
+          ['flow', 'flow'],
+        );
+        assert.equal(usage.length, 1);
+        assert.doesNotMatch(JSON.stringify({ guards, usage }), /guard-private-marker/);
+        return {
+          attribution: { flow: flowContext, node: nodeContext },
+          deniedCacheOperations: 0,
+          deniedNodeEntries: 0,
+          allowedModelCalls: httpCalls,
+        };
+      } finally {
+        axGlobals.beforeExecution = previousGuard;
+        axGlobals.onUsage = previousObserver;
+      }
     },
   },
   {

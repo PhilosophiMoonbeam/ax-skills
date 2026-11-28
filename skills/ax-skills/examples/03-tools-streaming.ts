@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import {
+  AxAIOpenAIResponsesModel,
+  type AxAIOpenAIResponsesRequest,
   AxAIRefusalError,
   type AxChatResponse,
   type AxChatResponseResult,
   AxMemory,
+  ai,
   ax,
   f,
   fn,
@@ -240,6 +243,114 @@ export const examples: readonly Example[] = [
         boundary:
           'cache is an accepted Ax companion hint, not a tool-cache guarantee; original Zod constraints are enforced explicitly by this host handler.',
       };
+    },
+  },
+  {
+    id: '03-tools-streaming/responses-optional-arguments',
+    title: 'Preserve optional Responses tool arguments without relaxing native output',
+    features: ['Responses function tools', 'nested optional arguments', 'native JSON Schema'],
+    modes: ['offline'],
+    async run(ctx) {
+      const received: unknown[] = [];
+      const readPage = fn('readPage')
+        .description('Read a local account page. Omit cursor for the first page.')
+        .arg('account', f.string())
+        .arg('cursor', f.string().optional())
+        .arg('filter', f.object({ status: f.string(), owner: f.string().optional() }).optional())
+        .arg('rows', f.object({ id: f.string(), label: f.string().optional() }).array().optional())
+        .handler((args) => {
+          received.push(args);
+          return `${args.account}: ${args.cursor ?? 'first page'}`;
+        })
+        .build();
+      const parameters = structuredClone(readPage.parameters);
+      assert.deepEqual(parameters.required, ['account']);
+      assert.deepEqual(parameters.properties?.filter?.required, ['status']);
+      assert.deepEqual(parameters.properties?.rows?.items?.required, ['id']);
+
+      const model = AxAIOpenAIResponsesModel.GPT4OMini;
+      const args = { account: 'demo-account', filter: { status: 'open' }, rows: [{ id: 'row-1' }] };
+      const firstPage = 'demo-account: first page';
+      const callId = 'read-page-1';
+      const requests: AxAIOpenAIResponsesRequest[] = [];
+      const service = ai({
+        name: 'openai-responses',
+        apiKey: 'fixture-only',
+        apiURL: 'https://fixture.invalid/v1',
+        config: { model, stream: false },
+        options: {
+          retry: { maxRetries: 0 },
+          fetch: async (url, init) => {
+            assert.equal(String(url), 'https://fixture.invalid/v1/responses');
+            const request = JSON.parse(String(init?.body)) as AxAIOpenAIResponsesRequest;
+            requests.push(request);
+            const first = requests.length === 1;
+            assert.ok(requests.length <= 2, 'Expected one tool call and one final answer');
+            return Response.json({
+              id: `response-${requests.length}`,
+              model,
+              status: 'completed',
+              output: first
+                ? [
+                    {
+                      type: 'function_call',
+                      id: 'function-item-1',
+                      call_id: callId,
+                      name: readPage.name,
+                      arguments: JSON.stringify(args),
+                      status: 'completed',
+                    },
+                  ]
+                : [
+                    {
+                      type: 'message',
+                      id: 'answer-item-1',
+                      role: 'assistant',
+                      status: 'completed',
+                      content: [
+                        { type: 'output_text', text: JSON.stringify({ answerText: firstPage }) },
+                      ],
+                    },
+                  ],
+              usage: { input_tokens: 4, output_tokens: 2, total_tokens: 6 },
+            });
+          },
+        },
+      });
+      const signature = f().input('taskText', f.string()).output('answerText', f.string());
+      const result = await ax(signature.useStructured().build()).forward(
+        service,
+        { taskText: 'Read the first page for demo-account.' },
+        {
+          ...options(ctx),
+          stream: false,
+          maxRetries: 0,
+          functions: [readPage],
+          functionCallMode: 'native',
+          structuredOutputMode: 'native',
+        },
+      );
+      assert.equal(requests.length, 2);
+      for (const request of requests) {
+        const tool = request.tools?.find((entry) => entry.type === 'function');
+        assert.equal(tool?.name, readPage.name);
+        // Omitted strict can make the provider normalize optional arguments into required fields.
+        assert.equal(tool?.strict, false);
+        assert.deepEqual(tool?.parameters, parameters);
+        const format = request.text?.format;
+        assert.ok(format?.type === 'json_schema');
+        assert.equal(format.strict, true);
+      }
+      assert.deepEqual(readPage.parameters, parameters);
+      assert.deepEqual(received, [args], 'No optional arguments were filled in');
+      const nextInput = requests[1]?.input;
+      assert.ok(Array.isArray(nextInput));
+      assert.deepEqual(
+        nextInput.find((item) => typeof item === 'object' && item.type === 'function_call_output'),
+        { type: 'function_call_output', call_id: callId, output: firstPage },
+      );
+      assert.deepEqual(result, { answerText: firstPage });
+      return { result, toolStrict: false, outputStrict: true, requests: requests.length };
     },
   },
   {

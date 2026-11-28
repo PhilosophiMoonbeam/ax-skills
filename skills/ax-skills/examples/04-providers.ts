@@ -11,6 +11,7 @@ import {
   AxAIServiceAuthenticationError,
   type AxChatRequest,
   type AxChatResponse,
+  type AxContextCacheRegistryEntry,
   ai,
   ax,
   axAIProfiles,
@@ -986,6 +987,174 @@ export const examples: readonly Example[] = [
     },
   },
   {
+    id: '04-providers/gemini-tool-media',
+    title: 'Keep Gemini tool attachments associated with their function response',
+    features: ['gemini-tool-media', 'protocol-structured-content', 'gemini-context-cache'],
+    modes: ['offline'],
+    async run(ctx) {
+      const image = 'iVBORw0KGgo=';
+      const audio = 'UklGRg==';
+      const file = 'JVBERi0xLjcK';
+      const id = 'asset-call-1';
+      const name = 'readAssets';
+      const result = 'Assets ready.';
+      const structuredContent = { assetCount: 3, collection: 'inspection' };
+      const opening = 'Image follows.';
+      const middle = 'Audio and document follow.';
+      const closing = 'End of assets.';
+      const question = 'Collect the inspection assets.';
+      const followUp = 'Summarize the collection.';
+      const history: AxChatRequest['chatPrompt'] = [
+        { role: 'system', content: 'Use only the supplied assets.' },
+        { role: 'user', content: question },
+        {
+          role: 'assistant',
+          functionCalls: [{ id, type: 'function', function: { name, params: {} } }],
+        },
+        {
+          role: 'function',
+          functionId: id,
+          result,
+          protocolResult: {
+            protocol: { kind: 'mcp', namespace: 'inspection', name },
+            value: { structuredContent },
+          },
+          content: [
+            { type: 'text', text: opening },
+            { type: 'image', image, mimeType: 'image/png' },
+            { type: 'text', text: middle },
+            { type: 'audio', data: audio, mimeType: 'audio/wav' },
+            { type: 'file', data: file, mimeType: 'application/pdf' },
+            { type: 'text', text: closing },
+          ],
+        },
+        { role: 'user', content: followUp },
+      ];
+      const inline = [
+        { inlineData: { mimeType: 'image/png', data: image } },
+        { inlineData: { mimeType: 'audio/wav', data: audio } },
+        { inlineData: { mimeType: 'application/pdf', data: file } },
+      ];
+      const chatOptions = { stream: false, abortSignal: ctx.signal, retry: { maxRetries: 0 } };
+      const namedCache = 'cachedContents/fixture-system-only';
+      const createdCache = 'cachedContents/fixture-tool-prefix';
+      const models = [AxAIGoogleGeminiModel.Gemini38Flash, AxAIGoogleGeminiModel.Gemini25Flash];
+      for (const model of models) {
+        const requests: { path: string; request: Wire }[] = [];
+        const entries = new Map<string, AxContextCacheRegistryEntry>();
+        const service = ai({
+          name: 'google-gemini',
+          apiKey: 'fixture-only',
+          config: { model },
+          options: {
+            fetch: async (url, init) => {
+              const path = new URL(String(url)).pathname;
+              requests.push({ path, request: body(init) });
+              if (path.endsWith('/cachedContents')) {
+                return Response.json({
+                  name: createdCache,
+                  expireTime: new Date(Date.now() + 3_600_000).toISOString(),
+                });
+              }
+              assert.ok(path.endsWith(`/models/${model}:generateContent`));
+              return Response.json({
+                candidates: [
+                  {
+                    content: { role: 'model', parts: [{ text: 'Assets received.' }] },
+                    finishReason: 'STOP',
+                  },
+                ],
+              });
+            },
+          },
+        });
+        const response = completed(await service.chat({ chatPrompt: history }, chatOptions));
+        assert.equal(response.results[0]?.content, 'Assets received.');
+        // A system-only cache leaves the tool result in the generation request.
+        await service.chat(
+          { chatPrompt: history },
+          { ...chatOptions, contextCache: { name: namedCache } },
+        );
+        // Marking the result instead places it in the cache creation request.
+        await service.chat(
+          {
+            chatPrompt: history.map((message) =>
+              message.role === 'function' ? { ...message, cache: true } : message,
+            ),
+          },
+          {
+            ...chatOptions,
+            contextCache: {
+              minTokens: 1,
+              registry: {
+                get: (key) => entries.get(key),
+                set: (key, entry) => {
+                  entries.set(key, { ...entry });
+                },
+              },
+            },
+          },
+        );
+
+        const plainResponse = { id, name, response: { result, structuredContent } };
+        const attachments = inline.map(({ inlineData }, index) => ({
+          inlineData: { ...inlineData, displayName: `media-${index + 1}` },
+        }));
+        const parts =
+          model === AxAIGoogleGeminiModel.Gemini38Flash
+            ? [
+                {
+                  functionResponse: {
+                    ...plainResponse,
+                    parts: attachments,
+                    response: {
+                      ...plainResponse.response,
+                      media: attachments.map(({ inlineData }) => ({
+                        $ref: inlineData.displayName,
+                      })),
+                    },
+                  },
+                },
+                { text: opening },
+                { text: middle },
+                { text: closing },
+              ]
+            : [
+                { functionResponse: plainResponse },
+                { text: opening },
+                inline[0],
+                { text: middle },
+                inline[1],
+                inline[2],
+                { text: closing },
+              ];
+        const prefix = [
+          { role: 'user', parts: [{ text: question }] },
+          { role: 'model', parts: [{ functionCall: { id, name, args: {} } }] },
+          { role: 'user', parts },
+        ];
+        const suffix = { role: 'user', parts: [{ text: followUp }] };
+        assert.equal(requests.length, 4);
+        const [regular, dynamic, create, cached] = requests;
+        assert.ok(create.path.endsWith('/cachedContents'));
+        assert.equal(create.request.model, `models/${model}`);
+        assert.equal(regular.request.cachedContent, undefined);
+        assert.equal(dynamic.request.cachedContent, namedCache);
+        assert.equal(cached.request.cachedContent, createdCache);
+        assert.deepEqual(regular.request.contents, [...prefix, suffix]);
+        assert.deepEqual(dynamic.request.contents, [...prefix, suffix]);
+        assert.deepEqual(create.request.contents, prefix);
+        assert.deepEqual(cached.request.contents, [suffix]);
+      }
+      return {
+        gemini38Flash: 'functionResponse.parts referenced by response.media',
+        gemini25Flash: 'inlineData siblings of functionResponse',
+        checked: ['regular generation', 'cached generation', 'cache creation'],
+        boundary: 'Serialization only; no remote cache or media decoding.',
+      };
+    },
+  },
+  {
     id: '04-providers/gemini-thinking-schema',
     title: 'Resolve a Gemini preset before mapping thinking and native JSON Schema',
     features: [
@@ -1532,6 +1701,106 @@ export const examples: readonly Example[] = [
         servedTier: 'priority',
         cacheTTL: '30m',
         reasoningCannotBeDisabled: true,
+      };
+    },
+  },
+  {
+    id: '04-providers/openai-routed-chat-state',
+    title: 'Inspect the last chat on an OpenAI service that routes across two APIs',
+    features: [
+      'openai-factory-auto-responses',
+      'bedrock-openai-id',
+      'last-chat-model-config-metrics',
+    ],
+    modes: ['offline'],
+    async run(ctx) {
+      const bedrockModel = 'us.openai.gpt-6.1-sol';
+      const apiURL = 'https://fixture.invalid/openai/v1';
+      const chatURL = `${apiURL}/chat/completions`;
+      const responsesURL = `${apiURL}/responses`;
+      const requests: { url: string; request: Wire }[] = [];
+      const fetch: typeof globalThis.fetch = async (target, init) => {
+        const url = String(target);
+        const request = body(init);
+        requests.push({ url, request });
+        if (url === chatURL) {
+          assert.ok(Array.isArray(request.messages));
+          assert.equal(request.input, undefined);
+          return chatResponse('Chat fixture', { model: request.model });
+        }
+        assert.equal(url, responsesURL);
+        assert.ok(Array.isArray(request.input));
+        assert.equal(request.messages, undefined);
+        return Response.json({
+          id: 'fixture-response',
+          status: 'completed',
+          model: request.model,
+          output: [
+            {
+              id: 'fixture-message',
+              type: 'message',
+              role: 'assistant',
+              content: [{ type: 'output_text', text: 'Responses fixture', annotations: [] }],
+            },
+          ],
+          usage: { input_tokens: 10, output_tokens: 2, total_tokens: 12 },
+        });
+      };
+      const routed = ai({
+        name: 'openai',
+        apiURL,
+        apiKey: 'fixture-only',
+        config: { model: bedrockModel },
+        options: { fetch },
+      });
+      const explicit = ai({
+        name: 'openai-responses',
+        apiURL,
+        apiKey: 'fixture-only',
+        config: { model: bedrockModel },
+        options: { fetch },
+      });
+      const turns = [
+        { service: routed, model: AxAIOpenAIModel.GPT4OMini, maxTokens: 64, chatCalls: 1 },
+        { service: routed, model: AxAIOpenAIModel.GPT4OMini, maxTokens: 96, chatCalls: 2 },
+        { service: routed, model: undefined, maxTokens: 128, chatCalls: 1 },
+        { service: routed, model: AxAIOpenAIModel.GPT41Mini, maxTokens: 160, chatCalls: 3 },
+        { service: explicit, model: undefined, maxTokens: 192, chatCalls: 1 },
+      ];
+      const chatOptions = { stream: false, abortSignal: ctx.signal, retry: { maxRetries: 0 } };
+      for (const [index, { service, model, maxTokens, chatCalls }] of turns.entries()) {
+        const response = completed(
+          await service.chat(
+            { chatPrompt: prompt, model, modelConfig: { maxTokens } },
+            chatOptions,
+          ),
+        );
+        const usesResponses = model === undefined;
+        const sent = requests[index];
+        assert.equal(requests.length, index + 1);
+        assert.equal(sent.url, usesResponses ? responsesURL : chatURL);
+        assert.equal(sent.request.model, model ?? bedrockModel);
+        assert.equal(
+          sent.request[usesResponses ? 'max_output_tokens' : 'max_completion_tokens'],
+          maxTokens,
+        );
+        assert.equal(
+          response.results[0]?.content,
+          usesResponses ? 'Responses fixture' : 'Chat fixture',
+        );
+        assert.equal(service.getLastUsedChatModel(), model ?? bedrockModel);
+        assert.equal(service.getLastUsedModelConfig()?.maxTokens, maxTokens);
+        const metrics = service.getMetrics();
+        // These are the last transport's counters, not an aggregate over both APIs.
+        assert.equal(metrics.latency.chat.samples.length, chatCalls);
+        assert.equal(metrics.errors.chat.total, chatCalls);
+        assert.equal(metrics.errors.chat.count, 0);
+      }
+      return {
+        bedrockModel,
+        paths: requests.map(({ url }) => new URL(url).pathname),
+        lastRoutedModel: routed.getLastUsedChatModel(),
+        scope: 'OpenAI-compatible HTTP adapters only; no native AWS client or live endpoint.',
       };
     },
   },

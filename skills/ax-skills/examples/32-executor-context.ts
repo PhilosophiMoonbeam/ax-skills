@@ -38,6 +38,82 @@ function readActionLog(prompt: AxChatRequest['chatPrompt']): string {
 
 export const examples: readonly Example[] = [
   {
+    id: '32-executor-context/stage-description-isolation',
+    title: 'Deliver each construction-time description only to its own stage',
+    features: [
+      'contextOptions.description',
+      'executorOptions.description',
+      'responderOptions.description',
+    ],
+    modes: ['offline'],
+    async run(ctx) {
+      const stages = [
+        { model: 'fixture-distiller', description: 'DISTILLER_ADDENDUM: Keep the invoice facts.' },
+        { model: 'fixture-executor', description: 'EXECUTOR_ADDENDUM: Sum the invoice amounts.' },
+        {
+          model: 'fixture-responder',
+          description: 'RESPONDER_ADDENDUM: Report the invoice total.',
+        },
+      ] as const;
+      const [distiller, executor, responder] = stages;
+      const worker = agent('task:string -> answer:string', {
+        runtime: new AxJSRuntime(),
+        contextFields: [],
+        directResponse: 'off',
+        contextOptions: distiller,
+        executorOptions: executor,
+        responderOptions: responder,
+      });
+      const responses = [
+        code('await final("Sum the amounts", { amounts: [9, 4] })'),
+        code(
+          'const total = inputs.distilledContext.amounts.reduce((a, b) => a + b, 0); await final("Report the total", { total })',
+        ),
+        answer('13'),
+      ];
+      const observedStages: string[] = [];
+      const model = scriptedAI(
+        (request, index) => {
+          const stage = stages[index];
+          const response = responses[index];
+          assert.ok(stage && response, 'unexpected extra stage request');
+          assert.equal(request.model, stage.model);
+          const system = request.chatPrompt
+            .flatMap((message) => (message.role === 'system' ? [message.content] : []))
+            .join('\n');
+          assert.ok(system.includes(stage.description), `${stage.model} is missing its addendum`);
+          const prompt = JSON.stringify(request.chatPrompt);
+          for (const other of stages) {
+            if (other !== stage) {
+              assert.ok(
+                !prompt.includes(other.description),
+                `${stage.model} received ${other.model}'s addendum`,
+              );
+            }
+          }
+          observedStages.push(stage.model);
+          return response;
+        },
+        { structuredOutputs: true },
+      );
+      try {
+        const result = await worker.forward(
+          model,
+          { task: 'Compute the invoice total.' },
+          options(ctx),
+        );
+        assert.equal(result.answer, '13');
+        assert.deepEqual(
+          observedStages,
+          stages.map((stage) => stage.model),
+        );
+        return { observedStages, answer: result.answer };
+      } finally {
+        worker.stop();
+      }
+    },
+  },
+  {
     id: '32-executor-context/prompt-detail-comparison',
     title: 'Reuse invoice state under both declared prompt detail settings',
     features: ['promptLevel', 'liveRuntimeState', 'explicit stage routing', 'distiller handoff'],

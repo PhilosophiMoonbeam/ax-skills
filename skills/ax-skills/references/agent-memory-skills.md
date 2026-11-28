@@ -1,6 +1,6 @@
 # AxAgent Context Maps, Memory Retrieval, and Dynamic Skills
 
-Source API snapshot: `@ax-llm/ax` 25.4.13. Use for `contextMap` / `AxAgentContextMap`, memory catalogs/search/recall, `inputs.memories`, memory carryover and preloading, skill catalogs/search/discovery/preloading, loaded/used IDs and observers, and `relevanceRanking`. For ordinary setup see [agent setup](agent.md); for observation budgets and replay policy see [RLM Context Policy Presets](agent-rlm.md#context-policy-presets); for callbacks/telemetry see [observability](agent-observability.md).
+Source API snapshot: `@ax-llm/ax` 25.4.14. Use for `contextMap` / `AxAgentContextMap`, memory catalogs/search/recall, `inputs.memories`, memory carryover and preloading, skill catalogs/search/discovery/preloading, loaded/used IDs and observers, and `relevanceRanking`. For ordinary setup see [agent setup](agent.md); for observation budgets and replay policy see [RLM Context Policy Presets](agent-rlm.md#context-policy-presets); for callbacks/telemetry see [observability](agent-observability.md).
 
 `contextMap` persists prompt-resident corpus orientation across successful runs; `contextPolicy` compresses within-run actor replay without deleting runtime state; memories are retrieved task context whose loaded collection resets each run. Loaded skills are system-prompt guides retained on the agent across runs. None is a substitute for the others.
 
@@ -21,9 +21,10 @@ Runnable example: [`src/examples/rlm-context-map-live.ts`](https://raw.githubuse
 When `contextMap` is configured:
 
 - Ax injects the current map into the distiller prompt.
-- Ax updates the map once after each successful completed `forward(...)`.
+- Ax attempts one map update after each successful completed `forward(...)`, unless the map is frozen.
 - By default the map evolves forever. For a finite warmup, create the map with `{ infiniteEvolve: false, evolveSteps: N }`; after `N` successful updates it is still injected but no longer updated.
 - Failed runs, aborts, and clarification requests do not update the map.
+- Map upkeep passes the run's `usageContext` and `executionPath` to its two model programs. Denied or failed upkeep does not invalidate the completed answer. See the [global execution guard](agent-observability.md#global-execution-guard).
 - Use `onUpdate` to persist `result.map.snapshot()` outside the agent.
 
 ```typescript
