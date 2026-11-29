@@ -1,14 +1,14 @@
 # Executable Ax Examples
 
-Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25.4.14**. The declared inventory is **39 flat modules** and **249 cases**; see the [current release routes](#25414-release-and-runtime-boundaries) and the separate [acceptance boundary](#observed-acceptance-boundary). This is an executable layer beside the guides, not another skill or a replacement for API contracts. Links resolve relative to this file; run the commands below from the installed skill root.
+Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25.4.14**. The declared inventory is **39 flat modules** and **250 cases**; see the [release routes](#25414-release-and-runtime-boundaries) and the separate [acceptance boundary](#observed-acceptance-boundary). This is an executable layer beside the guides, not another skill or a replacement for API contracts. Links resolve relative to this file; run the commands below from the installed skill root.
 
 ## Select, then run
 
 For design or mechanism selection, start with [Architecture](../references/architecture.md), choose the smallest topology, then read the owning guide and one selected module. For a narrow change, go directly to its guide/module below. Progress **core contracts → selected mechanisms → compositions**; do not preload the example corpus. CLI discovery imports metadata from all numbered modules without running cases; this is not an instruction to load all source into an agent’s context.
 
-Run these commands from the installed `ax-skills` directory containing `SKILL.md`. From the repository root, use `--cwd skills/ax-skills/examples` instead. No original `upstream/` fixtures, Ax checkout, repository scripts or additional skill installation is required. Use **Bun 1.4.5** and the package's pinned **Biome 2.6.8**. The authoritative `bun.lock` pins Zod 4.1.11, TypeScript 5.9.3 and Node types 22.18.6.
+Run these commands from the installed `ax-skills` directory containing `SKILL.md`. From the repository root, use `--cwd skills/ax-skills/examples` instead. No original `upstream/` fixtures, Ax checkout, repository scripts or additional skill installation is required. Use **Bun 1.4.5** and the package's pinned **Biome 2.6.8**. The authoritative `bun.lock` pins Zod 4.6.7, TypeScript 5.9.3 and Node types 22.18.6.
 
-The package also pins `ai` 7.0.2 and overrides `@ai-sdk/provider`/`@ai-sdk/provider-utils` to 4.0.0/5.0.0. The Ax Vercel provider retains its nested Zod 3.25.76 alongside root Zod 4.1.11. The Flow telemetry case uses real OpenTelemetry API 1.9.0 and trace SDK 2.0.1; the latter is registry-deprecated but included for compatibility with this collection.
+The package pins `ai` 7.0.2 and overrides `@ai-sdk/provider`/`@ai-sdk/provider-utils` to 4.0.0/5.0.0. It overrides the Ax Vercel adapter's Zod 3 dependency to the same Zod 4.6.7 used by the examples ([GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)); this is a collection-local override, not an upstream compatibility claim. See [`34-vercel/agent-parameters`](34-vercel.ts). The Flow telemetry case uses OpenTelemetry API 1.9.0 and trace SDK 2.0.1; that SDK release is registry-deprecated.
 
 ```sh
 bun install --no-env-file --cwd examples --frozen-lockfile
@@ -25,7 +25,7 @@ The frozen install downloads packages and writes `examples/node_modules` with li
 
 ### Complete offline acceptance
 
-The default `offline` script selects **246** trusted/scripted cases on Bun. The three Node-only cases below complete the **249-case** inventory. Use **Node 24.15.0** (the previously verified exception version) on `PATH`; `offline:node` and `live:node` use Node's native TypeScript type stripping.
+The default `offline` script selects **247** trusted/scripted cases on Bun. The three Node-only cases below complete the **250-case** inventory. Use **Node 24.15.0** (the previously verified exception version) on `PATH`; `offline:node` and `live:node` use Node's native TypeScript type stripping.
 
 ```sh
 bun run --no-env-file --cwd examples setup:sqlite
@@ -83,7 +83,7 @@ For bounded semantic judgments, start with [Native decisions](../references/type
 | [05-provider-routing.ts](05-provider-routing.ts) | Capability routing and operational balancing | [Providers](../references/ai.md) |
 | [27-provider-replay.ts](27-provider-replay.ts) | Provider replay and cache boundaries | [Providers](../references/ai.md) |
 | [33-browser-ai.ts](33-browser-ai.ts) | Chrome-only adapter fixtures and [browser entry](browser/chrome-ai.html); model inference remains unqualified | [Providers](../references/ai.md#chrome-built-in-ai-typescriptjavascript-only) |
-| [34-vercel.ts](34-vercel.ts) | Real Vercel adapter, typed output and stream consumption | [Providers](../references/ai.md#vercel-ai-sdk-integration) |
+| [34-vercel.ts](34-vercel.ts) | Real Vercel adapter, typed output, nested agent parameters and stream consumption | [Providers](../references/ai.md#vercel-ai-sdk-integration) |
 | [37-document-citations.ts](37-document-citations.ts) | Five native document sources, URL-less locations, block snapshots, passage attribution, local rejection and router preservation | [Document citations](../references/ai.md#anthropic-document-citations), [Logs/usage](../references/gen.md#normalized-chat-logs-and-usage) |
 | [06-decisions.ts](06-decisions.ts) | Jev, OpenAI and Gemini Decisions; provider-specific native contracts, threshold ownership and applicability/category uncertainty | [Native decisions](../references/typesafe.md), [OpenAI Decisions](../references/ai.md#openai-decisions) |
 | [39-decision-patterns.ts](39-decision-patterns.ts) | Focused semantic judgments composed with host-owned policy | [General decision patterns](../references/typesafe.md#general-decision-patterns), [Ax composition](../references/typesafe.md#ax-composition-and-optimization) |
@@ -210,7 +210,7 @@ The protocol/playbook rows need only the pinned SDK, scripted AI and owned local
 
 ## Observed acceptance boundary
 
-The [current examples audit](../assets/examples-audit.json) (schema 5) and [current coverage audit](../assets/coverage-audit.json) (schema 7) separate `current` from the immutable `historical_baseline` at `746b05a`. The inventory and commands above specify the current integration gate, not observed 25.4.14 results.
+The [examples audit](../assets/examples-audit.json) (schema 5) and [coverage audit](../assets/coverage-audit.json) (schema 7) record the published 25.4.14 integration at `ed39a19575`. Those receipts cover 249 offline cases and predate the Zod override and `34-vercel/agent-parameters`; the inventory above is the current gate, not a new full-suite receipt.
 
 The historical [examples audit](https://github.com/PhilosophiMoonbeam/ax-skills/blob/746b05a20856db0e835ca1e0307c797e6e8f571d/skills/ax-skills/assets/examples-audit.json) and [coverage audit](https://github.com/PhilosophiMoonbeam/ax-skills/blob/746b05a20856db0e835ca1e0307c797e6e8f571d/skills/ax-skills/assets/coverage-audit.json) receipts for root task `ax-skills-b6v` cover the published 25.4.13 integration at `8488a0f9afea4af0ca482a0eb8503cb3e7ba7b34`, not the Bun 1.4.5/Biome migration or later edits. On **2026-11-19 UTC**, CLI discovery listed **242 cases in 39 modules**; the separate full offline run used the old `node --import tsx run.ts` script, executed all 242 and exited 0. It recorded **zero model HTTP requests**, 197 fixture HTTP requests and 53 loopback connections. Strict TypeScript and the then-esbuild browser build also exited 0; the build does not qualify browser inference. None of these results establishes live quality, independent review, generated-language parity or whole-root semantic acceptance.
 

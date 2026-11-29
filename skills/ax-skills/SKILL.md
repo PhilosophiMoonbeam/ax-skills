@@ -5,7 +5,7 @@ description: Design, implement and review @ax-llm/ax TypeScript LLM systems. Use
 
 # Ax Skills
 
-Use one entrypoint and 19 selectively loaded references. The example CLI lists 249 cases across 39 executable modules; listing is not executed acceptance. Markdown links resolve relative to their containing file; no separately installed Ax skill is required.
+Use one entrypoint and 19 selectively loaded references. The example CLI lists 250 cases across 39 executable modules; listing is not executed acceptance. Markdown links resolve relative to their containing file; no separately installed Ax skill is required.
 
 ## Working policy
 

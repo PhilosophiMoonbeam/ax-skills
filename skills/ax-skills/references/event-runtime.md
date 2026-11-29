@@ -77,9 +77,11 @@ await source.publish({ event, identity, trust: 'authenticated' });
 - The in-memory store is volatile and single-process.
 - For cooperating processes on one local disk, use `AxSQLiteEventStore` from
   `@ax-llm/ax-tools/event/sqlite` with explicit retention and
-  `coordination: 'multi-worker'`. The published 25.4.13 adapter loads a
-  `better-sqlite3` native addon that Bun 1.4.5 rejects. Use Node 24.15.0 for
-  the SQLite examples: from the directory containing `SKILL.md`, run
+  `coordination: 'multi-worker'`. The published [25.4.14 adapter](https://github.com/ax-llm/ax/blob/25.4.14/src/tools/event/sqlite.ts)
+  opens `options.filename` with the native `better-sqlite3` driver. Its options
+  do not accept a connection or alternate driver; neither `bun:sqlite` nor
+  `node:sqlite` can be injected. Use Node 24.15.0 for the SQLite examples: from
+  the directory containing `SKILL.md`, run
   `bun run --no-env-file --cwd examples setup:sqlite` once, then
   `bun run --no-env-file --cwd examples offline:node 30-event-storage`.
   See the [example index](../examples/INDEX.md). Never recommend SQLite on a

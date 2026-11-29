@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import type { AxChatResponse } from '@ax-llm/ax';
-import { AxAIProvider } from '@ax-llm/ax-ai-sdk-provider';
+import { type AxChatResponse, agent, f } from '@ax-llm/ax';
+import { AxAgentProvider, AxAIProvider } from '@ax-llm/ax-ai-sdk-provider';
 import { generateText, NoObjectGeneratedError, Output, streamText } from 'ai';
 import { z } from 'zod';
 import { type Example, scriptedAI } from './support.ts';
 
-// Run the pinned @ax-llm/ax-ai-sdk-provider@25.4.13 and ai@7.0.2 on Bun.
+// Use the Ax provider and Vercel AI SDK versions pinned by this example package.
 // The SDK's upstream Node >=22 engine metadata is not a Node runtime requirement for these fixtures.
 // Only model I/O is scripted: AxAIProvider and Vercel generation/parsing are real.
 // Replace the scripted Ax service with a configured Ax ai(...) service in an app.
@@ -149,6 +149,47 @@ export const examples: readonly Example[] = [
         proof:
           'Real Vercel Output.object parsing and validation; provider schema enforcement is not demonstrated',
       };
+    },
+  },
+  {
+    id: '34-vercel/agent-parameters',
+    title: 'Preserve required and optional nested inputs through the agent adapter',
+    features: ['AxAgentProvider', 'agent input schema', 'Zod'],
+    modes: ['offline'],
+    async run(ctx) {
+      ctx.signal.throwIfAborted();
+      const item = f.object({
+        sku: f.string(),
+        quantity: f.number(),
+        fragile: f.boolean().optional(),
+      });
+      const signature = f().input('items', item.array()).output('summary', f.string()).build();
+      const assistant = agent(signature, {
+        agentIdentity: { name: 'summarizeOrder', description: 'Summarize the supplied items' },
+      });
+      try {
+        const provider = new AxAgentProvider({
+          agent: assistant,
+          updateState: () => assert.fail('Parameter parsing must not append messages'),
+          generate: ({ summary }) => summary,
+        });
+        const schema = provider.parameters;
+        const order = {
+          items: [
+            { sku: 'tea', quantity: 2 },
+            { sku: 'mug', quantity: 1, fragile: true },
+          ],
+        };
+        assert.deepEqual(schema.parse(order), order);
+        assert.equal(schema.safeParse({ items: [{ quantity: 2 }] }).success, false);
+        assert.equal(
+          schema.safeParse({ items: [{ sku: 'mug', quantity: 1, fragile: 'yes' }] }).success,
+          false,
+        );
+        return { nestedOptionalFieldPreserved: true, invalidNestedItemsRejected: true };
+      } finally {
+        assistant.stop();
+      }
     },
   },
   {

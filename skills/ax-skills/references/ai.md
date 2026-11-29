@@ -915,7 +915,9 @@ const result = await generateText({
 
 The [integration examples](../examples/34-vercel.ts) run under Bun with `@ax-llm/ax-ai-sdk-provider@25.4.14` and `ai@7.0.2`. Both packages publish `engines.node: ">=22"`; that metadata applies to Node, and these Bun fixtures do not require a Node runtime. Keep their shared provider types coherent; the example package pins `@ai-sdk/provider@4.0.0` and `@ai-sdk/provider-utils@5.0.0` through overrides.
 
-This adapter's `createChatRequest` drops `abortSignal`, `providerOptions` and `responseFormat`; sampling fields are not forwarded through Ax's `modelConfig`. Vercel typed-output validation is client-side, not native schema enforcement. Do not assume transport cancellation or provider-option forwarding from the higher-level call. See the [pinned adapter implementation](https://unpkg.com/@ax-llm/ax-ai-sdk-provider@25.4.13/index.js). The examples use actual adapter/SDK algorithms with explicitly scripted model I/O, not live cross-provider qualification.
+`AxAIProvider` does not forward `abortSignal`, `providerOptions`, `responseFormat`, or Vercel sampling fields to Ax chat. Vercel typed-output validation is client-side, not native schema enforcement. See the [25.4.14 adapter source](https://github.com/ax-llm/ax/blob/25.4.14/src/aisdk/provider.ts). The fixtures use actual adapter and SDK code with scripted model I/O.
+
+`AxAgentProvider.parameters` converts the agent's function input schema to Zod without invoking the agent or updating messages. The [converter](https://github.com/ax-llm/ax/blob/25.4.14/src/aisdk/util.ts) handles strings, numbers, booleans, arrays and objects; it is not a general JSON Schema validator. [`34-vercel/agent-parameters`](../examples/34-vercel.ts) checks nested required and optional fields on the collection's Zod 4 override. Bound request size in the host before parsing untrusted input.
 
 ## MCP transport and event ingestion
 
