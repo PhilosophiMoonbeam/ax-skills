@@ -1,7 +1,7 @@
 ---
 name: ax-agent-rlm
 description: This skill helps an LLM generate correct AxAgent RLM/runtime code using @ax-llm/ax. Use when the user asks about RLM code execution, AxJSRuntime, contextFields, contextPolicy, liveRuntimeState, promptLevel, stage prompt controls, executorModelPolicy, maxRuntimeChars, agent.test(...), llmQuery(...), recursionOptions, or long-running agent runtime behavior.
-version: "25.4.14"
+version: "25.4.17"
 ---
 
 # AxAgent RLM Runtime Rules (@ax-llm/ax)
@@ -33,7 +33,7 @@ distiller (RLM actor) -> executor (RLM actor) -> responder (synthesizer)
 
 - **distiller** always runs first. It sees all original inputs so it can understand and normalize the task; declared `contextFields` stay runtime-only when present. It distils relevant evidence by writing runtime-language code in a multi-turn loop, then calls the runtime-exposed `final(request, evidence)` primitive. The request becomes the executor's `inputs.executorRequest`; it must be self-contained and restate the concrete action, target, and constraints, not vague wording like "do it". The distiller should expand the original user task only with facts found in context, including follow-ups like "yes, do it"; it keeps the user's own instructions and conditions in their original wording and does not add steps, checks, deliverables, reporting, or completion requirements the user did not state. When no `contextFields` are configured, it still performs request normalization over the original inputs with `contextFields: []`. **The distiller has no tools and is not a capability gate.**
 - **executor** runs unless the distiller skipped it (below). It receives non-context inputs plus `inputs.executorRequest`, a compact `distilledContextSummary` prompt field, and the real evidence live as `inputs.distilledContext` from the distiller's `final(request, evidence)` payload. Declared or auto-promoted context fields stay runtime-readable as `inputs.<field>` when `contextMetadata` lists them, but their raw contents are not pasted into the executor prompt. The executor owns tool use, decides whether to call its available functions or finish directly from distilled evidence, and reports actual tool results or failures. The user's own task inputs remain the authority on what was asked: where `executorRequest` adds or leaves out steps, deliverables, or conditions, the executor follows the task inputs.
-- A distiller or executor reply that is cut off at the output limit (no usable code, or a truncated tool-call payload) does not end the run: nothing has executed, so the same turn asks again, up to three extra model calls, first unchanged and then with a short note asking for a smaller step. The original error surfaces only when every retry is cut off too.
+- A distiller or executor reply that is cut off at the output limit (no usable code, or a truncated tool-call payload) does not end the run: nothing has executed, so the same turn asks again, up to three extra model calls, first unchanged and then with a short note asking for a smaller step. The original error surfaces only when every retry is cut off too. The responder does the same in TypeScript: a cut-off final answer is asked for again, unchanged, up to three extra times. When streaming, the retry streams under a newer `version`, so consumers that drop older versions replace the partial answer instead of appending to it.
 - **responder** always runs last. It synthesizes the user's output signature from whichever upstream actor finished the run and must not contradict tool evidence gathered upstream.
 
 ### Direct respond (executor skip)
@@ -90,6 +90,8 @@ Reason: turn 2 reuses `customers` from the persistent runtime. `Live Runtime Sta
 ## Enforced Observation Boundaries (TypeScript)
 
 AxIR-generated JavaScript runtime profiles in Go, Rust, C++, Python, and Java also present inspection results automatically, support `resultPolicy: 'data'` in callable descriptors, preflight `batch(...)`, and retain initialized values after pauses. These profiles run ordinary host tools in groups of up to eight and return results in input order. Delegated agents run on the thread that owns the parent run and client. The TypeScript runtime details below apply to `AxJSRuntime`.
+
+Custom runtimes in the generated packages retain their own execution behavior. Only a runtime that declares observation boundaries (`SupportsObservationBoundaries()` in Go, `supports_observation_boundaries` in Python, Rust, and C++, `supportsObservationBoundaries()` in Java) receives the pause protocol (`agentCallables`), the observation output limit (`observationChars`), the `batch` primitive, result-policy labels, and the pause instructions in the actor prompt. A runtime that does not declare them runs host calls directly, keeps its own output limit (for a wrapped Goja session, its 16,384-byte `maxDiagnosticsBytes`), and the prompt tells the model that discovery can appear alongside other code.
 
 - `discover(...)` and `recall(...)` finish the current execution, including when called through an alias. Dependent code is generated on the next turn. Discovery is never hoisted or replayed automatically.
 - In discovery mode, calling a function whose exact docs have not been loaded first loads those docs and pauses **without executing the tool**. Module discovery lists names; qualified-function discovery supplies the full schema.
@@ -254,6 +256,7 @@ Runtime output truncation is budget-proportional and type-aware:
 - Tool observations preserve complete compact JSON when it fits. Oversized observations distribute space across fields and use explicit omission markers; the full runtime value remains available for narrow projections.
 - Console/interpreter output retains its type-aware array, depth and stack-trace limits. Print a narrow projection when inspecting a large saved value.
 - Batch results and additional console output share one total per-turn ceiling.
+- Printed output cut to the limit ends with `[truncated from N chars; log a slice or fewer fields instead]` on its own line, giving the original size, so the model narrows instead of re-printing. Error output gets the notice without the advice.
 
 `maxRuntimeChars` is separate from the history/context budget. A long history must not silently shrink fresh observations under `full`.
 
