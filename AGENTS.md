@@ -1,6 +1,6 @@
 # Agent Instructions
 
-This project uses **bd** (beads) for issue tracking.
+This project uses **bd** (beads) for issue tracking. Execute concurrent work using multi-agent fanouts whenever applicable to do so.
 
 <!-- beads-integration:start -->
 ## Planning Work - Beads bootstrap
