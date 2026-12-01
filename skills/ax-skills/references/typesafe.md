@@ -1,10 +1,10 @@
 # Typed decisions: Typesafe / Jev, OpenAI and Gemini
 
-Use for TypeScript decision signatures, native questions, probabilities, rubric scores, evidence and explicit hybrid generation. Source API snapshot: Ax 25.4.14. Jev-specific details include structured criteria and experimental images/Box. Select `name: 'typesafe'` for Jev (`jev-latest` by default); neither Jev nor the dedicated OpenAI/Gemini Decisions endpoints is a freeform generation or tool-use provider. Official Jev adapter/native clients also cover Python, Java, C++, Go and Rust; use each package's syntax and qualify target behavior rather than assuming universal parity.
+Use for TypeScript decision signatures, native questions, probabilities, rubric scores, evidence and explicit hybrid generation. Source API snapshot: Ax 25.4.17. Jev-specific details include structured criteria and experimental images/Box. Select `name: 'typesafe'` for Jev (`jev-latest` by default); neither Jev nor the dedicated OpenAI/Gemini Decisions endpoints is a freeform generation or tool-use provider. Official Jev adapter/native clients also cover Python, Java, C++, Go and Rust; use each package's syntax and qualify target behavior rather than assuming universal parity.
 
 Jev supplies observable semantic judgments → host facts/policy/effects, not direct decision authority. Compute exact arithmetic, counts, dates and lookups in code first; ask only questions whose answers feed an explicit host rule.
 
-For the live TypeSafe service, start at the [provider documentation index](https://docs.typesafe.ai/llms.txt) and use the [OpenAPI document](https://api.typesafe.ai/openapi.json) for exact HTTP request and response schemas. For calls through Ax, use the installed Ax version's types and validation; provider docs do not expand Ax 25.4.14 support. Where they differ, report the two contracts separately. If live docs are unavailable, identify the pinned source used and leave current service behavior unconfirmed.
+For live TypeSafe, start at the [documentation index](https://docs.typesafe.ai/llms.txt); use the [OpenAPI document](https://api.typesafe.ai/openapi.json) for exact HTTP schemas. For Ax calls, follow the installed Ax version's types and validation. Report provider and Ax contracts separately where they differ. If live docs are unavailable, identify the pinned source and leave current service behavior unconfirmed.
 
 ## Choose an interface
 

@@ -1,6 +1,6 @@
 # AI providers, models, and runtime configuration
 
-Use for `ai()`, deployment profiles, model catalogs/presets, routing and balancing, embeddings, thinking, service tiers, caching, cancellation, and provider-specific request contracts. Prefer short copyable code, not tutorial prose unless requested. Source API snapshot: 25.4.14. Audio task-specific detail belongs in [audio](audio.md); signature design in [signatures](signature.md); agent/runtime design is outside this reference.
+Use for `ai()`, deployment profiles, model catalogs/presets, routing and balancing, embeddings, thinking, service tiers, caching, cancellation, and provider-specific request contracts. Prefer short copyable code, not tutorial prose unless requested. Source API snapshot: 25.4.17. Audio task-specific detail belongs in [audio](audio.md); signature design in [signatures](signature.md); agent/runtime design is outside this reference.
 
 ## Factory and deployment profiles
 
@@ -534,7 +534,7 @@ console.log(res.results[0]?.content);
 
 ### Gemini multimodal tool results
 
-Keep the result string, typed content, and native protocol result separate. In a raw chat prompt, follow the assistant call with a function result using the same provider call ID:
+In a raw chat prompt, follow the assistant call with a function result using the same call ID. For Gen handlers, see [returning media from a tool](gen.md#returning-media-from-a-tool).
 
 ```typescript
 import type { AxChatRequest } from '@ax-llm/ax';
@@ -543,7 +543,7 @@ function previewResult(callId: string, base64Png: string) {
   return {
     role: 'function',
     functionId: callId,
-    result: 'Preview ready',
+    result: 'Preview ready', // Used only if content is missing or empty.
     content: [
       { type: 'text', text: 'Render from the approved source.' },
       { type: 'image', mimeType: 'image/png', image: base64Png },
@@ -552,9 +552,13 @@ function previewResult(callId: string, base64Png: string) {
 }
 ```
 
-For GenerateContent on Gemini 3 and newer, Ax puts inline images, audio, and files inside `functionResponse.parts`. Each `inlineData` has a `displayName` such as `media-1`; `functionResponse.response.media` contains matching references such as `{ $ref: 'media-1' }`. Gemini 2.x receives those attachments as sibling `inlineData` parts, without these references. Text and URL content remain separate text parts, not attachments. `response.result` remains the result string, and native `protocolResult.value.structuredContent`, when present, maps separately to `response.structuredContent`.
+For GenerateContent, non-empty typed `content` takes precedence over `.result`, even in hand-built messages that disagree. Ax joins the text of each part in order with newlines in `functionResponse.response.result`. This includes text, URL cached content or title/description/URL, and media descriptions (`altText`, `transcription`, `extractedText`) or placeholders. Ax sends no sibling text or URL parts. Missing or empty `content` falls back to `.result`.
 
-Normal requests, explicit cache creation, and dynamic replay with a cache use the same model-specific mapping. See [`04-providers/gemini-tool-media`](../examples/04-providers.ts) and the [tagged Gemini mapper](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/ai/google-gemini/api.ts). This is not a Gemini Live contract.
+Gemini 3 and newer receive images, audio, and files in `functionResponse.parts`. Each `inlineData.displayName`, such as `media-1`, matches a `{ $ref: 'media-1' }` in `functionResponse.response.media`. Earlier models receive the attachments as adjacent `inlineData` parts without references. Attachments retain their order in both forms.
+
+With native MCP content, raw protocol JSON (including attachment base64) is not copied into `response.result`; `protocolResult.value.structuredContent` still maps to `response.structuredContent`. A custom `functionResultFormatter` no longer controls the Gemini wire result when native MCP supplies non-empty typed content.
+
+Normal requests, explicit cache creation, and dynamic replay with a cache use the same mapping. This is not a Gemini Live contract. The attachment shapes were already present in [25.4.14](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/ai/google-gemini/api.ts); [PR #932](https://github.com/ax-llm/ax/pull/932) changed text handling. See the 25.4.17 [Gemini mapper](https://github.com/ax-llm/ax/blob/25.4.17/src/ax/ai/google-gemini/api.ts#L510-L568), [text fallback helper](https://github.com/ax-llm/ax/blob/25.4.17/src/ax/ai/util.ts#L14-L38), and [`04-providers/gemini-tool-media`](../examples/04-providers.ts).
 
 ### Gemini 4 Hydrogen
 
@@ -854,7 +858,7 @@ Responses uses string `tool_choice` values (`'auto'`, `'none'`, `'required'`) or
 
 ### Native AWS Converse
 
-Install the optional [`@ax-llm/ax-ai-aws-bedrock@25.4.14`](https://www.npmjs.com/package/@ax-llm/ax-ai-aws-bedrock/v/25.4.14) package when native AWS SDK authentication, regional fallback, or non-Mantle Bedrock behavior is required:
+Install the optional [`@ax-llm/ax-ai-aws-bedrock@25.4.17`](https://www.npmjs.com/package/@ax-llm/ax-ai-aws-bedrock/v/25.4.17) package when native AWS SDK authentication, regional fallback, or non-Mantle Bedrock behavior is required:
 
 ```typescript
 import { AxAIBedrock, AxAIBedrockModel } from '@ax-llm/ax-ai-aws-bedrock';
@@ -868,7 +872,7 @@ const bedrock = new AxAIBedrock({
 
 The native client uses Bedrock `Converse` and `ConverseStream`. Claude models advertise native functions, streaming, image/document input, prompt-cache breakpoints, and their verified thinking modes. GPT-6 Sol, Luna, Astra, and GPT-6.1 Sol (`AxAIBedrockModel.Gpt6Sol`, `Gpt6Luna`, `Gpt6Astra`, `Gpt61Sol`) advertise native functions, streaming, image input, and reasoning effort. Structured-output and service-tier support remain model-specific; query `bedrock.getFeatures(model)` instead of assuming every Bedrock model has the same capabilities. The AWS SDK remains a dependency of `@ax-llm/ax-ai-aws-bedrock` only and is not pulled into `@ax-llm/ax`.
 
-[PR #921](https://github.com/ax-llm/ax/pull/921) adds `AxAIBedrockModel.Gpt62Sol` (`us.openai.gpt-6.2-sol`) and `AxAIBedrockModel.Gpt62Astra` (`us.openai.gpt-6.2-astra`) to the native package, not to the `amazon-bedrock` Chat profile. Both have a catalog limit of 128,000 output tokens and a 1,050,000-token context window. Both advertise native tools, image input, reasoning, and streaming. `bedrock.getFeatures(model)` reports `standard` service tier and `['native', 'function']` structured-output modes for these exact models. The catalog is not a request default or proof of account/region entitlement. See the [tagged IDs](https://github.com/ax-llm/ax/blob/25.4.14/src/aws-bedrock/types.ts) and [capability catalog](https://github.com/ax-llm/ax/blob/25.4.14/src/aws-bedrock/info.ts).
+[Ax 25.4.14](https://github.com/ax-llm/ax/releases/tag/25.4.14) added `AxAIBedrockModel.Gpt62Sol` (`us.openai.gpt-6.2-sol`) and `AxAIBedrockModel.Gpt62Astra` (`us.openai.gpt-6.2-astra`) to the native package, not to the `amazon-bedrock` Chat profile ([PR #921](https://github.com/ax-llm/ax/pull/921)). Both have a catalog limit of 128,000 output tokens and a 1,050,000-token context window. Both advertise native tools, image input, reasoning, and streaming. `bedrock.getFeatures(model)` reports `standard` service tier and `['native', 'function']` structured-output modes for these exact models. The catalog is not a request default or proof of account/region entitlement. See the [25.4.14 IDs](https://github.com/ax-llm/ax/blob/25.4.14/src/aws-bedrock/types.ts) and [capability catalog](https://github.com/ax-llm/ax/blob/25.4.14/src/aws-bedrock/info.ts).
 
 Native Converse omits `toolConfig` for `functionCall: 'none'` or no functions. With functions, it maps default/`'auto'` to `{ auto: {} }`, `'required'` to `{ any: {} }`, and a named choice to `{ tool: { name } }`. Keep these wire rules separate from Responses and the `amazon-bedrock` Chat profile. See the [tagged Converse mapper](https://github.com/ax-llm/ax/blob/25.4.14/src/aws-bedrock/api.ts).
 

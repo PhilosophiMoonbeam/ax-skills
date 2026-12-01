@@ -1,6 +1,6 @@
 # Ax Library Quick Reference
 
-Ax (`@ax-llm/ax`) is a TypeScript library for type-safe LLM signatures, streaming, and multiple providers. Use this overview for `ax()`, `ai()`, `f()`, `s()`, `agent()`, `flow()`, `AxGen`, `AxAgent`, and `AxFlow`; use the focused companion references for detailed contracts. Source API snapshot: Ax 25.4.14.
+Ax (`@ax-llm/ax`) is a TypeScript library for type-safe LLM signatures, streaming, and multiple providers. Use this overview for `ax()`, `ai()`, `f()`, `s()`, `agent()`, `flow()`, `AxGen`, `AxAgent`, and `AxFlow`; use the focused companion references for detailed contracts. Source API snapshot: Ax 25.4.17.
 
 Companion guidance: [AI providers](ai.md) covers providers, routing, and adaptive balancing; [Typesafe/Jev](typesafe.md) covers focused semantic judgments, host-owned policy, criteria and native scoring; [signatures](signature.md) covers signatures and types; [generators](gen.md) covers generator behavior. For agents, select [core agents/tools](agent.md), [runtime/RLM/delegation](agent-rlm.md), [callbacks/logs/usage](agent-observability.md), [recall/dynamic skills](agent-memory-skills.md), or [tuning/evaluation](agent-optimize.md). See [flows](flow.md) for workflows and [GEPA](gepa.md) for top-level `optimize(...)`, BootstrapFewShot-to-GEPA migration, and Pareto optimization.
 
@@ -104,7 +104,7 @@ Load only the owning section for the task, then select its module through the [e
 
 ## Generated 25414 contracts
 
-These are bounded Ax 25.4.14 source and upstream conformance claims, not five-language runtime qualification by this collection. See [RLM runtime scope](agent-rlm.md#generated-runtime-scope) and [central observability](agent-observability.md#centralized-usage-observer) for runtime and attribution contracts.
+These are historical, bounded Ax 25.4.14 source and upstream conformance claims, not five-language runtime qualification by this collection. See [Generated 25.4.17 contracts](#generated-25417-contracts) for superseding runtime boundary rules and [central observability](agent-observability.md#centralized-usage-observer) for attribution.
 
 - The generated process-wide execution guard follows the attributed policy in [#922](https://github.com/ax-llm/ax/pull/922). Install a callback through the binding below; clear it using the same setter:
 
@@ -119,6 +119,19 @@ These are bounded Ax 25.4.14 source and upstream conformance claims, not five-la
 - The [tagged AxIR backlog](https://raw.githubusercontent.com/ax-llm/ax/25.4.14/docs/AXIR_BACKLOG.md) records embedded-JavaScript coverage for discovery before dispatch, observation pauses, ordered data batches with failed members, and replay that retains initialized bindings without representing unexecuted statements as effects. Separate forward and streaming clarification fixtures cover restoring shared distiller bindings. Detached rejections are reported to their owning turn; the runtime fixtures also cover handled rejections, stale resolvers, and timeout recovery.
 - The Python [`runtime-quickjs` extra](https://raw.githubusercontent.com/ax-llm/ax/25.4.14/packages/python/pyproject.toml) runs QuickJS through Wasmtime; Java's [optional QuickJS profile](https://raw.githubusercontent.com/ax-llm/ax/25.4.14/packages/java/examples/runtime_profiles/README.md) runs it through Chicory. The rejection-tracker evidence is for these tagged profiles, not arbitrary embedded engines.
 - [#916](https://github.com/ax-llm/ax/pull/916) fixes an internal TypeScript LRU: stored falsy values refresh recency and falsy keys remain eligible for eviction. `LRUCache` is not exported from `@ax-llm/ax`; there is no new API or setting. The [shared generated scanner](https://raw.githubusercontent.com/ax-llm/ax/25.4.14/ir/axcore/stream.axir) recomputes partial prefixes and has no LRU or eviction path.
+
+## Generated 25.4.17 contracts
+
+These are source-backed changes in the Python, Go, Java, C++ and Rust ports. The examples in this collection exercise TypeScript, not generated bindings or live providers.
+
+| Contract | Scope |
+| --- | --- |
+| [Plain tool content (#925)](https://github.com/ax-llm/ax/pull/925) | Plain tools can return multimodal content parts. Ax keeps the original call ID and maps the parts to provider-native media or text alternatives. OpenAI Responses session continuation retains the multimodal tool result. See [tool return contracts](gen.md#returning-media-from-a-tool). |
+| [Observation opt-in (#927)](https://github.com/ax-llm/ax/pull/927) | A custom runtime that does not declare observation boundaries runs host calls directly; it gets no `agentCallables` pause protocol, `batch`, result-policy labels or boundary-specific actor instructions. See [generated runtime scope](agent-rlm.md#generated-runtime-scope). |
+| [Observation limits (#931)](https://github.com/ax-llm/ax/pull/931) | Non-opt-in runtimes receive no `observationChars` limit and keep their own output limits. Built-in boundary runtimes preserve an explicit truncation notice instead of bare ellipses. This limits feedback, not the saved value. |
+| [Gemini tool text (#932)](https://github.com/ax-llm/ax/pull/932) | When content parts are present, Gemini sends their text once in the function response and preserves media placement for the model generation. MCP `structuredContent` is retained; raw MCP JSON is not a second copy of the output. See [Gemini multimodal tool results](ai.md#gemini-multimodal-tool-results). |
+| [Stage instruction keys (#935)](https://github.com/ax-llm/ax/pull/935) | `ctx.root::instruction` affects only the distiller and `task.root::instruction` only the executor. An untagged `root::instruction` aliases the executor in the ports, with the tagged executor key taking precedence; TypeScript applies the untagged key to both actor stages. The ports do not expose TypeScript actor template or primitive components and reject unknown component IDs. Do not assume full GEPA artifact portability. See [stage-specific actor components](agent-optimize.md#stage-specific-actor-components). |
+| [Responder cutoff retry (#935)](https://github.com/ax-llm/ax/pull/935) | A final answer cut off at the output limit gets up to three unchanged responder reasks, including in streaming. Retried streams use newer delta versions so consumers replace partial output. See [cutoff versus replay truncation](agent-rlm.md#actor-output-cutoff-versus-runtime-replay-truncation). |
 
 ## Docker session fixes (25.4.13)
 

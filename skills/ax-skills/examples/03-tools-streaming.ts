@@ -5,6 +5,7 @@ import {
   AxAIRefusalError,
   type AxChatResponse,
   type AxChatResponseResult,
+  type AxFunctionResultContent,
   AxMemory,
   ai,
   ax,
@@ -351,6 +352,166 @@ export const examples: readonly Example[] = [
       );
       assert.deepEqual(result, { answerText: firstPage });
       return { result, toolStrict: false, outputStrict: true, requests: requests.length };
+    },
+  },
+  {
+    id: '03-tools-streaming/tool-content-results',
+    title: 'Keep typed tool content in history and replay it in a native Responses session',
+    features: ['tool result media', 'formatter bypass', 'Responses session continuation'],
+    modes: ['offline'],
+    async run(ctx) {
+      const image =
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGOoBwAAgQCA05RTSgAAAABJRU5ErkJggg==';
+      const text = 'Inventory thumbnail';
+      const altText = 'A single pixel';
+      const parts = [
+        { type: 'text', text },
+        { type: 'image', mimeType: 'image/png', image, altText },
+      ] satisfies AxFunctionResultContent;
+      const mixed = [
+        { type: 'text', text },
+        { type: 'image', image },
+      ];
+      const photoCallId = 'photo-call';
+      let photoExecutions = 0;
+      const getPhoto = fn('getPhoto')
+        .description('Return the owned inventory thumbnail')
+        .execution('background')
+        .handler(() => {
+          photoExecutions++;
+          return parts;
+        })
+        .build();
+      const readRecords = fn('readRecords')
+        .description('Return empty or legacy records as ordinary data')
+        .arg('kind', f.string())
+        .handler(({ kind }) => (kind === 'empty' ? [] : mixed))
+        .build();
+      const signature = 'taskText:string -> answerText:string';
+      const values = { taskText: 'Read the inventory thumbnail.' };
+      const answer = 'Thumbnail received.';
+      const answerText = `Answer Text: ${answer}`;
+      const formattedValues: string[] = [];
+      const loop = scriptedAI((request, index) => {
+        if (index === 0) {
+          return {
+            results: [
+              {
+                index: 0,
+                functionCalls: [
+                  call(getPhoto.name, {}, photoCallId),
+                  call(readRecords.name, { kind: 'empty' }, 'empty-call'),
+                  call(readRecords.name, { kind: 'mixed' }, 'mixed-call'),
+                ],
+                finishReason: 'function_call',
+              },
+            ],
+          };
+        }
+        assert.equal(index, 1);
+        const history = request.chatPrompt.filter((message) => message.role === 'function');
+        const photo = history.find((message) => message.functionId === photoCallId);
+        assert.deepEqual(photo?.content, parts);
+        assert.equal(photo?.result, `${text}\n${altText}`);
+        for (const [callId, value] of [
+          ['empty-call', []],
+          ['mixed-call', mixed],
+        ] as const) {
+          const ordinary = history.find((message) => message.functionId === callId);
+          assert.equal(ordinary?.content, undefined);
+          assert.equal(ordinary?.result, `FORMATTED:${JSON.stringify(value)}`);
+        }
+        return reply(answerText);
+      });
+      const opts = { ...options(ctx), maxRetries: 0, functionCallMode: 'native' as const };
+      const ordinaryResult = await ax(signature).forward(loop, values, {
+        ...opts,
+        asyncMode: 'off',
+        functions: [getPhoto, readRecords],
+        functionResultFormatter(value) {
+          const json = JSON.stringify(value);
+          formattedValues.push(json);
+          return `FORMATTED:${json}`;
+        },
+      });
+      assert.equal(ordinaryResult.answerText, answer);
+      assert.deepEqual(formattedValues.sort(), ['[]', JSON.stringify(mixed)]);
+      assert.equal(photoExecutions, 1);
+
+      const model = AxAIOpenAIResponsesModel.GPT6Astra;
+      const firstResponseId = 'tool-response';
+      const requests: AxAIOpenAIResponsesRequest[] = [];
+      const service = ai({
+        name: 'openai-responses',
+        apiKey: 'fixture-only',
+        apiURL: 'https://fixture.invalid/v1',
+        config: { model },
+        options: {
+          retry: { maxRetries: 0 },
+          fetch: async (url, init) => {
+            assert.equal(String(url), 'https://fixture.invalid/v1/responses');
+            const request = JSON.parse(String(init?.body)) as AxAIOpenAIResponsesRequest;
+            requests.push(request);
+            assert.ok(requests.length <= 2);
+            const first = requests.length === 1;
+            const id = first ? firstResponseId : 'answer-response';
+            const item = first
+              ? {
+                  type: 'function_call',
+                  id: 'photo-item',
+                  call_id: photoCallId,
+                  name: getPhoto.name,
+                  arguments: '{}',
+                  status: 'completed',
+                }
+              : {
+                  type: 'message',
+                  id: 'answer-item',
+                  role: 'assistant',
+                  status: 'completed',
+                  content: [{ type: 'output_text', text: answerText, annotations: [] }],
+                };
+            const events = [
+              { type: 'response.created', response: { id, model, status: 'in_progress' } },
+              { type: 'response.output_item.done', output_index: 0, item },
+              {
+                type: 'response.completed',
+                response: { id, model, status: 'completed', output: [item] },
+              },
+            ];
+            return new Response(
+              events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(''),
+              {
+                headers: { 'content-type': 'text/event-stream' },
+              },
+            );
+          },
+        },
+      });
+      const nativeResult = await ax(signature).forward(service, values, {
+        ...opts,
+        thinkingTokenBudget: 'low',
+        functions: [getPhoto],
+        functionResultFormatter() {
+          throw new Error('The Responses media result must bypass the formatter');
+        },
+      });
+      assert.equal(nativeResult.answerText, answer);
+      assert.equal(photoExecutions, 2);
+      assert.equal(requests.length, 2);
+      assert.equal(requests[0]?.previous_response_id, undefined);
+      assert.equal(requests[1]?.previous_response_id, firstResponseId);
+      assert.deepEqual(requests[1]?.input, [
+        {
+          type: 'function_call_output',
+          call_id: photoCallId,
+          output: [
+            { type: 'input_text', text },
+            { type: 'input_image', image_url: `data:image/png;base64,${image}`, detail: 'auto' },
+          ],
+        },
+      ]);
+      return { answer, photoCallId, formattedResults: formattedValues.length };
     },
   },
   {

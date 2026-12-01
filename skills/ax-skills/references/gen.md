@@ -1,6 +1,6 @@
 # AxGen execution, streaming, and validation
 
-Use for `ax()`, `AxGen`, `forward()`, `streamingForward()`, structured outputs, assertions, processors, hooks, and self-tuning. Source snapshot: Ax 25.4.14. Prefer short, modern, copyable code; add tutorial prose only when requested. Use [signature reference](signature.md) for field contracts, [AI reference](ai.md) for providers, [refine reference](refine.md) for reward-scored selection, [MCP reference](mcp.md) for MCP construction/transports/prompts/resources/tools/tasks/subscriptions/authentication/events, and [event runtime reference](event-runtime.md) for wake/resume routing.
+Use for `ax()`, `AxGen`, `forward()`, `streamingForward()`, structured outputs, assertions, processors, hooks, and self-tuning. Source snapshot: Ax 25.4.17. Prefer short, modern, copyable code; add tutorial prose only when requested. Use [signature reference](signature.md) for field contracts, [AI reference](ai.md) for providers, [refine reference](refine.md) for reward-scored selection, [MCP reference](mcp.md) for MCP construction/transports/prompts/resources/tools/tasks/subscriptions/authentication/events, and [event runtime reference](event-runtime.md) for wake/resume routing.
 
 ## Construction and execution defaults
 
@@ -236,9 +236,30 @@ const result = await gen.forward(llm, { question: '...' }, {
 - Forced `'required'` / named calls apply only on the first step. Subsequent steps remove the force and tools to allow an answer. In the `function` structured-output rung, the forced step omits `__axOutput` so forcing reaches a user tool.
 - `stopFunction` accepts string or string[]; matching calls halt multi-step without an answer. Output retains every step's thought, including the stop step, streamed or not.
 - Otherwise continue until outputs are filled or `maxSteps` is reached.
-- In TypeScript AxGen, an unknown function name receives a result for its own call ID with `isError: true` and the available registered names. Its plain error text bypasses `functionResultFormatter`; valid results still use that formatter. Valid sibling calls run normally and their completed results remain in history; every call ID in that batch is answered before the next model request, allowing correction on the next step without discarding successful results. This applies to `forward()` and `streamingForward()`.
+- In TypeScript AxGen, an unknown function name receives a result for its own call ID with `isError: true` and the available registered names. Its plain error text bypasses `functionResultFormatter`. Valid sibling calls run normally and their completed results remain in history; every call ID in that batch is answered before the next model request, allowing correction on the next step without discarding successful results. This applies to `forward()` and `streamingForward()`.
 - Unknown-name recovery does not swallow arbitrary validation/runtime failures or authorize replaying completed effects. Unexpected handler and result-formatter errors still fail the run; application code owns authorization, idempotency and replay policy.
 - As historical generated-port evidence, [PR 883](https://github.com/ax-llm/ax/pull/883) reports TypeScript-derived fixture conformance in generated Python, Java, C++, Go, and Rust for unknown calls first, middle, last, or alone in both forward modes: call ID, plain error text, error flag, formatter bypass, and continued sibling execution. Generated clients already continued such batches; the change removed JSON wrapping of the unknown-call error. The PR does not establish blanket generated-port or agent/RLM parity.
+
+### Returning media from a tool
+
+Return a non-empty `AxFunctionResultContent` array from a plain (non-protocol) AxGen tool. Every entry must match a `text`, `image`, `audio`, `file`, or `url` part. AxGen keeps the array as `content` in function-result history under the original `functionId` and bypasses `functionResultFormatter`. Empty arrays, arrays with invalid or unrecognized entries, and other ordinary results go to the formatter; a failed part match does not throw a validation error.
+
+```typescript
+import { fn, type AxFunctionResultContent } from '@ax-llm/ax';
+
+const productPhotoTool = (pngBase64: string) =>
+  fn('getProductPhoto')
+    .description('Return the product photo')
+    .handler(() => [
+      { type: 'text', text: 'Front view' },
+      { type: 'image', mimeType: 'image/png', image: pngBase64, altText: 'Blue notebook' },
+    ] satisfies AxFunctionResultContent)
+    .build();
+```
+
+Text fallback joins parts with newlines. It uses each text part verbatim, `altText` for images, `transcription` for audio, and `extractedText` for files; undescribed media use short placeholders. URL parts use `cachedContent` or join the available title, description, and URL. The provider adapter controls which parts are sent natively; see [Gemini multimodal tool results](ai.md#gemini-multimodal-tool-results). Native OpenAI Responses session continuation sends a `function_call_output` with the original `call_id` and maps supported parts to typed `output` items, such as `input_text` and `input_image`, rather than flattening them to fallback text.
+
+This is the plain AxGen tool contract, not an RLM tool or [native MCP attachment](#native-mcpucp-attachment) contract. See [`03-tools-streaming/tool-content-results`](../examples/03-tools-streaming.ts), [PR #925](https://github.com/ax-llm/ax/pull/925), and the tagged [dispatcher](https://github.com/ax-llm/ax/blob/25.4.17/src/ax/dsp/functions.ts), [fallback mapping](https://github.com/ax-llm/ax/blob/25.4.17/src/ax/ai/util.ts), and [Responses session adapter](https://github.com/ax-llm/ax/blob/25.4.17/src/ax/ai/openai/chat_session.ts).
 
 ## Response/context caching and sampling
 

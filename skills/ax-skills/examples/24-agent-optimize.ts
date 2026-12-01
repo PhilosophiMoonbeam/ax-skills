@@ -215,10 +215,10 @@ async function deterministicTuning(ctx: ExampleContext) {
   );
   assert.ok(result.optimizedProgram);
   assert.equal(typeof result.baselineScore, 'number');
-  assert.ok(
-    result.optimizedProgram.componentMap &&
-      Object.keys(result.optimizedProgram.componentMap).length > 0,
-  );
+  const components = result.optimizedProgram.componentMap;
+  assert.ok(components);
+  assert.ok('ctx.root::instruction' in components && 'task.root::instruction' in components);
+  assert.ok(Object.keys(components).every((key) => !key.includes('root.responder::')));
   assert.equal(result.optimizedProgram.demos?.length ?? 0, 0);
   assert.ok(result.stats.totalCalls <= 6);
   assert.ok(ledger.every((entry) => entry.startsWith('lookup:')));
@@ -244,6 +244,139 @@ async function deterministicTuning(ctx: ExampleContext) {
     replayLedger: fresh.ledger,
     comparison:
       'Train and held-out selection tasks are disjoint. The offline student already obeys the action policy: this real component artifact proves portability, not a quality gain or demonstration training. Public BootstrapFewShot demonstration training and restore are exercised separately in 23-optimize. Reward depends on this dataset, action policy, and cost rubric.',
+  };
+}
+
+async function stageComponents(ctx: ExampleContext) {
+  const legacy = 'SHARED_ACTOR_RULE';
+  const dead = {
+    'root.actor::instruction': 'DEAD_SPLIT_RULE',
+    'root.actor::description': 'DEAD_SPLIT_DESCRIPTION',
+  };
+  const tagged = [
+    {
+      prefix: 'ctx.root',
+      markers: ['DISTILLER_RULE', 'DISTILLER_TEMPLATE_NOTE', 'DISTILLER_FINAL_NOTE'],
+    },
+    {
+      prefix: 'task.root',
+      markers: ['EXECUTOR_RULE', 'EXECUTOR_TEMPLATE_NOTE', 'EXECUTOR_FINAL_NOTE'],
+    },
+  ] as const;
+  const markers = [
+    legacy,
+    ...Object.values(dead),
+    ...tagged.flatMap<string>((stage) => stage.markers),
+  ];
+  const stages = ['distiller', 'executor', 'responder'] as const;
+  let responderPrompt: string | undefined;
+
+  for (const phase of ['dead-split', 'legacy', 'tagged'] as const) {
+    const assistant = agent('query:string -> answer:string', {
+      contextFields: [],
+      directResponse: 'off',
+      maxTurns: 1,
+      runtime: new AxJSRuntime({ nodeWorkerPoolSize: 1, timeout: 5000 }),
+    });
+    try {
+      const inventory = assistant.getOptimizableComponents();
+      const keys = inventory.map(({ key }) => key);
+      assert.equal(new Set(keys).size, keys.length, 'Each pipeline component has one key');
+      assert.ok(Object.keys(dead).every((key) => !keys.some((entry) => entry.endsWith(key))));
+
+      const updates: Record<string, string> = phase === 'dead-split' ? dead : {};
+      for (const {
+        prefix,
+        markers: [rule, templateNote, finalNote],
+      } of tagged) {
+        const instruction = `${prefix}::instruction`;
+        const template = inventory.find(({ key }) => key.startsWith(`${prefix}::actor-tpl:`));
+        const final = inventory.find(({ key }) => key === `${prefix}::primitive:final`);
+        assert.ok(keys.includes(instruction) && template && final);
+        assert.ok(!keys.includes(`${prefix}::description`));
+        if (phase === 'tagged') {
+          updates[instruction] = rule;
+          // Keep the original placeholders and primitive signature intact.
+          updates[template.key] = `${template.current}\n\n${templateNote}`;
+          updates[final.key] = `${finalNote}: ${final.current}`;
+        }
+      }
+      // Put the legacy key last to test stage precedence independently of map order.
+      if (phase !== 'dead-split') updates['root::instruction'] = legacy;
+      const responderBefore = inventory.filter(({ key }) => key.startsWith('root.responder::'));
+      assert.ok(responderBefore.length > 0);
+      assistant.applyOptimization({ componentMap: updates });
+      const updatedInventory = assistant.getOptimizableComponents();
+      for (const { key, current } of responderBefore) {
+        assert.equal(updatedInventory.find((entry) => entry.key === key)?.current, current, key);
+      }
+
+      const prompts: string[] = [];
+      const model = scriptedAI(
+        (request, index) => {
+          assert.ok(index < stages.length, 'One model request per stage');
+          const isActor = JSON.stringify(request.responseFormat ?? {}).includes('javascriptCode');
+          const isExecutor = request.chatPrompt.some(
+            (message) =>
+              message.role === 'user' &&
+              typeof message.content === 'string' &&
+              message.content.includes('Executor Request:'),
+          );
+          const stage = isActor ? (isExecutor ? 'executor' : 'distiller') : 'responder';
+          assert.equal(stage, stages[index]);
+          prompts.push(
+            request.chatPrompt
+              .filter((message) => message.role === 'system')
+              .map((message) => message.content)
+              .join('\n'),
+          );
+          if (stage === 'responder') {
+            return response(request.responseFormat ? '{"answer":"7"}' : 'Answer: 7');
+          }
+          return response(
+            JSON.stringify({
+              javascriptCode:
+                stage === 'distiller'
+                  ? 'await final("Report the stock count.", { stock: 7 });'
+                  : 'await final("Answer with the stock count.", { stock: inputs.distilledContext.stock });',
+            }),
+          );
+        },
+        { structuredOutputs: true },
+      );
+
+      const output = await assistant.forward(model, { query: 'Stock count: 7.' }, options(ctx));
+      assert.equal(output.answer.trim(), '7');
+      assert.equal(prompts.length, stages.length);
+      for (const [index, prompt] of prompts.entries()) {
+        let expected: readonly string[] = [];
+        if (phase === 'tagged') expected = tagged[index]?.markers ?? [];
+        if (phase === 'legacy' && index < tagged.length) expected = [legacy];
+        for (const marker of markers) {
+          assert.equal(
+            prompt.split(marker).length - 1,
+            expected.includes(marker) ? 1 : 0,
+            `${phase}: ${marker} in the ${stages[index]} prompt`,
+          );
+        }
+      }
+      if (responderPrompt === undefined) {
+        responderPrompt = prompts[2];
+      } else {
+        assert.equal(
+          prompts[2],
+          responderPrompt,
+          'Actor updates leave the responder prompt intact',
+        );
+      }
+    } finally {
+      assistant.stop();
+    }
+  }
+  return {
+    staged: 'Each tagged instruction, template and primitive reaches only its stage, once.',
+    legacy: 'An untagged instruction reaches both actors unless a tagged value overrides it.',
+    absent: 'Old split keys are ineffective; actor updates do not change the responder.',
   };
 }
 
@@ -875,6 +1008,13 @@ export const examples: readonly Example[] = [
     modes: ['offline', 'live'],
     nodeOnly: ['live'],
     run: deterministicTuning,
+  },
+  {
+    id: '24-agent-optimize/stage-components',
+    title: 'Apply stage-owned actor components without changing the responder',
+    features: ['getOptimizableComponents', 'applyOptimization', 'stage-specific-keys'],
+    modes: ['offline'],
+    run: stageComponents,
   },
   {
     id: '24-agent-optimize/bootstrap-boundaries',

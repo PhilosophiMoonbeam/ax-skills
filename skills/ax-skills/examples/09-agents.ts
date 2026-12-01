@@ -211,17 +211,16 @@ export const examples: readonly Example[] = [
               signatureChanged: assistant.getSignature().toString() !== previousSignature,
             };
             assert.equal(rebuildBoundary.signatureChanged, true);
+            assert.equal(rebuildBoundary.instructionBeforeReapply, executorRule);
             // Reassert the application-owned replacement through the public stage.
             // Do not call addActorInstruction again on the same executor: that
             // appends another copy. Its existing addendum is checked in prompts.
             assistant.executor.setInstruction(executorRule);
           }
           assert.equal(assistant.executor.getInstruction(), phase.rule);
-          // Pipeline components concatenate stages; their default IDs can
-          // collide. An aggregate .find(key) can read another stage's empty
-          // instruction. Inspect the owning executor, then prove actual prompts.
-          const instructionKey = `${assistant.executor.getId()}::instruction`;
-          const component = assistant.executor
+          // The pipeline inventory scopes the live instruction to its owning stage.
+          const instructionKey = `task.${assistant.executor.getId()}::instruction`;
+          const component = assistant
             .getOptimizableComponents()
             .find((entry) => entry.key === instructionKey && entry.kind === 'instruction');
           assert.ok(component, 'The executor rule must be a real owned optimization component');

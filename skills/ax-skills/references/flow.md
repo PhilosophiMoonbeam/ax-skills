@@ -1,6 +1,6 @@
 # AxFlow workflows, DAGs, and execution contracts
 
-Use `flow()` and `AxFlow` for workflows, DAG orchestration, parallel execution, conditional routing, and array/map-reduce processing. Source API snapshot: **25.4.14**. Prefer short, copyable patterns; provide tutorial prose only when requested. Provider setup belongs in [AI services](ai.md); generic generation in [Generators](gen.md); event ingestion, persistence, and safe routing in [Event runtime](event-runtime.md).
+Use `flow()` and `AxFlow` for workflows, DAG orchestration, parallel execution, conditional routing, and array/map-reduce processing. Source API snapshot: **25.4.17**. Prefer short, copyable patterns; provide tutorial prose only when requested. Provider setup belongs in [AI services](ai.md); generic generation in [Generators](gen.md); event ingestion, persistence, and safe routing in [Event runtime](event-runtime.md).
 
 ## Builder rules and boundaries
 
@@ -725,4 +725,5 @@ provide the capability automatically; unsupported custom implementations run the
 group serially and emit a `flow_parallel_fallback` trace. Each node owns its
 conversation, pending calls, and control path; successful results merge in plan
 order. Native tests and provider-backed `flows/astra_parallel` examples cover
-coordinated overlap. Full session acceptance remains tracked in the AxIR backlog.
+coordinated overlap. These are upstream results, not local acceptance of
+generated-provider sessions.

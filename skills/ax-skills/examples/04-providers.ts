@@ -988,7 +988,7 @@ export const examples: readonly Example[] = [
   },
   {
     id: '04-providers/gemini-tool-media',
-    title: 'Keep Gemini tool attachments associated with their function response',
+    title: 'Send Gemini tool text once and keep attachments associated with the function response',
     features: ['gemini-tool-media', 'protocol-structured-content', 'gemini-context-cache'],
     modes: ['offline'],
     async run(ctx) {
@@ -997,11 +997,32 @@ export const examples: readonly Example[] = [
       const file = 'JVBERi0xLjcK';
       const id = 'asset-call-1';
       const name = 'readAssets';
-      const result = 'Assets ready.';
+      const legacy = {
+        role: 'function',
+        functionId: id,
+        result: 'Legacy text without typed content.',
+      } as const;
       const structuredContent = { assetCount: 3, collection: 'inspection' };
+      const raw = {
+        content: [
+          { type: 'text', text: 'Unmapped MCP text.' },
+          { type: 'image', data: image, mimeType: 'image/png' },
+        ],
+        structuredContent,
+      };
       const opening = 'Image follows.';
       const middle = 'Audio and document follow.';
-      const closing = 'End of assets.';
+      const altText = 'Approved source image.';
+      const source = 'https://example.com/inspection/assets';
+      const result = [
+        opening,
+        altText,
+        middle,
+        '[Tool audio result: audio/wav]',
+        '[Tool file result: file (application/pdf)]',
+        'Asset index',
+        source,
+      ].join('\n');
       const question = 'Collect the inspection assets.';
       const followUp = 'Summarize the collection.';
       const history: AxChatRequest['chatPrompt'] = [
@@ -1012,20 +1033,19 @@ export const examples: readonly Example[] = [
           functionCalls: [{ id, type: 'function', function: { name, params: {} } }],
         },
         {
-          role: 'function',
-          functionId: id,
-          result,
+          ...legacy,
+          result: JSON.stringify(raw),
           protocolResult: {
             protocol: { kind: 'mcp', namespace: 'inspection', name },
-            value: { structuredContent },
+            value: raw,
           },
           content: [
             { type: 'text', text: opening },
-            { type: 'image', image, mimeType: 'image/png' },
+            { type: 'image', image, mimeType: 'image/png', altText },
             { type: 'text', text: middle },
             { type: 'audio', data: audio, mimeType: 'audio/wav' },
             { type: 'file', data: file, mimeType: 'application/pdf' },
-            { type: 'text', text: closing },
+            { type: 'url', url: source, title: 'Asset index' },
           ],
         },
         { role: 'user', content: followUp },
@@ -1115,19 +1135,8 @@ export const examples: readonly Example[] = [
                     },
                   },
                 },
-                { text: opening },
-                { text: middle },
-                { text: closing },
               ]
-            : [
-                { functionResponse: plainResponse },
-                { text: opening },
-                inline[0],
-                { text: middle },
-                inline[1],
-                inline[2],
-                { text: closing },
-              ];
+            : [{ functionResponse: plainResponse }, ...inline];
         const prefix = [
           { role: 'user', parts: [{ text: question }] },
           { role: 'model', parts: [{ functionCall: { id, name, args: {} } }] },
@@ -1145,11 +1154,29 @@ export const examples: readonly Example[] = [
         assert.deepEqual(dynamic.request.contents, [...prefix, suffix]);
         assert.deepEqual(create.request.contents, prefix);
         assert.deepEqual(cached.request.contents, [suffix]);
+
+        for (const message of [legacy, { ...legacy, content: [] }]) {
+          await service.chat(
+            {
+              chatPrompt: history.map((entry) => (entry.role === 'function' ? message : entry)),
+            },
+            chatOptions,
+          );
+          assert.deepEqual(requests.at(-1)?.request.contents, [
+            prefix[0],
+            prefix[1],
+            {
+              role: 'user',
+              parts: [{ functionResponse: { id, name, response: { result: legacy.result } } }],
+            },
+            suffix,
+          ]);
+        }
       }
       return {
         gemini38Flash: 'functionResponse.parts referenced by response.media',
         gemini25Flash: 'inlineData siblings of functionResponse',
-        checked: ['regular generation', 'cached generation', 'cache creation'],
+        checked: ['regular generation', 'cached generation', 'cache creation', 'legacy fallback'],
         boundary: 'Serialization only; no remote cache or media decoding.',
       };
     },

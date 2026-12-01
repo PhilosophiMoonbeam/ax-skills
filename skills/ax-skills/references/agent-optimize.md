@@ -1,6 +1,6 @@
 # AxAgent Optimization and Evaluation
 
-Use for `agent.optimize(...)`, task datasets, judge options, optimization targets, evaluation semantics, delegation tuning, and saved `optimizedProgram` artifacts in `@ax-llm/ax`. Source API snapshot: 25.4.14. Configure a runnable agent first; see [agent authoring](agent.md). Generic `ax(...)`/`flow(...)` tuning with top-level `optimize(program, train, metric, options)` belongs in [GEPA](gepa.md), not this agent workflow. Keep examples short and copyable; repeat general agent guidance only when needed.
+Use for `agent.optimize(...)`, task datasets, judge options, optimization targets, evaluation semantics, delegation tuning, and saved `optimizedProgram` artifacts in `@ax-llm/ax`. Source API snapshot: 25.4.17. Configure a runnable agent first; see [agent authoring](agent.md). Generic `ax(...)`/`flow(...)` tuning with top-level `optimize(program, train, metric, options)` belongs in [GEPA](gepa.md), not this agent workflow. Keep examples short and copyable; repeat general agent guidance only when needed.
 
 ## Defaults and target selection
 
@@ -12,6 +12,23 @@ Use for `agent.optimize(...)`, task datasets, judge options, optimization target
 - Cost, tool use, and delegation improvements require tasks that expose those tradeoffs. Delegation tasks must cover child calls, ordinary tool calls, and direct answers, including realistic call/no-call cases.
 - Reusable improvements require artifact save/load. Before/after comparison requires a held-out task, saving/loading, and replay.
 - Repair recurring failures without eroding working behavior via `agent.playbook().evolve(dataset)` in TypeScript: mine failures into verified playbook bullets under a held-out gate. Python, Java, C++, Go, and Rust expose the loop with native casing; see [playbooks](playbook.md). Optimization maximizes a metric through instructions/demos; evolution grows durable rules.
+
+## Stage-specific actor components
+
+In TypeScript 25.4.17, the default `'actor'` target tunes components that the actor actually sees. For the default actor ID `root`, keys in the pipeline inventory and `optimizedProgram.componentMap` are:
+
+| Stage | Instruction | Other actor components |
+| --- | --- | --- |
+| Distiller | `ctx.root::instruction` | `ctx.root::actor-tpl:*`, `ctx.root::primitive:*` |
+| Executor | `task.root::instruction` | `task.root::actor-tpl:*`, `task.root::primitive:*` |
+
+Each listed actor key is unique and affects only its owning stage. The optimizer wrappers for the base and `.actor` descriptors (for example, `ctx.root` and `ctx.root.actor`) read and write the same live stage settings, including `getInstruction()` and `setInstruction()`. They do not expose duplicate or ineffective split-program descriptions and instructions. Responder keys such as `root.responder::instruction` keep their untagged shape.
+
+When applying a map, TypeScript still sends untagged `root::instruction` to both actor stages. A tagged value overrides the untagged value for its own stage. Old `root.actor::instruction` and `root.actor::description` entries still have no effect on the rendered prompt. Rerun optimization and measure again; do not relabel those keys or carry over the old GEPA scores.
+
+The generated Python, Java, C++, Go, and Rust ports recognize both tagged **instruction** keys. There, untagged `root::instruction` is an executor-only alias; `task.root::instruction` takes precedence. The ports do not accept TypeScript actor template or primitive keys, so a full TypeScript artifact is not portable to them.
+
+See [25.4.17 coordinator](https://github.com/ax-llm/ax/blob/25.4.17/src/ax/agent/agentInternal/coordinator.ts#L1001-L1045) for inventory and apply, [optimizer descriptors](https://github.com/ax-llm/ax/blob/25.4.17/src/ax/agent/agentInternal/coordinator.ts#L1320-L1344) and [Ax PR #933](https://github.com/ax-llm/ax/pull/933) for live TypeScript settings, [Ax PR #935](https://github.com/ax-llm/ax/pull/935) for the generated ports, and [`24-agent-optimize/stage-components`](../examples/24-agent-optimize.ts) for the offline prompt probe.
 
 ## Make tasks and agents optimizable
 
@@ -240,7 +257,7 @@ Tell the actor child-input fields and local-only tasks. For synthesis, state the
 
 - Save the full `result.optimizedProgram` for portable/reusable configurations; do not omit save/load when reuse is requested.
 - Serialize with `axSerializeOptimizedProgram(result.optimizedProgram!)`; deserialize with `axDeserializeOptimizedProgram(saved)` and apply with `agent.applyOptimization(...)`. The working agent example explicitly uses a component-only artifact, not a claimed bootstrapped-demo artifact; see the version-specific boundaries below.
-- `result.optimizedProgram.componentMap` is the canonical saved agent-GEPA artifact and reapplies learned strings. Depending on selected targets, it may contain actor instructions, descriptions, tool descriptions/names, templates, or runtime primitives. Preserve the full program, not just selected strings.
+- `result.optimizedProgram.componentMap` is the canonical saved agent-GEPA artifact and reapplies learned strings. Depending on selected targets, it can contain [stage-specific actor instructions, templates and runtime primitives](#stage-specific-actor-components), responder settings, or other exposed components. Preserve the full program, not just selected strings.
 - Bootstrap's implementation saves eligible successful fresh traces in `result.optimizedProgram.demos`, with a metric budget separate from regular evaluation. In this pipeline version, the trace filtering and context-demo routing defects below prevent a working end-to-end training recipe for this shape. Raw failed traces are not saved.
 - Auto-promoted undeclared inputs made runtime-only by `autoUpgrade` appear in captured traces/demos as truncated preview strings, not full values, just like declared truncate-style `contextFields`. This is expected, not corrupted saved demos; see [context handling](agent-context.md).
 - Serialized JSON can be stored in localStorage, IndexedDB, or a backend for browser-safe persistence.

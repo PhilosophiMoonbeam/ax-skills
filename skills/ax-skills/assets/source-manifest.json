@@ -3,11 +3,11 @@
   "source_root": "upstream/ax-llm",
   "upstream": {
     "package": "@ax-llm/ax",
-    "version": "25.4.14",
-    "git_commit": "d11752fa300a5f3790f14ff89b4f057a3ba37897",
+    "version": "25.4.17",
+    "git_commit": "eb0d2e3a57b5548af621e52da347d6bac62491bc",
     "index_url": "https://axllm.dev/typescript/.well-known/agent-skills/index.json",
     "archive_url": "https://axllm.dev/typescript/.well-known/agent-skills/ax-llm/skill.tar.gz",
-    "archive_sha256": "10785d31036cff23500bbdb850d11142603d5962e3131c50ad3b296f6fd33a88"
+    "archive_sha256": "9a03422b4259c55877ade7ba5523709bc4f31f727b790d3be1a5063435a60466"
   },
   "sources": [
     {
@@ -16,7 +16,7 @@
         "SKILL.md",
         "references/llm.md"
       ],
-      "sha256": "8c26ec60ddc3073951b88f19927531e4592627576821d7671cfe309037f1d138",
+      "sha256": "e250cade8d8cee06e527e86693a860c175a7907b8643225b42ef08304fd0bb11",
       "original_bytes": 3360,
       "original_lines": 54
     },
@@ -52,18 +52,18 @@
       "destinations": [
         "references/agent-optimize.md"
       ],
-      "sha256": "440033c106101840eed7d2265babe0bf29f761861e4bc52e6c34746521e7a44d",
-      "original_bytes": 19574,
-      "original_lines": 363
+      "sha256": "f94a88c30d7f6064169bd9f50124b472b56e64209f8963e7e018bd5d59a82301",
+      "original_bytes": 20084,
+      "original_lines": 364
     },
     {
       "source": "upstream/ax-llm/references/ax-agent-rlm.md",
       "destinations": [
         "references/agent-rlm.md"
       ],
-      "sha256": "dbf62c0e66b01328ef3b72dca471402518b07e5d620f4b16566b0ac555fdc476",
-      "original_bytes": 40955,
-      "original_lines": 533
+      "sha256": "4ecfbccd93d8ee9831914c18c447590f9da523c6ff3902d2330eb21ce65af988",
+      "original_bytes": 42181,
+      "original_lines": 536
     },
     {
       "source": "upstream/ax-llm/references/ax-agent.md",
@@ -115,9 +115,9 @@
       "destinations": [
         "references/gen.md"
       ],
-      "sha256": "4800c4fbd12dc3b240f5b8115a99a146089b07907724f197fd6a20e3151dd23f",
-      "original_bytes": 31753,
-      "original_lines": 664
+      "sha256": "e0f997093add9901e0e3e71fada10111d1b35b14cf9aa8c74e95e5a635b98c58",
+      "original_bytes": 32472,
+      "original_lines": 683
     },
     {
       "source": "upstream/ax-llm/references/ax-gepa.md",

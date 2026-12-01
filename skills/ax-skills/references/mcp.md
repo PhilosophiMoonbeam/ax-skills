@@ -1,6 +1,6 @@
 # Native MCP integration with Ax
 
-Use for `AxMCPClient`, transports, catalogs, tools/prompts/resources, tasks, subscriptions, host requests, authentication/OAuth, MCP Apps, replay, and native integration with Gen, Agent, Flow, chat, optimization, and event runtimes. Source API snapshot: 25.4.14. MCP is a live protocol client, not a function-conversion utility: preserve client/session ownership, catalogs, raw content, tasks, notifications, identity policy, and cancellation context. Generated-language notes describe the supplied source's bounded scope, not executed cross-language qualification by this collection.
+Use for `AxMCPClient`, transports, catalogs, tools/prompts/resources, tasks, subscriptions, host requests, authentication/OAuth, MCP Apps, replay, and native integration with Gen, Agent, Flow, chat, optimization, and event runtimes. Source API snapshot: 25.4.17. MCP is a live protocol client, not a function-conversion utility: preserve client/session ownership, catalogs, raw content, tasks, notifications, identity policy, and cancellation context. Generated-language notes describe the supplied source's bounded scope, not executed cross-language qualification by this collection.
 
 ## Integration and safety rules
 
@@ -82,7 +82,7 @@ On Windows, the stdio transport resolves commands using the effective child envi
 
 Gen accepts clients in constructor or forward options; per-call options override defaults. `mcpContext` resolves selected prompts/resources before the first model call and adds attributed untrusted context. Native calls retain client identity and raw results in memory. `streamingForward()` separates Ax output streaming from MCP progress/task events.
 
-For the GenerateContent provider mapping, see [Gemini multimodal tool results](ai.md#gemini-multimodal-tool-results). Keep native MCP structured content and attachments intact until that boundary.
+Keep the raw MCP result in Ax's protocol state; do not pre-flatten structured content or attachments. In Gemini GenerateContent, non-empty typed MCP content determines the wire result instead of raw JSON or a custom `functionResultFormatter`. The adapter sends `structuredContent` and attachments separately without duplicating attachment base64 in the result string. See [Gemini multimodal tool results](ai.md#gemini-multimodal-tool-results) and [PR #932](https://github.com/ax-llm/ax/pull/932).
 
 ```ts
 const gen = ax('question:string -> answer:string', { mcp: docs });

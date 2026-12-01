@@ -317,10 +317,10 @@ export const examples: readonly Example[] = [
   },
   {
     id: '32-executor-context/dynamic-output-truncation',
-    title: 'Watch replay shrink as history grows while the complete runtime value stays usable',
+    title: 'Show the original-size notice as replay shrinks without changing saved values',
     features: [
       'maxRuntimeChars',
-      'dynamic budget-proportional truncation',
+      'dynamic budget-proportional truncation with an original-size notice',
       'raw versus replay output',
       'contextPolicy compact budget',
       'live runtime value',
@@ -389,9 +389,17 @@ export const examples: readonly Example[] = [
                 output?.startsWith(`sample-${sample}: `),
                 'the turn marker must survive truncation',
               );
+              const originalChars = `sample-${sample}: `.length + payload.length;
+              assert.ok(
+                output.endsWith(
+                  `\n[truncated from ${originalChars} chars; log a slice or fewer fields instead]`,
+                ),
+                'the notice must report the original printed size, not the formatted preview size',
+              );
+              assert.ok(output.length <= (cap ?? 12_000), 'the notice must fit within the ceiling');
               assert.ok(
                 readActionLog(request.chatPrompt).includes(`\nResult:\n${output}`),
-                `formatted output from sample ${sample} must reach the next actor request`,
+                `bounded output and notice from sample ${sample} must reach the next actor`,
               );
             }
             const response = responses[index];
@@ -423,7 +431,7 @@ export const examples: readonly Example[] = [
       }
       const [full, checkpointed, omitted, explicit, small] = results;
       assert.ok(full && checkpointed && omitted && explicit && small);
-      assert.ok(full.visibleChars.every((chars) => chars === full.visibleChars[0]));
+      assert.deepEqual(full.visibleChars, [1800, 1800, 1800]);
       assert.equal(checkpointed.visibleChars[0], full.visibleChars[0]);
       assert.ok(
         checkpointed.visibleChars.every((chars, i, sizes) => {
@@ -975,6 +983,173 @@ export const examples: readonly Example[] = [
         proof:
           'real actor generation retries, retained origin and one host read, then normal responder synthesis',
       };
+    },
+  },
+  {
+    id: '32-executor-context/responder-cutoff-retry',
+    title: 'Retry synthesis without replaying actor or tool work, and replace streamed drafts',
+    features: [
+      'responder cutoff recovery and exhaustion',
+      'unchanged responder requests',
+      'streaming delta versions',
+      'one host-tool execution',
+    ],
+    modes: ['offline'],
+    async run(ctx) {
+      const input = { task: 'Read invoice fixture-17 once and report its amount.' };
+      const forwardOptions = { ...options(ctx), maxRetries: 0 };
+      const finalText = 'The invoice amount is 17.';
+      const actorSteps = [
+        {
+          model: 'fixture-distiller',
+          source: 'await final("Read invoice fixture-17 once and report its amount.", {})',
+        },
+        {
+          model: 'fixture-executor',
+          source: 'const observedAmount = await billing.read({ id: "fixture-17" });',
+        },
+        {
+          model: 'fixture-executor',
+          source: 'await final("Report the observed amount.", { observedAmount })',
+        },
+      ];
+      const scenarios = [
+        { name: 'recovery', cutoffs: 1, calls: 2, stream: false },
+        { name: 'exhaustion', cutoffs: 4, calls: 4, stream: false },
+        { name: 'clean', cutoffs: 0, calls: 1, stream: false },
+        { name: 'streaming recovery', cutoffs: 1, calls: 2, stream: true },
+      ];
+      const results = [];
+      for (const { name, cutoffs, calls, stream } of scenarios) {
+        const responderPrompts: string[] = [];
+        const reads: string[] = [];
+        let executorTurns = 0;
+        const worker = agent('task:string -> answer:string', {
+          runtime: new AxJSRuntime(),
+          directResponse: 'off',
+          functionDiscovery: false,
+          maxTurns: 2,
+          contextOptions: { model: 'fixture-distiller' },
+          executorOptions: { model: 'fixture-executor' },
+          responderOptions: { model: 'fixture-responder' },
+          functions: [
+            fn('read')
+              .namespace('billing')
+              .description('Read the amount of a fixture invoice')
+              .arg('id', f.string())
+              .returns(f.number())
+              .handler(({ id }) => {
+                reads.push(id);
+                return 17;
+              })
+              .build(),
+          ],
+          actorTurnCallback: (turn) => {
+            if (turn.stage === 'executor') {
+              assert.equal(turn.isError, false);
+              executorTurns++;
+            }
+          },
+        });
+        const model = scriptedAI(
+          (request, index) => {
+            const step = actorSteps[index];
+            if (step) {
+              assert.equal(request.model, step.model);
+              return code(step.source);
+            }
+            assert.equal(request.model, 'fixture-responder', 'do not rerun either actor');
+            assert.deepEqual(reads, ['fixture-17'], 'synthesis must not replay the host read');
+            const prompt = JSON.stringify(request.chatPrompt);
+            if (responderPrompts.length === 0) assert.match(prompt, /observedAmount[^0-9]*17/);
+            else assert.equal(prompt, responderPrompts[0], 'retry the same synthesis prompt');
+            const attempt = responderPrompts.push(prompt);
+            assert.ok(attempt <= calls, 'unexpected extra synthesis request');
+            const cutOff = attempt <= cutoffs;
+            if (!stream) {
+              return cutOff
+                ? {
+                    results: [
+                      {
+                        index: 0,
+                        content: `Answer: CUTOFF_ATTEMPT_${attempt}`,
+                        finishReason: 'length',
+                      },
+                    ],
+                  }
+                : answer(finalText);
+            }
+            const chunks: AxChatResponse['results'] = cutOff
+              ? [
+                  { index: 0, content: 'Answer: The report shows ' },
+                  { index: 0, content: 'an amount of', finishReason: 'length' },
+                ]
+              : [
+                  { index: 0, content: 'Answer: The invoice amount ' },
+                  { index: 0, content: 'is 17.', finishReason: 'stop' },
+                ];
+            let chunkIndex = 0;
+            return new ReadableStream<AxChatResponse>({
+              pull(controller) {
+                const chunk = chunks[chunkIndex++];
+                if (chunk) controller.enqueue({ results: [chunk] });
+                else controller.close();
+              },
+            });
+          },
+          { functions: false, streaming: stream, structuredOutputs: true },
+        );
+        try {
+          const drafts: { version: number; text: string }[] = [];
+          if (stream) {
+            for await (const { delta, version } of worker.streamingForward(
+              model,
+              input,
+              forwardOptions,
+            )) {
+              if (typeof delta.answer !== 'string' || delta.answer === '') continue;
+              const draft = drafts.at(-1);
+              if (draft?.version === version) draft.text += delta.answer;
+              else {
+                assert.ok(
+                  !draft || version > draft.version,
+                  'the newer draft must replace the old one',
+                );
+                drafts.push({ version, text: delta.answer });
+              }
+            }
+            assert.equal(drafts.length, 2);
+            assert.match(drafts[0]?.text ?? '', /The report shows/);
+            assert.equal(drafts.at(-1)?.text, finalText);
+          } else if (name === 'exhaustion') {
+            await assert.rejects(
+              () => worker.forward(model, input, forwardOptions),
+              (error) => {
+                assert.ok(error instanceof Error);
+                const message = `${error.message}\n${String(error.cause ?? '')}`;
+                assert.match(message, /Max tokens reached before completion/);
+                assert.match(message, /CUTOFF_ATTEMPT_4/);
+                assert.doesNotMatch(message, /CUTOFF_ATTEMPT_[123]/);
+                return true;
+              },
+            );
+          } else {
+            assert.equal((await worker.forward(model, input, forwardOptions)).answer, finalText);
+          }
+          assert.equal(responderPrompts.length, calls);
+          assert.equal(executorTurns, 2, 'only the original executor turns ran');
+          assert.deepEqual(reads, ['fixture-17']);
+          results.push({
+            scenario: name,
+            responderCalls: responderPrompts.length,
+            invoiceReads: reads.length,
+            versions: drafts.map(({ version }) => version),
+          });
+        } finally {
+          worker.stop();
+        }
+      }
+      return { results };
     },
   },
   {
