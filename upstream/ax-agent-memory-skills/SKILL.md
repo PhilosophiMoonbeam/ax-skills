@@ -1,7 +1,7 @@
 ---
 name: ax-agent-memory-skills
 description: This skill helps an LLM generate correct AxAgent memory retrieval, context-map, and dynamic skill-loading code using @ax-llm/ax. Use when the user asks about contextMap, AxAgentContextMap, onMemoriesSearch, memoriesCatalog, recall(...), inputs.memories, onLoadedMemories, onUsedMemories, onSkillsSearch, skillsCatalog, AxAgentCatalogSkill, discover({ skills }), onLoadedSkills, onUsedSkills, preloaded skills, preloading memories at forward time, relevanceRanking hints, loaded memory/skill IDs, or carrying memories across forward() calls.
-version: "25.4.17"
+version: "25.4.18"
 ---
 
 # AxAgent Memory And Skills Rules (@ax-llm/ax)
@@ -15,7 +15,7 @@ Use this skill when an agent needs a persistent context map, task-relevant memor
 - Use `contextMap` when repeated runs inspect the same long external context and should accumulate a small orientation cache automatically.
 - `recall(...)` is available to distiller and executor stages when `onMemoriesSearch` or a non-empty `memoriesCatalog` is set.
 - `discover({ skills })` is available to the executor when `onSkillsSearch` or a non-empty `skillsCatalog` is set.
-- With `skillsCatalog`, the executor prompt also gains a static `### Available Skills` index (id + name + description), so skill discovery is targeted instead of blind.
+- With `skillsCatalog`, the distiller and executor prompts also gain a static `### Available Skills` index (id + name + description), so skill discovery is targeted instead of blind. Entries may omit `content` when `onSkillsSearch` serves the bodies.
 - Both `recall(...)` and `discover({ skills })` return `void`. The loaded content appears on the next turn.
 - Use `onLoadedMemories` / `onLoadedSkills` to observe what got loaded.
 - Use `onUsedMemories` / `onUsedSkills` to track what the actor says it actually relied on.
@@ -77,7 +77,15 @@ When `onMemoriesSearch` is set, the distiller and executor stages gain:
 1. An `inputs.memories` field. In JS this is an array of `{ id, content }` entries the actor reads directly. In the prompt, the same entries render as markdown blocks with `ID: \`...\`` lines, matching the Loaded Skills ID style. Each `content` is opaque markdown; frontmatter is not parsed.
 2. A `recall(searches: string[]): void` global the actor `await`s to load more entries. Recalled entries are appended to `inputs.memories` and visible from the next turn onward. `recall()` returns nothing.
 
-The responder stage does not receive memories.
+By default the responder stage does not receive memories. Set `responderMemories: true` when memories hold preferences about the answer itself ("amounts in EUR", "metric units"): the responder then gets an optional `memories` input with the run's loaded memories (forward-time plus recalled), rendered the same way. `responderOptions.excludeFields: ['memories']` still removes it.
+
+```typescript
+const assistant = agent('question:string -> answer:string', {
+  ai: llm,
+  onMemoriesSearch: searchMemories,
+  responderMemories: true,
+});
+```
 
 ### Enabling
 
@@ -269,11 +277,14 @@ type AxAgentCatalogSkill = {
   id: string;
   name: string;
   description?: string;
-  content: string;
+  content?: string;
 };
 ```
 
 Rules:
+
+- Every entry is listed under `### Available Skills` (in the distiller and executor prompts), with or without `content`. An entry without `content` can only be loaded by `onSkillsSearch`; the built-in search never returns it. Use that shape when the host serves skill bodies itself and the catalog only advertises them.
+- An entry with an empty or blank `name` is skipped, and an entry with an empty or blank `id` is listed and searched under its `name`, as in every language port.
 
 - If both `skillsCatalog` and `onSkillsSearch` are set, the host callback handles all `discover({ skills })` searches; the catalog still powers the `### Available Skills` index and the advisory `relevanceRanking` hint.
 - Catalog content is NOT preloaded into the prompt (unlike `skills`); entries load only when matched. Use `skills` for guides that must always be in context, `skillsCatalog` for a larger set loaded on demand.
@@ -413,6 +424,7 @@ contextMap?: AxAgentContextMapConfig;
 skills?: readonly AxAgentSkillResult[];
 skillsCatalog?: readonly AxAgentCatalogSkill[];
 memoriesCatalog?: readonly AxAgentMemoryResult[];
+responderMemories?: boolean;
 relevanceRanking?: boolean | { topK?: number; minScore?: number };
 ```
 
