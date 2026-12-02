@@ -693,6 +693,89 @@ export const examples: readonly Example[] = [
     },
   },
   {
+    id: '03-tools-streaming/stream-tool-argument-deltas',
+    title: 'Assemble split tool arguments before executing the handler once',
+    features: ['streamingForward', 'OpenAI-compatible SSE', 'tool-call argument deltas'],
+    modes: ['offline'],
+    async run(ctx) {
+      const model = 'fixture-model';
+      const callDelta = (fnDelta: { name?: string | null; arguments?: string | null }) => ({
+        tool_calls: [{ index: 0, function: fnDelta }],
+      });
+      const event = (delta: object, finishReason: 'tool_calls' | 'stop' | null = null) => ({
+        id: 'fixture-stream',
+        object: 'chat.completion.chunk',
+        model,
+        choices: [{ index: 0, delta, finish_reason: finishReason }],
+      });
+      const scenarios = [
+        { label: 'missing', first: {} },
+        { label: 'null', first: { name: null, arguments: null } },
+        { label: 'empty', first: { name: '', arguments: '' } },
+      ];
+      const outcomes = [];
+      for (const { label, first } of scenarios) {
+        let requests = 0;
+        const received: unknown[] = [];
+        const lookup = fn('lookupOrder')
+          .description('Read a fixture order by ID')
+          .arg('orderId', f.string())
+          .handler(({ orderId }) => {
+            received.push({ orderId });
+            return `Found ${orderId}.`;
+          })
+          .build();
+        const service = ai({
+          name: 'openai-compatible',
+          apiKey: 'fixture-only',
+          apiURL: 'https://fixture.invalid/v1',
+          config: { model },
+          options: {
+            retry: { maxRetries: 0 },
+            fetch: async () => {
+              assert.ok(++requests <= 2, 'The fixture allows one tool step and one answer');
+              const events =
+                requests === 1
+                  ? [
+                      event({
+                        role: 'assistant',
+                        tool_calls: [
+                          { id: 'order-call', type: 'function', index: 0, function: first },
+                        ],
+                      }),
+                      event(callDelta({ name: 'lookup', arguments: '{"orderId":' })),
+                      event(callDelta({ name: null, arguments: null })),
+                      event(callDelta({ name: 'Order', arguments: '"A100"}' })),
+                      event({}, 'tool_calls'),
+                    ]
+                  : [event({ content: 'Answer: Found A100.' }), event({}, 'stop')];
+              const data = events.map((entry) => `data: ${JSON.stringify(entry)}\n\n`).join('');
+              return new Response(`${data}data: [DONE]\n\n`, {
+                headers: { 'content-type': 'text/event-stream' },
+              });
+            },
+          },
+        });
+        let answer = '';
+        for await (const chunk of ax('question:string -> answer:string').streamingForward(
+          service,
+          { question: 'Look up order A100.' },
+          { ...options(ctx), functions: [lookup], functionCallMode: 'native', asyncMode: 'off' },
+        )) {
+          answer += chunk.delta.answer ?? '';
+        }
+        assert.deepEqual(received, [{ orderId: 'A100' }], label);
+        assert.equal(requests, 2, label);
+        assert.equal(answer, 'Found A100.', label);
+        outcomes.push({ initialArguments: label, calls: received.length, answer });
+      }
+      return {
+        outcomes,
+        boundary: 'Real TypeScript adapter and AxGen over injected SSE; no live provider calls.',
+      };
+    },
+  },
+  {
     id: '03-tools-streaming/prompt-tools',
     title: 'Prompt-tool boundaries and a native host-execution control',
     features: ['functionCallMode prompt', 'tool emulation'],

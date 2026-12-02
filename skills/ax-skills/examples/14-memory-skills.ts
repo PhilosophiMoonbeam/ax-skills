@@ -3,6 +3,7 @@ import {
   type AxAgentActorTurnCallback,
   type AxAgentMemoryResult,
   type AxAgentSkillResult,
+  type AxChatRequest,
   type AxChatResponse,
   AxJSRuntime,
   agent,
@@ -17,6 +18,12 @@ const code = (javascriptCode: string): AxChatResponse => ({
 const answer = (value: string): AxChatResponse => ({
   results: [{ index: 0, content: `Answer: ${value}`, finishReason: 'stop' }],
 });
+const promptText = (request: Readonly<AxChatRequest<unknown>>, role: 'system' | 'user') =>
+  request.chatPrompt
+    .flatMap((message) =>
+      message.role === role && typeof message.content === 'string' ? [message.content] : [],
+    )
+    .join('\n');
 const planTool = (plans: string[]) =>
   fn('plan')
     .namespace('ops')
@@ -409,6 +416,217 @@ export const examples: readonly Example[] = [
         };
       } finally {
         for (const worker of workers) worker.stop();
+      }
+    },
+  },
+  {
+    id: '14-memory-skills/catalog-metadata-only',
+    title: 'List skill metadata in both actor stages and load its guide from the host',
+    features: ['skillsCatalog metadata', 'Available Skills', 'onSkillsSearch'],
+    modes: ['offline'],
+    async run(ctx) {
+      const entry = {
+        id: 'skill:escalation',
+        name: 'Escalation procedure',
+        description: 'Route an operations incident to the right team',
+      };
+      const body = 'Page the incident commander before contacting the service owner.';
+      const guide = { id: entry.id, name: ` ${entry.name} `, content: body };
+      const loadedBySearch: Record<string, string[]> = {};
+      for (const search of ['local', 'host'] as const) {
+        const loaded: string[] = [];
+        const worker = agent('task:string -> answer:string', {
+          runtime: new AxJSRuntime(),
+          contextFields: [],
+          directResponse: 'off',
+          maxTurns: 3,
+          skillsCatalog: [entry],
+          ...(search === 'host'
+            ? {
+                onSkillsSearch: async (queries: readonly string[]) =>
+                  queries.includes(entry.id) ? [guide] : [],
+              }
+            : {}),
+          onLoadedSkills: (items) => {
+            loaded.push(...items.map(({ id, name }) => id ?? name));
+          },
+        });
+        const responses = [
+          code('await final("Find the escalation procedure", {})'),
+          code('await discover({ skills: ["skill:escalation"] })'),
+          code('await final("Report the lookup outcome", {})'),
+          answer('Lookup complete'),
+        ];
+        const model = scriptedAI(
+          (request, index) => {
+            const system = promptText(request, 'system');
+            const user = promptText(request, 'user');
+            if (index < 2) {
+              assert.match(system, index === 0 ? /^## Distiller$/m : /^## Executor$/m);
+              assert.match(system, /^### Available Skills$/m);
+              assert.ok(
+                system.includes(`- \`${entry.id}\` — ${entry.name} — ${entry.description}`),
+              );
+              assert.ok(!system.includes(body) && !user.includes(body));
+            } else if (index === 2) {
+              if (search === 'host') {
+                assert.ok(user.includes(`### ${entry.name}\n\nID: \`${entry.id}\`\n\n${body}`));
+              } else {
+                assert.ok(!user.includes(`ID: \`${entry.id}\``));
+              }
+            } else {
+              assert.match(user, /^Context Data:/m);
+              assert.ok(!system.includes(entry.id) && !user.includes(entry.id));
+              assert.ok(!system.includes(body) && !user.includes(body));
+            }
+            const response = responses[index];
+            assert.ok(response, 'Unexpected extra request');
+            return response;
+          },
+          { structuredOutputs: true },
+        );
+        try {
+          await worker.forward(model, { task: 'Find the escalation procedure.' }, options(ctx));
+          assert.deepEqual(loaded, search === 'host' ? [entry.id] : []);
+          loadedBySearch[search] = loaded;
+        } finally {
+          worker.stop();
+        }
+      }
+      return loadedBySearch;
+    },
+  },
+  {
+    id: '14-memory-skills/responder-memories',
+    title: 'Expose run memories to the responder only when enabled and not excluded',
+    features: ['responderMemories', 'excludeFields', 'forward memories', 'recall'],
+    modes: ['offline'],
+    async run(ctx) {
+      const preloaded = { id: ' mem:units ', content: 'Display distances in metres.' };
+      const recalled = { id: ' mem:currency ', content: 'Quote all amounts in EUR.' };
+      const memoryBlocks = [preloaded, recalled].map(
+        ({ id, content }) => `### Memory\n\nID: \`${id.trim()}\`\n\n${content}`,
+      );
+      const responderMemoryByPolicy: Record<string, boolean> = {};
+      for (const policy of ['default', 'enabled', 'excluded', 'no-backend'] as const) {
+        const hasBackend = policy !== 'no-backend';
+        const responses = [
+          code('await final("Prepare the travel estimate", {})'),
+          ...(hasBackend ? [code('await recall(["currency"])')] : []),
+          code(
+            hasBackend
+              ? 'await final("Write the travel estimate", {})'
+              : 'if (typeof recall !== "undefined") throw new Error("Recall has no backend"); await final("Write the travel estimate", {})',
+          ),
+          answer('Estimate ready'),
+        ];
+        const worker = agent('task:string -> answer:string', {
+          runtime: new AxJSRuntime(),
+          contextFields: [],
+          directResponse: 'off',
+          maxTurns: 3,
+          ...(hasBackend
+            ? {
+                onMemoriesSearch: async (queries: readonly string[]) =>
+                  queries.includes('currency') ? [recalled] : [],
+              }
+            : {}),
+          ...(policy === 'default' ? {} : { responderMemories: true }),
+          responderOptions: policy === 'excluded' ? { excludeFields: ['memories'] } : undefined,
+        });
+        const model = scriptedAI(
+          (request, index) => {
+            const user = promptText(request, 'user');
+            if (hasBackend && index === 2) {
+              assert.match(promptText(request, 'system'), /^## Executor$/m);
+              for (const block of memoryBlocks) assert.ok(user.includes(block));
+            }
+            if (index === responses.length - 1) {
+              assert.match(user, /^Context Data:/m);
+              const system = promptText(request, 'system');
+              const exposesMemories = policy === 'enabled';
+              const hasMemoryField = system.includes('`Memories`');
+              assert.equal(hasMemoryField, exposesMemories, policy);
+              if (exposesMemories) {
+                assert.match(user, /^Memories:/m);
+                for (const block of memoryBlocks) assert.ok(user.includes(block));
+              } else {
+                assert.doesNotMatch(user, /^Memories:/m);
+                for (const { id, content } of [preloaded, recalled]) {
+                  assert.ok(!user.includes(id.trim()) && !user.includes(content), policy);
+                }
+              }
+              responderMemoryByPolicy[policy] = hasMemoryField;
+            }
+            const response = responses[index];
+            assert.ok(response, 'Unexpected extra request');
+            return response;
+          },
+          { structuredOutputs: true },
+        );
+        try {
+          await worker.forward(
+            model,
+            { task: 'Prepare a travel estimate.', memories: [preloaded] },
+            options(ctx),
+          );
+          assert.ok(Object.hasOwn(responderMemoryByPolicy, policy), 'Expected a responder request');
+        } finally {
+          worker.stop();
+        }
+      }
+      return responderMemoryByPolicy;
+    },
+  },
+  {
+    id: '14-memory-skills/unloadable-memory-catalog',
+    title: 'Recall a valid memory from a catalog with untyped invalid rows',
+    features: ['memoriesCatalog', 'recall', 'untyped catalog input'],
+    modes: ['offline'],
+    async run(ctx) {
+      const valid = { id: 'mem:refund-window', content: 'Refunds settle in 30 days.' };
+      const loaded: AxAgentMemoryResult[] = [];
+      const worker = agent('task:string -> answer:string', {
+        runtime: new AxJSRuntime(),
+        contextFields: [],
+        directResponse: 'off',
+        maxTurns: 3,
+        // Simulate a host passing unvalidated configuration to the typed SDK.
+        memoriesCatalog: [
+          valid,
+          { id: 'mem:missing-refund-content' },
+          { id: 7, content: 'Unusable refund row with numeric ID.' },
+          { id: ' ', content: 'Unusable refund row with blank ID.' },
+        ] as unknown as readonly AxAgentMemoryResult[],
+        onLoadedMemories: (items) => {
+          loaded.push(...items);
+        },
+      });
+      const responses = [
+        code('await final("Find the refund policy", {})'),
+        code('await recall(["refund refunds"])'),
+        code('await final("Report the refund policy", {})'),
+        answer('Policy found'),
+      ];
+      const model = scriptedAI(
+        (request, index) => {
+          if (index === 2) {
+            const user = promptText(request, 'user');
+            assert.ok(user.includes(`ID: \`${valid.id}\`\n\n${valid.content}`));
+            assert.doesNotMatch(user, /mem:missing-refund-content|Unusable refund row/);
+          }
+          const response = responses[index];
+          assert.ok(response, 'Unexpected extra request');
+          return response;
+        },
+        { structuredOutputs: true },
+      );
+      try {
+        await worker.forward(model, { task: 'Find the refund policy.' }, options(ctx));
+        assert.deepEqual(loaded, [valid]);
+        return { loaded };
+      } finally {
+        worker.stop();
       }
     },
   },

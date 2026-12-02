@@ -1,6 +1,6 @@
 # Executable Ax Examples
 
-Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25.4.17**. The declared inventory is **39 flat modules** and **253 cases**; see the [current release routes](#25415-to-25417-release-and-runtime-boundaries) and the separate [acceptance boundary](#observed-acceptance-boundary). This is an executable layer beside the guides, not another skill or a replacement for API contracts. Links resolve relative to this file; run the commands below from the installed skill root.
+Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25.4.18**. The declared inventory is **39 flat modules** and **260 cases**; see the [current release routes](#25418-release-and-runtime-boundaries) and the separate [acceptance boundary](#observed-acceptance-boundary). This is an executable layer beside the guides, not another skill or a replacement for API contracts. Links resolve relative to this file; run the commands below from the installed skill root.
 
 ## Select, then run
 
@@ -25,7 +25,7 @@ The frozen install downloads packages and writes `examples/node_modules` with li
 
 ### Complete offline acceptance
 
-The default `offline` script selects **250** trusted/scripted cases on Bun. The three Node-only cases below complete the **253-case** inventory. Use **Node 24.15.0** (the previously verified exception version) on `PATH`; `offline:node` and `live:node` use Node's native TypeScript type stripping.
+The default `offline` script selects **257** trusted/scripted cases on Bun. The three Node-only cases below complete the **260-case** inventory. Use **Node 24.15.0** (the previously verified exception version) on `PATH`; `offline:node` and `live:node` use Node's native TypeScript type stripping.
 
 ```sh
 bun run --no-env-file --cwd examples setup:sqlite
@@ -137,9 +137,25 @@ These cases use injected I/O, not live services or model-quality evidence. Follo
 
 For the browser surface, run `bun run --no-env-file --cwd examples build:browser` to bundle with Bun, serve `examples/browser/` with a local static HTTP server and open `chrome-ai.html`. `check` includes this entry. Only a compatible Chrome profile can run its local model; scripted adapter fixtures and an unavailable-state rendering do not establish Gemini Nano inference. No model session or download starts on import.
 
+## 25.4.18 release and runtime boundaries
+
+Select one exact ID and its owning guide. All seven new cases are Bun offline-only against the pinned TypeScript SDK.
+
+| Exact case ID / module | Contract to inspect |
+| --- | --- |
+| [`04-providers/workers-ai-tool-call-content`](04-providers.ts) | [Workers AI tool-call replay](../references/ai.md#workers-ai-tool-call-replay): replay assistant tool calls with string content, including empty text. |
+| [`03-tools-streaming/stream-tool-argument-deltas`](03-tools-streaming.ts) | [Streamed tool-call arguments](../references/gen.md#streamed-tool-call-arguments): join later argument fragments when the first chunk omits arguments. |
+| [`14-memory-skills/catalog-metadata-only`](14-memory-skills.ts) | [Memory and skills](../references/agent-memory-skills.md): list skill metadata without requiring inline content. |
+| [`14-memory-skills/responder-memories`](14-memory-skills.ts) | [Responder memories](../references/agent-memory-skills.md#responder-memories): opt in to answer-stage access; recall and replay are separate. |
+| [`14-memory-skills/unloadable-memory-catalog`](14-memory-skills.ts) | [Memory and skills](../references/agent-memory-skills.md): unloadable rows are dropped without breaking recall of valid rows. |
+| [`09-agents/authoring-option-boundaries`](09-agents.ts) | [Agent authoring option boundaries](../references/agent.md#agent-authoring-option-boundaries): inspect the scoped TypeScript option contracts separately from port alignment. |
+| [`17-events/array-path-mapping`](17-events.ts) | [Array path mapping](../references/event-runtime.md#array-path-mapping): route mappings can select elements by index. |
+
+The [25.4.18 release](https://github.com/ax-llm/ax/releases/tag/25.4.18) and [generated contracts](../references/llm.md#generated-25418-contracts) describe release and port scope, not local generated or live acceptance. [Post-tag guidance](https://github.com/ax-llm/ax/commit/7f246d26619854097c66e05f59a89b58408fab04) about blank skill names or IDs is not a pinned behavior guarantee.
+
 ## 25.4.15 to 25.4.17 release and runtime boundaries
 
-Select one exact ID and its owning guide. All five routes are Bun offline-only against the pinned SDK.
+These five Bun offline-only routes record their release origin. Select one exact ID and its owning guide.
 
 | Release / case | Contract to inspect |
 | --- | --- |

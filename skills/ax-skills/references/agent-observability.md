@@ -1,6 +1,6 @@
 # AxAgent Observability
 
-Use for execution admission, runtime visibility, usage accounting, progress, callbacks, logs, and traces in `@ax-llm/ax`. Source API snapshot: 25.4.17. For setup see [agent authoring](agent.md); for context policy see [RLM presets](agent-rlm.md#context-policy-presets); for memories and dynamic skills see [memory and skills](agent-memory-skills.md). This is not general application logging.
+Use for execution admission, runtime visibility, usage accounting, progress, callbacks, logs, and traces in `@ax-llm/ax`. Source API snapshot: 25.4.18. For setup see [agent authoring](agent.md); for context policy see [RLM presets](agent-rlm.md#context-policy-presets); for memories and dynamic skills see [memory and skills](agent-memory-skills.md). This is not general application logging.
 
 ## Choose the smallest hook
 

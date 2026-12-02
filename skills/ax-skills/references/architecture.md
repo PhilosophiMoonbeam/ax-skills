@@ -2,7 +2,7 @@
 
 Use this guide to choose an architecture, justify rejected alternatives and produce an implementation reading plan before writing code. For a narrow API change, use the owning reference directly.
 
-This is **authored synthesis** grounded in official Ax guidance and scoped TypeScript SDK evidence for `@ax-llm/ax` **25.4.17**, not an additional upstream API contract. “Recommend” identifies application design guidance; statements about Ax behavior have specialist destinations below. Check the installed version and declarations before implementation. These TypeScript contracts do not establish universal generated-language parity.
+This is **authored synthesis** grounded in official Ax guidance and scoped TypeScript SDK evidence for `@ax-llm/ax` **25.4.18**, not an additional upstream API contract. “Recommend” identifies application design guidance; statements about Ax behavior have specialist destinations below. Check the installed version and declarations before implementation. These TypeScript contracts do not establish universal generated-language parity.
 
 ## 1. Define the Design Deliverable
 
@@ -46,6 +46,8 @@ AxAgent runs distiller → executor → responder, but `directResponse: 'auto'` 
 The shipped actor prompts tell the distiller to enrich evidence without changing requirements and the executor to resolve drift against the original task. Handoff does not verify semantic fidelity. The original task governs what is requested; only application authorization governs allowed effects. See [RLM: Mental Model](agent-rlm.md#mental-model).
 
 Keep prompt guidance stage-local: use `contextOptions.description` for narrowing evidence in the distiller, `executorOptions.description` for acting on it, and `responderOptions.description` for presenting the result. A stage addendum is neither a handoff field nor an authorization rule. Read [RLM: Stage prompt controls](agent-rlm.md#stage-prompt-controls) and select [`32-executor-context/stage-description-isolation`](../examples/32-executor-context.ts).
+
+The [25.4.18 agent authoring options](agent.md#agent-authoring-option-boundaries) do not add an execution topology. Choose stage visibility separately from topology: opt in to [responder memories](agent-memory-skills.md#responder-memories) only when synthesis needs the facts. Answer-stage visibility is separate from actor recall and replay.
 
 **Continue with sufficient evidence; pause when the next decision depends on a new observation.** Reuse initialized values if still current for the task, and use authorized capabilities before asking the user when they can supply missing evidence. With an observation-boundary runtime, save fresh inspection results and review the surfaced feedback before a dependent call or completion. A console call is not a turn boundary. Reserve [`resultPolicy: 'data'`](agent.md#tool-functions-and-schemas) for documented results that can be consumed deterministically. Use the [actor code rules](agent-rlm.md#rlm-actor-code-rules) for built-in behavior; when choosing a custom runtime, check which [observation boundaries](agent-rlm.md#generated-runtime-scope) it actually declares and what feedback and execution limits it owns.
 
@@ -203,7 +205,7 @@ Do not combine conversational audio output with native structured response forma
 
 [PR 862](https://github.com/ax-llm/ax/pull/862) documented five scoped areas of generated-port work: native novelty-F1 helpers with shared normalization/overlap semantics; partial-JSON string/escaped-quote repair; independent audio input/output compatibility and native reports; Rust/C++ reconnect-close wakeup and synchronous generated ping without JavaScript timers/listeners; and regression coverage of the generated Gemini ordered-system cache mapper. It does not resolve unrelated Box claims or establish blanket generated-language parity.
 
-For a port, consult [Generated 25.4.17 contracts](llm.md#generated-25417-contracts) for tool evidence, custom runtime boundaries, stage instruction ownership and responder retry. The separate [25.4.14 notes](llm.md#generated-25414-contracts) record historical scope. Check the exact target package and runtime; the collection's offline cases exercise the TypeScript SDK, not generated bindings, arbitrary custom runtimes or live transports.
+For a port, consult [Generated 25.4.18 contracts](llm.md#generated-25418-contracts) for authoring options and event mapping, and the [25.4.17 notes](llm.md#generated-25417-contracts) for tool evidence, custom runtime boundaries, stage instructions and responder retry. The [25.4.14 notes](llm.md#generated-25414-contracts) record earlier scope. Check the exact target package and runtime; the collection's offline cases exercise the TypeScript SDK, not generated bindings, arbitrary custom runtimes or live transports.
 
 ## 11. Compose Small Patterns and Stage Verification
 

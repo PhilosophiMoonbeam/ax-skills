@@ -1,6 +1,6 @@
 # Ax event ingestion, continuations, and safe output routing
 
-Use `AxEventRuntime` to react to notifications, webhooks, timers, queues, task completion, and application events: explicitly wake or resume AxGen, AxAgent, or AxFlow, restore/persist state and results, and safely route output. Program construction belongs in [Generators](gen.md), [Agents](agent.md), and [Flows](flow.md); MCP transport/authentication belongs in [MCP](mcp.md). Sources and subscriptions alone must not invoke programs. Source API snapshot: Ax 25.4.17.
+Use `AxEventRuntime` to react to notifications, webhooks, timers, queues, task completion, and application events: explicitly wake or resume AxGen, AxAgent, or AxFlow, restore/persist state and results, and safely route output. Program construction belongs in [Generators](gen.md), [Agents](agent.md), and [Flows](flow.md); MCP transport/authentication belongs in [MCP](mcp.md). Sources and subscriptions alone must not invoke programs. Source API snapshot: Ax 25.4.18.
 
 ## Mental Model
 
@@ -89,6 +89,25 @@ await source.publish({ event, identity, trust: 'authenticated' });
 - Close the runtime and caller-owned protocol clients explicitly.
 - Fan out to several Agents with several matching routes, not a multi-target
   route. This preserves independent authorization, ordering, retries, and runs.
+
+## Array path mapping
+
+Use zero-based numeric segments for portable array indexes. A path can cross
+object fields and nested arrays: `eventPath.data('matrix', 1, 0)` selects the
+first cell of the second row. To project same-name signature fields from an
+object in an array, use `.project(eventPath.data('items', 0))`. Projection must
+land on an object, not on the array itself.
+
+An out-of-range index or an ordinary named key such as `'name'` on the array
+does not resolve. An unresolved explicit field is omitted if optional; a
+required input that remains missing dead-letters before invocation. TypeScript
+also resolves own JavaScript array properties such as `'1'` and `'length'`;
+do not use them in portable paths. [#947](https://github.com/ax-llm/ax/pull/947)
+fixes numeric list lookup in Go, Rust, Java, and C++; Python already resolved
+numeric indexes. It does not change TypeScript path behavior.
+
+[`17-events/array-path-mapping`](../examples/17-events.ts) checks the mapped
+inputs at the TypeScript invocation boundary offline, not in generated runtimes.
 
 ## Sink redrive reliability
 

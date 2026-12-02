@@ -1,6 +1,6 @@
 # Core AxAgent Construction and Runtime Contracts
 
-Use for `agent(...)`, ordinary tool-using assistants, identity, child delegation, namespaced functions, discovery, `bubbleErrors`, host-side completion, clarification, and public run/state APIs. Generate the smallest correct factory-based shape and copyable code; do not add tutorial prose unless requested. Source API snapshot: `@ax-llm/ax` 25.4.17.
+Use for `agent(...)`, ordinary tool-using assistants, identity, child delegation, namespaced functions, discovery, `bubbleErrors`, host-side completion, clarification, and public run/state APIs. Generate the smallest correct factory-based shape and copyable code; do not add tutorial prose unless requested. Source API snapshot: `@ax-llm/ax` 25.4.18.
 
 ## Choose the Agent Shape
 
@@ -239,12 +239,22 @@ const parent = agent('query:string -> answer:string', {
 });
 ```
 
-- Group shape: `{ namespace, title, description, functions: [...] }`, with optional `selectionCriteria` and `alwaysInclude`.
+- Group shape: `{ namespace, title, functions: [...] }`, with optional `description`, `selectionCriteria`, and `alwaysInclude`. See [authoring option boundaries](#agent-authoring-option-boundaries) for validation.
 - `selectionCriteria` tells the actor when to choose the module. Namespace, title, selection criteria, and description appear in discovery module docs.
 - `alwaysInclude: true` keeps the group's full callable definitions inline even with discovery enabled.
 - Keep `functions` entirely flat or entirely grouped; runtime validation rejects mixed plain entries and groups.
 - Flat lists accept `fn(...)` tools and child agents directly. Groups contain callable entries; expose a child using `childAgent.getFunction()`.
 - `relevanceRanking` is on by default; set `false` to opt out. A deterministic local ranker adds an advisory `### Likely Relevant` shortlist to the executor turn as a dynamic, non-cached field, leaving cached prompts byte-stable. Upstream reports successful small/frontier-model evaluations and generated-language parity; neither is a TypeScript runtime guarantee. See [memory and skills](agent-memory-skills.md) for details and [observability](agent-observability.md) for the `relevance_ranking` context event.
+
+### Agent authoring option boundaries
+
+Use the [25.4.18 TypeScript declarations](https://unpkg.com/@ax-llm/ax@25.4.18/index.d.ts) for new code: `AxAgentFunctionGroup` requires `namespace` and `title`, `AxAgentFunctionExample` requires `code`, and `functionDiscovery` takes a boolean. Do not use JavaScript tolerance to omit required fields or pass truthy strings.
+
+- A missing or nullish group `title` in an untyped call falls back to the trimmed namespace in discovery docs. An explicitly blank title is rejected: `Agent function group "<namespace>" must define a non-empty title`.
+- A missing or blank group namespace is rejected: `Agent function group namespace must be a non-empty string`. The flat tool default `utils` does not apply.
+- Missing, non-string, or blank example `code` is rejected: `Agent function "<name>" example at index <index> must define non-empty code` (zero-based index).
+
+These are TypeScript runtime behaviors from [PR #945](https://github.com/ax-llm/ax/pull/945), not new optional types. The generated ports retain looser handling of missing group namespaces and missing example code. The Bun offline case `09-agents/authoring-option-boundaries` in [agent examples](../examples/09-agents.ts) checks the TypeScript actor catalog and both missing-field errors without provider calls.
 
 ## Native MCP/UCP Attachment and Inheritance
 
@@ -482,12 +492,14 @@ agentIdentity?: {
 
 ### Context field inline policies
 
-Each `contextFields` entry is a plain field name or an inline-policy object for the distiller prompt:
+Choose how each `contextFields` entry appears in the distiller prompt:
 
-- `{ field, promptMaxChars: N }`: inline only if the serialized value is at most `N` characters; otherwise omit it and retain it runtime-only. Use when partial data is worse than none.
-- `{ field, keepInPromptChars: N, reverseTruncate?: boolean }`: always inline a truncated string excerpt. `reverseTruncate: true` keeps the last `N` characters; otherwise a prefix. Use when a prefix/suffix is useful.
+- `'field'`: keep the value runtime-only.
+- `{ field }`: inline the whole value only if its estimated size is at most 1,200 characters.
+- `{ field, promptMaxChars: N }`: set an explicit threshold. Above it, the value stays runtime-only; no excerpt is shown.
+- `{ field, keepInPromptChars: N, reverseTruncate?: boolean }`: inline strings of at most `N` characters unchanged. For longer strings, retain the first `N` characters plus a truncation notice, or retain the last `N` when `reverseTruncate: true`. Non-strings stay runtime-only.
 
-`promptMaxChars` and `keepInPromptChars` are mutually exclusive on one field; `reverseTruncate` requires `keepInPromptChars`. See the [25.4.13 source map](https://unpkg.com/@ax-llm/ax@25.4.13/index.js.map), `../agent/runtime.ts:913–957`. For context selection, see [context selection](agent-context.md); for runtime visibility, see [RLM stage handoff](agent-rlm.md#mental-model).
+`promptMaxChars` and `keepInPromptChars` are mutually exclusive on one field; `reverseTruncate` requires `keepInPromptChars`. See the [25.4.18 source map](https://unpkg.com/@ax-llm/ax@25.4.18/index.js.map), `../agent/runtime.ts:764–834,864–938` and `../agent/config.ts:36–37`. For context selection, see [context selection](agent-context.md); for runtime visibility, see [RLM stage handoff](agent-rlm.md#mental-model).
 
 ### Auto-upgrade defaults and precedence
 

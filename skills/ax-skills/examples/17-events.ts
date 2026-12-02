@@ -602,4 +602,66 @@ export const examples: readonly Example[] = [
       }
     },
   },
+  {
+    id: '17-events/array-path-mapping',
+    title: 'Numeric event paths walk nested arrays and project from array elements',
+    features: ['eventInput', 'eventPath', 'array-indexes', 'projection'],
+    modes: ['offline'],
+    async run(ctx) {
+      const program = ax(
+        'itemName:string, selectedTag:string, cell:number, missingItem?:string, namedKey?:string -> summary:string',
+      );
+      const inputs: unknown[] = [];
+      const forward = program.forward.bind(program);
+      program.forward = (model, values, forwardOptions) => {
+        inputs.push({ ...values });
+        return forward(model, values, forwardOptions);
+      };
+      const target = eventTarget('array-input')
+        .program(program)
+        .ai(scriptedAI(() => ({ results: [{ index: 0, content: 'Summary: Mapped.' }] })))
+        .input((input) =>
+          input
+            .project(eventPath.data('items', 0))
+            .field('selectedTag', eventPath.data('items', 1, 'tags', 0))
+            .field('cell', eventPath.data('matrix', 1, 0))
+            .field('missingItem', eventPath.data('items', 5, 'itemName'))
+            .field('namedKey', eventPath.data('items', 'itemName')),
+        )
+        .forwardOptions(options(ctx))
+        .build();
+      const runtime = eventRuntime({
+        routes: [eventRoute('array-ready').types('array.ready').wake(target).build()],
+      });
+      try {
+        await runtime.start();
+        await runtime.publish(
+          {
+            event: {
+              specversion: '1.0',
+              id: 'array-1',
+              source: 'urn:example:arrays',
+              type: 'array.ready',
+              data: {
+                items: [
+                  { itemName: 'first', tags: ['alpha'] },
+                  { itemName: 'second', tags: ['beta'] },
+                ],
+                matrix: [
+                  [1, 2],
+                  [3, 4],
+                ],
+              },
+            },
+          },
+          ctx.signal,
+        );
+        await runtime.waitForIdle();
+        assert.deepEqual(inputs, [{ itemName: 'first', selectedTag: 'beta', cell: 3 }]);
+        return { inputs };
+      } finally {
+        await runtime.close({ drain: false });
+      }
+    },
+  },
 ];

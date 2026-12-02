@@ -1,6 +1,6 @@
 # Ax Skills Collection
 
-One progressive-disclosure skill for designing and implementing TypeScript applications with `@ax-llm/ax`, grounded in official **25.4.17 guidance** and authored synthesis. Use terse Standard Technical English: remove repetition, not distinct contracts, constraints, examples or warnings.
+One progressive-disclosure skill for designing and implementing TypeScript applications with `@ax-llm/ax` **25.4.18**, grounded in official guidance and authored synthesis. Use terse Standard Technical English: remove repetition, not distinct contracts, constraints, examples or warnings.
 
 ## Design first, then implement
 
@@ -15,7 +15,7 @@ The collection has four disclosure layers:
 | 18 implementation references | Source-derived API contracts, constraints, examples and specialist behavior | Only the guides needed for the task |
 | [39 executable modules](skills/ax-skills/examples/INDEX.md) | Runnable core contracts, selected mechanisms, five architectural compositions and four general decision-pattern cases | Only the selected module/case after its owning guide |
 
-The architecture guide is authored, source-grounded synthesis, not an official API quotation or a runtime guarantee. Implementation references distinguish published guidance, shipped TypeScript behavior and generated-source scope. Load the owning guides, not the entire corpus. See the [Ax 25.4.17 update](#ax-25417-update) for migration and fixture routes.
+The architecture guide is authored, source-grounded synthesis, not an official API quotation or a runtime guarantee. Implementation references distinguish published guidance, shipped TypeScript behavior and generated-source scope. Load the owning guides, not the entire corpus. See the [Ax 25.4.18 update](#ax-25418-update) for current release and fixture routes.
 
 For semantic decisions, start with [architecture](skills/ax-skills/references/architecture.md) to separate deterministic facts, bounded atomic judgments and host-owned policy/effects. Use [typed decisions](skills/ax-skills/references/typesafe.md) for candidate selection, question/state design, scoring, verification and provider-specific contracts; then select [39-decision-patterns.ts](skills/ax-skills/examples/39-decision-patterns.ts). Use the [feedback lifecycle](skills/ax-skills/references/typesafe.md#feedback-data-flywheel) for provenance, held-out evaluation and promotion. Generation, Flow and optimization remain complementary mechanisms, not substitutes for authority or evaluation.
 
@@ -49,11 +49,11 @@ bun run --no-env-file --cwd skills/ax-skills/examples offline 01-signatures
 bun run --no-env-file --cwd skills/ax-skills/examples offline
 ```
 
-For an installed skill, run from the directory containing `SKILL.md` with `--cwd examples`. Frozen install writes `node_modules` without lifecycle scripts, including Ax skill setup. The commands disable automatic `.env` loading. `check` runs strict Biome CI and TypeScript; `typecheck`, `lint` and `format` are also available. `build:browser` uses Bun's bundler. The lockfile pins Ax, Ax Tools and the Ax Vercel provider at **25.4.17**.
+For an installed skill, run from the directory containing `SKILL.md` with `--cwd examples`. Frozen install writes `node_modules` without lifecycle scripts, including Ax skill setup. The commands disable automatic `.env` loading. `check` runs strict Biome CI and TypeScript; `typecheck`, `lint` and `format` are also available. `build:browser` uses Bun's bundler. The lockfile pins Ax, Ax Tools and the Ax Vercel provider at **25.4.18**.
 
-The declared inventory is **253 cases across 39 modules**. `list` reports exact IDs, modes and per-mode runtimes (`bun` or `node`). Select an exact case ID or module basename, not a prefix or glob. Execution selects the requested mode and runtime; an exact ID in the other runtime reports the correct script.
+The declared inventory is **260 cases across 39 modules**. `list` reports exact IDs, modes and per-mode runtimes (`bun` or `node`). Select an exact case ID or module basename, not a prefix or glob. Execution selects the requested mode and runtime; an exact ID in the other runtime reports the correct script.
 
-The default `offline` lane selects **250 Bun cases**. Complete offline acceptance also requires the three `offline:node` cases, using **Node 24.15.0** on `PATH`:
+The default `offline` lane selects **257 Bun cases**. Complete offline acceptance also requires the three `offline:node` cases, using **Node 24.15.0** on `PATH`:
 
 ```sh
 bun run --no-env-file --cwd skills/ax-skills/examples setup:sqlite
@@ -76,17 +76,27 @@ Supported/exported modes are not exercised acceptance. Report actual typecheck, 
 
 ## Official bundle and local mapping
 
-The **39 original inputs** under `upstream/` contain **857,605 bytes and 17,160 lines** (`bytes.splitlines()`). The **19-file progressive bundle** at `upstream/ax-llm` contains **401,940 bytes and 8,132 lines**. Its members match the archive selected by the [official index](https://axllm.dev/typescript/.well-known/agent-skills/index.json): [progressive archive](https://axllm.dev/typescript/.well-known/agent-skills/ax-llm/skill.tar.gz), compressed SHA-256 `9a03422b4259c55877ade7ba5523709bc4f31f727b790d3be1a5063435a60466`. It contains none of the other 20 originals.
+The [official input update `815243b`](https://github.com/PhilosophiMoonbeam/ax-skills/commit/815243beeb384b536521b688389cacb3a00746ae) supplies **39 originals: 859,781 bytes and 17,184 lines** (`bytes.splitlines()`). The **19-file progressive bundle** at `upstream/ax-llm` has **403,028 bytes and 8,144 lines**. All 19 members match the [progressive archive](https://axllm.dev/typescript/.well-known/agent-skills/ax-llm/skill.tar.gz) selected by the [official index](https://axllm.dev/typescript/.well-known/agent-skills/index.json); compressed SHA-256: `6c916890e57f6970f526058d0d9451525ab5ea34c8ac7f4baf683f3d236c7269`. The archive excludes the other 20 originals: 17 specialist wrappers and three nested Typesafe copies.
 
-All 39 originals in [import `b793f53`](https://github.com/PhilosophiMoonbeam/ax-skills/commit/b793f53e55515eca6b20b5cfb80117d0958237b3) match the Git blobs in [tagged Ax 25.4.17](https://github.com/ax-llm/ax/tree/eb0d2e3a57b5548af621e52da347d6bac62491bc). [Exact npm metadata](https://registry.npmjs.org/@ax-llm%2fax/25.4.17) identifies the same `gitHead`; the core tarball SHA-256 is `ed9b35f9a5a37b41936e388a2f8951e253a5a746c4b4a8933e21c17562e6af4f`. Use Git and the progressive archive for published wording, the npm package for shipped behavior.
+All 39 originals match the Git blobs in the [post-tag official publication `7f246d2`](https://github.com/ax-llm/ax/commit/7f246d26619854097c66e05f59a89b58408fab04). Of those, 37 also match [tagged Ax 25.4.18](https://github.com/ax-llm/ax/tree/0c8ed516d72f20a90ae84f5257f1c8e060f18750); the progressive and specialist memory guides differ from the tag. [Exact npm metadata](https://registry.npmjs.org/@ax-llm%2fax/25.4.18) identifies the tag commit as `gitHead`; the core tarball SHA-256 is `059d3a687a11750e23791f744dc9d7dfcd59e9f3bb8cc86aec879d19a64d0dd9`. Use the archive for published wording, the tag for release source and the npm package for shipped TypeScript behavior.
 
-The other originals are **17 specialist wrappers and three nested Typesafe copies**. Preserve distinct guidance and duplicate-source mappings without adding entrypoints. The heading partition has **691 occurrences: 353 exact unique units and 338 duplicates**.
+The heading partition of the original 39 files, excluding the supplement, has **691 occurrences: 353 exact unique units and 338 duplicates**.
 
-With the separate official TypeSafe supplement, the tracked inventory is **40 files: 875,690 bytes and 17,448 lines**. The supplement is outside the original 39 and the 19-member manifest. Earlier decision-pattern research is historical design evidence, not Ax API authority or a quality guarantee.
+The unchanged official TypeSafe supplement adds **18,085 bytes and 288 lines**, for a tracked total of **40 files, 877,866 bytes and 17,472 lines**. It is outside the original 39 and the 19-member manifest. Earlier decision-pattern research is historical design evidence, not Ax API authority or a quality guarantee.
 
 Source paths in the table are relative to `upstream/`; destinations are relative to `skills/ax-skills/`. Distributed Markdown links resolve from their containing file. One master directly routes all 19 local references: 18 implementation guides plus authored architecture synthesis. Only `skills/ax-skills/` is distributed; upstream files are reference inputs, not active entrypoints.
 
+## Ax 25.4.18 update
+
+- **Tool wire format:** [Workers AI tool-call replay](skills/ax-skills/references/ai.md#workers-ai-tool-call-replay) sends string content even when the assistant has no text ([#942](https://github.com/ax-llm/ax/pull/942)). [Streamed tool-call arguments](skills/ax-skills/references/gen.md#streamed-tool-call-arguments) join later fragments even if the first chunk has no arguments ([#944](https://github.com/ax-llm/ax/pull/944)).
+- **Agent options:** Catalog metadata can list skills without inline content. [Responder memories](skills/ax-skills/references/agent-memory-skills.md#responder-memories) opt synthesis into recalled/preloaded facts, separately from actor recall or replay ([#943](https://github.com/ax-llm/ax/pull/943)). See [agent authoring option boundaries](skills/ax-skills/references/agent.md#agent-authoring-option-boundaries) for the scoped port alignment ([#945](https://github.com/ax-llm/ax/pull/945)). The [post-tag publication](https://github.com/ax-llm/ax/commit/7f246d26619854097c66e05f59a89b58408fab04) from [#946](https://github.com/ax-llm/ax/pull/946) documents skipped blank skill names and fallback for blank IDs; neither claim is a behavior guarantee of pinned 25.4.18.
+- **Event paths:** [Array path mapping](skills/ax-skills/references/event-runtime.md#array-path-mapping) covers list indices. [Generated 25.4.18 contracts](skills/ax-skills/references/llm.md#generated-25418-contracts) distinguish port path handling and rejection of unknown `type_is` names ([#947](https://github.com/ax-llm/ax/pull/947)). [#948](https://github.com/ax-llm/ax/pull/948) only changes release versions.
+
+See the [25.4.18 release](https://github.com/ax-llm/ax/releases/tag/25.4.18) and [seven exact Bun offline routes](skills/ax-skills/examples/INDEX.md#25418-release-and-runtime-boundaries). These TypeScript cases are not live provider tests or generated-port qualification.
+
 ## Ax 25.4.17 update
+
+Historical source provenance: all 39 originals in [import `b793f53`](https://github.com/PhilosophiMoonbeam/ax-skills/commit/b793f53e55515eca6b20b5cfb80117d0958237b3) match [tagged Ax 25.4.17](https://github.com/ax-llm/ax/tree/eb0d2e3a57b5548af621e52da347d6bac62491bc). The [npm metadata](https://registry.npmjs.org/@ax-llm%2fax/25.4.17) identifies the same `gitHead`. Its core tarball SHA-256 was `ed9b35f9a5a37b41936e388a2f8951e253a5a746c4b4a8933e21c17562e6af4f`; the progressive archive SHA-256 was `9a03422b4259c55877ade7ba5523709bc4f31f727b790d3be1a5063435a60466`.
 
 - [25.4.15](https://github.com/ax-llm/ax/releases/tag/25.4.15): [plain tools can return typed content](skills/ax-skills/references/gen.md#returning-media-from-a-tool) under their original call ID; OpenAI Responses continuations keep the parts ([#925](https://github.com/ax-llm/ax/pull/925)).
 - [25.4.16](https://github.com/ax-llm/ax/releases/tag/25.4.16): [custom generated runtimes](skills/ax-skills/references/agent-rlm.md#generated-runtime-scope) that do not declare observation boundaries keep direct host calls and do not receive pause instructions, callable metadata or `batch` ([#927](https://github.com/ax-llm/ax/pull/927)).
@@ -96,7 +106,7 @@ See [generated scope and compatibility](skills/ax-skills/references/llm.md#gener
 
 ### 25.4.14 release contracts and limits
 
-These entries document release origin; the current pin is 25.4.17.
+These entries document release origin, not the current pin.
 
 - **Execution policy and transport** ([PR 922](https://github.com/ax-llm/ax/pull/922)): the process-wide `axGlobals.beforeExecution` awaits a decision using merged usage attribution, denies before covered work with `AxExecutionDeniedError`, and is separate from post-call usage observation. Use [observability](skills/ax-skills/references/agent-observability.md) for policy and [Flow](skills/ax-skills/references/flow.md) for cache ordering. See [providers](skills/ax-skills/references/ai.md) for Gemini tool media, routed OpenAI chat state, Responses function arguments and native-session checks. The same change addresses [generated runtime and provider contracts](skills/ax-skills/references/agent-rlm.md#generated-runtime-scope); source-described behavior is not local generated-runtime qualification.
 - **Distiller descriptions** ([PR 919](https://github.com/ax-llm/ax/pull/919)): `contextOptions.description` reaches the distiller only. Use the [RLM guide](skills/ax-skills/references/agent-rlm.md) for stage-specific addenda and their limits.
@@ -199,13 +209,13 @@ skills-ref validate skills/ax-skills
 skills-ref to-prompt skills/ax-skills
 ```
 
-Run `check`, `list`, `offline`, `setup:sqlite` followed by `offline:node`, and `build:browser` with the examples cwd above. The offline lanes cover 253 cases (250 Bun, three Node) without model HTTP requests; no live call is part of this gate. Inspect host discovery and the actual master and selected guide routes, not just labels.
+Run `check`, `list`, `offline`, `setup:sqlite` followed by `offline:node`, and `build:browser` with the examples cwd above. The offline gate targets the declared 260 cases (257 Bun, three Node); no live call is part of this gate. Inspect host discovery and the actual master and selected guide routes, not just labels.
 
 The final **original-versus-new full semantic coverage review** must account for all 39 supplied inputs and applicable release material against the final master and mapped references, including wrapper-only guidance, exact duplicates and organizational material. Establish the current partition from actual bytes rather than copying historical counts; resolve missing, incorrect, uncertain or conflicting findings and repeat affected review after semantic corrections. Keep the **447-unit full review** and **26-hunk pre-integration source-delta triage** historical and distinct from fresh changed-target/source-discrepancy/manual integration dispositions. Delta triage is not full-current coverage. A destination-only Markdown migration may retain historical evidence only through a certificate proving identical resolved targets and unchanged API prose, headings and code fences; changed meaning needs fresh review.
 
 Separately exercise pre-development design and implementation scenarios: select generation versus agents versus flows versus event resumption; assign context/state and side-effect ownership; choose retrieval versus compaction versus optimization; then implement cross-cutting tasks such as agent + MCP, provider + structured outputs, audio + generation, and event-driven agent/flow resumption using only the master and selected guides. Review architecture synthesis for source grounding, explicit assumptions and unsupported guarantees. Verify narrow tasks do not require unrelated guides and overlapping tasks can load several.
 
-[Coverage audit](skills/ax-skills/assets/coverage-audit.json) (schema 7) and [examples audit](skills/ax-skills/assets/examples-audit.json) (schema 5) bind the 25.4.17 evidence to exact inputs. Each `historical_baseline` links to the previous immutable receipt; its judgments and runtime results are not current evidence. The producer's integration check is not independent review. Triage labels are not accepted semantic verdicts, and offline checks do not qualify live providers or generated runtimes.
+The [coverage audit](skills/ax-skills/assets/coverage-audit.json) and [examples audit](skills/ax-skills/assets/examples-audit.json) bind judgments and observed results to their exact inputs, revisions and runtime scope. Prior votes and runs, including 25.4.17 evidence, remain historical. The producer's integration check is not independent review. Triage labels are not accepted semantic verdicts, and offline checks do not qualify live providers or generated runtimes.
 
 Aggregate corpus compression is not task-level quality. A smaller complete collection can still omit a critical constraint, make a poor architectural choice or load irrelevant guides. Evaluate semantic completeness, design correctness and actual selected-guide disclosure separately. Report size/token measurements only with the measured snapshot, tokenizer and load composition; no density percentage or historical token count establishes current acceptance. Documentation checks do not certify live provider behavior, generated-language parity or application correctness.
 

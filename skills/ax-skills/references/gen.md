@@ -1,6 +1,6 @@
 # AxGen execution, streaming, and validation
 
-Use for `ax()`, `AxGen`, `forward()`, `streamingForward()`, structured outputs, assertions, processors, hooks, and self-tuning. Source snapshot: Ax 25.4.17. Prefer short, modern, copyable code; add tutorial prose only when requested. Use [signature reference](signature.md) for field contracts, [AI reference](ai.md) for providers, [refine reference](refine.md) for reward-scored selection, [MCP reference](mcp.md) for MCP construction/transports/prompts/resources/tools/tasks/subscriptions/authentication/events, and [event runtime reference](event-runtime.md) for wake/resume routing.
+Use for `ax()`, `AxGen`, `forward()`, `streamingForward()`, structured outputs, assertions, processors, hooks, and self-tuning. Source snapshot: Ax 25.4.18. Prefer short, modern, copyable code; add tutorial prose only when requested. Use [signature reference](signature.md) for field contracts, [AI reference](ai.md) for providers, [refine reference](refine.md) for reward-scored selection, [MCP reference](mcp.md) for MCP construction/transports/prompts/resources/tools/tasks/subscriptions/authentication/events, and [event runtime reference](event-runtime.md) for wake/resume routing.
 
 ## Construction and execution defaults
 
@@ -157,6 +157,12 @@ for await (const chunk of stream) {
 - Deltas never end in half a surrogate pair: a trailing high surrogate waits for its low half.
 - Error/token-limit terminal results are rejected even if the final chunk is empty and earlier chunks already form valid output.
 - Text accompanying streamed tool calls accumulates with preceding text in assistant history, and later text chunks parse that complete content. Tool-call chunks still do not trigger field extraction themselves. The [mixed-text regression](../examples/03-tools-streaming.ts) checks next-request history, exactly-once tool execution, and merged output with/without a later text-only chunk. [PR #887](https://github.com/ax-llm/ax/pull/887) fixes TypeScript; [#891](https://github.com/ax-llm/ax/pull/891) ports parser-state retention to generated Python, Java, C++, Go, and Rust. This is bounded source parity evidence, not execution of those packages here.
+
+### Streamed Tool-Call Arguments
+
+Ax 25.4.18 joins nonempty text fragments in order for each call ID. When concatenating, a missing or null `name` or `params` on the stored call counts as empty text. A later null delta does not erase accumulated text. Ax assembles each call before parsing and validating its complete arguments for dispatch; do not parse individual argument fragments as JSON.
+
+Tool arguments are separate from assistant text. Mixed tool-call chunks still retain assistant text in history without triggering field extraction. See [PR #944](https://github.com/ax-llm/ax/pull/944) and the [offline streaming example](../examples/03-tools-streaming.ts) (`03-tools-streaming/stream-tool-argument-deltas`). For the separate request rule, see [Workers AI tool-call replay](ai.md#workers-ai-tool-call-replay).
 
 ## Stopping and cancellation
 

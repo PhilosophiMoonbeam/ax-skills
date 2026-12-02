@@ -1,6 +1,6 @@
 # AI providers, models, and runtime configuration
 
-Use for `ai()`, deployment profiles, model catalogs/presets, routing and balancing, embeddings, thinking, service tiers, caching, cancellation, and provider-specific request contracts. Prefer short copyable code, not tutorial prose unless requested. Source API snapshot: 25.4.17. Audio task-specific detail belongs in [audio](audio.md); signature design in [signatures](signature.md); agent/runtime design is outside this reference.
+Use for `ai()`, deployment profiles, model catalogs/presets, routing and balancing, embeddings, thinking, service tiers, caching, cancellation, and provider-specific request contracts. Prefer short copyable code, not tutorial prose unless requested. Source API snapshot: 25.4.18. Audio task-specific detail belongs in [audio](audio.md); signature design in [signatures](signature.md); agent/runtime design is outside this reference.
 
 ## Factory and deployment profiles
 
@@ -270,6 +270,12 @@ console.log(res.results[0]?.content);
 ```
 
 Raw `chat()` streams by default; choose the response mode explicitly before consuming it. The [raw chat example](../examples/04-providers.ts) drains the default stream and separately validates a completed response.
+
+### Workers AI Tool-Call Replay
+
+The Ax 25.4.18 profile serializer adds `content: ''` to assistant `tool_calls` messages with absent or null `content` only for `cloudflare-workers-ai`. It preserves existing strings and does not change other profiles. The public `AxAI.chat()` API accepts omitted or string content on assistant tool-call messages and rejects caller-supplied `null` before serialization. Omit `content` when there is no text: Workers AI sends `''`, while `openai-compatible` still omits the field. This rule does not decode Granite's double-encoded tool arguments.
+
+See [PR #942](https://github.com/ax-llm/ax/pull/942), the [offline replay example](../examples/04-providers.ts) (`04-providers/workers-ai-tool-call-content`), and [streamed tool-call arguments](gen.md#streamed-tool-call-arguments) for response assembly.
 
 ### OpenAI routed chat state
 
@@ -858,7 +864,7 @@ Responses uses string `tool_choice` values (`'auto'`, `'none'`, `'required'`) or
 
 ### Native AWS Converse
 
-Install the optional [`@ax-llm/ax-ai-aws-bedrock@25.4.17`](https://www.npmjs.com/package/@ax-llm/ax-ai-aws-bedrock/v/25.4.17) package when native AWS SDK authentication, regional fallback, or non-Mantle Bedrock behavior is required:
+Install the optional [`@ax-llm/ax-ai-aws-bedrock@25.4.18`](https://www.npmjs.com/package/@ax-llm/ax-ai-aws-bedrock/v/25.4.18) package when native AWS SDK authentication, regional fallback, or non-Mantle Bedrock behavior is required:
 
 ```typescript
 import { AxAIBedrock, AxAIBedrockModel } from '@ax-llm/ax-ai-aws-bedrock';

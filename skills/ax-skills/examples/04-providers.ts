@@ -270,6 +270,99 @@ export const examples: readonly Example[] = [
     },
   },
   {
+    id: '04-providers/workers-ai-tool-call-content',
+    title: 'Replay Workers AI tool calls with string content without changing other profiles',
+    features: ['cloudflare-workers-ai', 'assistant history', 'tool-call replay'],
+    modes: ['offline'],
+    async run(ctx) {
+      const text = 'Checking the refund policy.';
+      const contents = [{}, { content: text }];
+      const chatPrompt: AxChatRequest['chatPrompt'] = [
+        { role: 'user', content: 'What is the refund policy?' },
+        ...contents.flatMap((content, index) => {
+          const id = `policy-${index}`;
+          return [
+            {
+              role: 'assistant' as const,
+              ...content,
+              functionCalls: [
+                { id, type: 'function' as const, function: { name: tool.name, params: {} } },
+              ],
+            },
+            { role: 'function' as const, functionId: id, result: '30 days' },
+          ];
+        }),
+      ];
+      // Bypass the public type to check rejection at the runtime boundary.
+      const nullPrompt = chatPrompt.map((message) =>
+        message.role === 'assistant' && message.content === undefined
+          ? { ...message, content: null as unknown as string }
+          : message,
+      );
+      for (const name of ['cloudflare-workers-ai', 'openai-compatible'] as const) {
+        let requests = 0;
+        const service = ai({
+          name,
+          apiKey: 'fixture-only',
+          apiURL: 'https://fixture.invalid/v1',
+          config: { model: '@cf/openai/gpt-oss-20b' },
+          options: {
+            retry: { maxRetries: 0 },
+            fetch: async (_url, init) => {
+              requests++;
+              const { messages } = body(init);
+              assert.ok(Array.isArray(messages));
+              const assistants = messages.map(wireObject).filter((msg) => msg.role === 'assistant');
+              assert.deepEqual(
+                assistants,
+                contents.map((_, index) => ({
+                  role: 'assistant',
+                  ...(index === 1
+                    ? { content: text }
+                    : name === 'cloudflare-workers-ai'
+                      ? { content: '' }
+                      : {}),
+                  tool_calls: [
+                    {
+                      id: `policy-${index}`,
+                      type: 'function',
+                      function: { name: tool.name, arguments: '{}' },
+                    },
+                  ],
+                })),
+              );
+              return chatResponse('Refunds within 30 days.');
+            },
+          },
+        });
+        await assert.rejects(
+          async () =>
+            service.chat(
+              { chatPrompt: nullPrompt, functions: [tool] },
+              { stream: false, abortSignal: ctx.signal },
+            ),
+          /Assistant message content must be a string/,
+        );
+        assert.equal(requests, 0);
+        const response = completed(
+          await service.chat(
+            { chatPrompt, functions: [tool] },
+            { stream: false, abortSignal: ctx.signal },
+          ),
+        );
+        assert.equal(requests, 1);
+        assert.equal(response.results[0]?.content, 'Refunds within 30 days.');
+      }
+      return {
+        workersAIOmittedContent: '',
+        compatibleOmitsContent: true,
+        callerNullRejectedBeforeFetch: true,
+        preservedContent: text,
+        boundary: 'Requests captured through the TypeScript adapters; no live provider calls.',
+      };
+    },
+  },
+  {
     id: '04-providers/configured-generation',
     title: 'Use the environment-configured generation service, not a model-name guess',
     features: ['factory', 'environment-credentials', 'generation', 'bounded-options'],

@@ -1,13 +1,13 @@
 # AxAgent Context Maps, Memory Retrieval, and Dynamic Skills
 
-Source API snapshot: `@ax-llm/ax` 25.4.17. Use for `contextMap` / `AxAgentContextMap`, memory catalogs/search/recall, `inputs.memories`, memory carryover and preloading, skill catalogs/search/discovery/preloading, loaded/used IDs and observers, and `relevanceRanking`. For ordinary setup see [agent setup](agent.md); for observation budgets and replay policy see [RLM Context Policy Presets](agent-rlm.md#context-policy-presets); for callbacks/telemetry see [observability](agent-observability.md).
+Source API snapshot: `@ax-llm/ax` 25.4.18. Use for `contextMap` / `AxAgentContextMap`, memory catalogs/search/recall, `inputs.memories`, memory carryover and preloading, [responder memories](#responder-memories), skill catalogs/search/discovery/preloading, loaded/used IDs and observers, and `relevanceRanking`. For ordinary setup see [agent setup](agent.md); for observation budgets and replay policy see [RLM Context Policy Presets](agent-rlm.md#context-policy-presets); for callbacks/telemetry see [observability](agent-observability.md).
 
-`contextMap` persists prompt-resident corpus orientation across successful runs; `contextPolicy` compresses within-run actor replay without deleting runtime state; memories are retrieved task context whose loaded collection resets each run. Loaded skills are system-prompt guides retained on the agent across runs. None is a substitute for the others.
+`contextMap` persists prompt-resident corpus orientation across successful runs; `contextPolicy` compresses within-run actor replay without deleting runtime state; memories are retrieved task context whose loaded collection resets each run. Loaded skills are actor prompt guides retained on the agent across runs. None is a substitute for the others.
 
 ## Retrieval Defaults and Stage Ownership
 
-- Use `skillsCatalog` / `memoriesCatalog` for plain arrays, not host callbacks that merely scan them; built-in deterministic lexical search requires no host search callback. Use `onSkillsSearch` / `onMemoriesSearch` for vector DB, BM25, KV, or other external retrieval. Host callbacks take precedence over catalog search.
-- `recall(...)` and `discover({ skills })` are available to both distiller and executor with the corresponding callback or non-empty catalog. Neither runs in the responder. Discovery loads guidance/metadata; it does not grant the distiller tool-execution authority.
+- Use `skillsCatalog` / `memoriesCatalog` for small arrays with bodies. Use `onSkillsSearch` / `onMemoriesSearch` for external retrieval, including semantic search over large stores. The host callback takes precedence over local search. Pair a metadata-only `skillsCatalog` with `onSkillsSearch` to list skills whose bodies the host serves.
+- The distiller and executor can `recall(...)` with a memory backend and `discover({ skills })` with a skill callback or non-empty skill catalog. The responder runs neither lookup and has no skill catalog or loaded skill field. It sees loaded memories only by [opt-in](#responder-memories). Discovery loads guidance; it does not grant the distiller tool-execution authority.
 - Each successful lookup pauses the current generated execution, even if the search completes without a match. Await one batched lookup per turn; use separate turns for `recall(...)` and `discover({ skills })`, not a loop or `Promise.all(...)`. Neither returns a value to assign. Read new content in the next actor prompt before issuing dependent actions. For same-stage JavaScript memory reads, see the worker visibility note below.
 - Child agents inherit neither search callback; configure each agent explicitly. Use `recall(...)`, not shared fields, to deliver search results.
 - `onLoadedMemories` / `onLoadedSkills` report retrieval, not evidence of actor reliance. `onUsedMemories` / `onUsedSkills` track the actor's declared reliance, not independent proof of use.
@@ -64,12 +64,10 @@ type AxAgentContextMapOptions = {
 
 Use `onMemoriesSearch` when the agent needs to pull task-relevant context such as user preferences, prior decisions, project facts, or past conversations from an external store (vector DB, BM25, KV). The actor decides what to load, when, and how much.
 
-When `onMemoriesSearch` or a non-empty `memoriesCatalog` is configured, the distiller and executor stages gain:
+With an `onMemoriesSearch` function or a `memoriesCatalog` containing at least one loadable row, the distiller and executor stages gain:
 
 1. An `inputs.memories` field. In JS this is an array of `{ id, content }` entries initialized when the stage starts. The host's loaded-memory snapshot renders in subsequent prompts as markdown blocks with `ID: \`...\`` lines, matching the Loaded Skills ID style. Each `content` is opaque markdown; frontmatter is not parsed.
 2. A `recall(searches: string[]): void` global the actor `await`s to load more entries. Recalled entries update the host snapshot and the next actor prompt, not necessarily an existing JavaScript worker's `inputs.memories`.
-
-The responder stage does not receive memories.
 
 ### JavaScript worker visibility
 
@@ -134,11 +132,11 @@ Rules:
 
 - If both `memoriesCatalog` and `onMemoriesSearch` are set, the host callback handles all `recall(...)` searches; the catalog still powers the advisory `relevanceRanking` hint.
 - Catalog content is NOT preloaded into the prompt; entries load only when recalled.
-- The built-in search is lexical. For semantic retrieval over large stores, supply `onMemoriesSearch` instead.
+- Unlike skill catalogs, memory catalogs cannot list metadata-only rows. In 25.4.18, rows from untyped input without a nonblank string `id` or a string `content` are dropped before local search and relevance ranking. An all-invalid catalog does not provide a `recall(...)` backend. See [upstream #945](https://github.com/ax-llm/ax/pull/945).
 
 ### Preloading memories at forward time
 
-To seed specific memories for one run (no recall round-trip), pass them as the `memories` input value. They render on `inputs.memories` from the first turn and merge with anything recalled later (deduped by `id`).
+With a memory backend configured, pass `memories` in the `forward(...)` input values to seed that run without a lookup. The entries are present in `inputs.memories` from the first turn and merge with later recall results. Passing `memories` alone does not enable memory retrieval or responder exposure.
 
 ```typescript
 await myAgent.forward(ai, {
@@ -178,10 +176,23 @@ ID: `mem:user-prefs-v2`
 ...
 ```
 
-- Entries are deduped by `id` (last-write-wins) and sorted by `id` for prefix-cache stability.
+- Ax trims IDs, ignores blank IDs and non-string content, and preserves the content of valid entries as supplied. It dedupes by the trimmed ID (last write wins) and sorts by ID for prefix-cache stability.
 - Memories loaded by the distiller thread automatically to the executor. No second `recall()` is needed for those entries.
 - `recall()` may be called multiple times across turns; results accumulate for that run.
 - `inputs.memories` lifetime is one `.forward()` call. It resets between calls.
+
+## Responder Memories
+
+`responderMemories?: boolean` defaults to off. Set it to `true` when the final answer needs loaded facts or preferences, such as currency or units. With memory configured, the responder gets an optional `memories` input with the run's forward-time and recalled entries in the same Markdown format as the actor prompts. `responderOptions.excludeFields: ['memories']` removes that input. With neither a memory callback nor a catalog, the flag has no effect, even if the caller passes forward-time memories. See [upstream #943](https://github.com/ax-llm/ax/pull/943).
+
+This controls the dedicated field, not details the actor explicitly hands to the responder as evidence.
+
+```typescript
+const assistant = agent('question:string -> answer:string', {
+  onMemoriesSearch: searchMemories,
+  responderMemories: true,
+});
+```
 
 ## Carrying Memories Across `.forward()` Calls
 
@@ -208,13 +219,13 @@ const myAgent = agent('task:string -> answer:string', {
 
 ## Skills Search
 
-Use `onSkillsSearch` when the agent needs to load skill guides such as usage instructions, operational guides, or domain conventions into the executor's system prompt on demand. The actor decides which skills to fetch and when, so you do not pre-render every skill into every prompt.
+Use `onSkillsSearch` to load skill guides such as operational procedures or domain conventions on demand instead of rendering every guide up front.
 
 Stage boundary: Ax shares `onSkillsSearch` and `skillsCatalog` with both actors. Initialization synthesizes a search callback for a non-empty catalog when no explicit callback is set, so callback-backed and catalog-backed distillers both receive skill discovery; neither grants tool-execution authority. See [discovery implementation](agent.md#discovery-mode).
 
 With `onSkillsSearch` or a non-empty `skillsCatalog`, the distiller and executor stages gain:
 
-1. A "Loaded Skills" section in the system prompt that renders matched skill bodies with stable `ID:` values sorted by `id`.
+1. A "Loaded Skills" prompt field for matched skill bodies, sorted by stable `ID:` values.
 2. A `discover({ skills })` path the actor `await`s to load more skills. Loaded entries appear in the next turn's prompt. `discover(...)` returns nothing.
 
 Skills the distiller loads carry over to the executor automatically. The responder does not see skills.
@@ -225,8 +236,8 @@ Skills the distiller loads carry over to the executor automatically. The respond
 import { agent } from '@ax-llm/ax';
 import type { AxAgentSkillsSearchFn } from '@ax-llm/ax';
 
-// Each result is { id?: string; name: string; content: string }.
-// If id is omitted, Ax falls back to name.
+// Return full skill bodies, not catalog metadata.
+// If id is omitted, Ax uses the trimmed name.
 const onSkillsSearch: AxAgentSkillsSearchFn = async (searches) => {
   return mySkillStore.resolveBatch(searches, {
     // Recommended backend order: exact id, exact name, then broader search.
@@ -254,7 +265,7 @@ type AxAgentSkillResult = {
 
 ### Static catalog (no callback)
 
-If the skill set fits in a plain array, skip the callback entirely: pass `skillsCatalog` and Ax backs `discover({ skills })` with a built-in deterministic local search (idf-weighted token overlap over `id` + `name`×2 + `description`×2 + the first 600 chars of `content`; not regex, not embeddings). The executor prompt also gains a static, cache-stable `### Available Skills` index (id + name + description, sorted by id), so the actor searches by known ids instead of guessing.
+If the skill set fits in an array with bodies, pass `skillsCatalog` without a callback. Ax backs `discover({ skills })` with deterministic lexical search: idf-weighted token overlap over `id` + `name`×2 + `description`×2 + the first 600 content characters, not regex or embeddings.
 
 ```typescript
 import type { AxAgentCatalogSkill } from '@ax-llm/ax';
@@ -279,15 +290,15 @@ type AxAgentCatalogSkill = {
   id: string;
   name: string;
   description?: string;
-  content: string;
+  content?: string;
 };
 ```
 
 Rules:
 
-- If both `skillsCatalog` and `onSkillsSearch` are set, the host callback handles all `discover({ skills })` searches; the catalog still powers the `### Available Skills` index and the advisory `relevanceRanking` hint.
-- Catalog content is NOT preloaded into the prompt (unlike `skills`); entries load only when matched. Use `skills` for guides that must always be in context, `skillsCatalog` for a larger set loaded on demand.
-- The built-in search is lexical. For semantic retrieval over large stores, supply `onSkillsSearch` instead.
+- Both actor prompts contain a static, cache-stable `### Available Skills` index sorted by ID. It lists `id`, `name`, and optional `description` whether or not `content` is present; it does not load guides. The dynamic, advisory `relevanceRanking` hint is separate and can also surface metadata-only entries. See [upstream #943](https://github.com/ax-llm/ax/pull/943).
+- Built-in search never returns an entry without `content`. Omit `content` when the catalog advertises guides whose bodies `onSkillsSearch` supplies. When a callback is present, it handles all skill searches, including entries with a local body. Use `skills` rather than `skillsCatalog` to preload guides.
+- Use stable, nonblank IDs and names. The published guide's rule that blank names are skipped and blank IDs fall back to the name applies to catalog listings and search after the 25.4.18 npm tag ([upstream #946](https://github.com/ax-llm/ax/pull/946)). Do not rely on that rule in the pinned release.
 
 ### Actor usage
 
@@ -302,8 +313,8 @@ Rules:
 - `discover({ skills })` invokes `onSkillsSearch` with the raw search strings and returns `void`.
 - Resolve each raw string backend-side: prefer an exact `id` match, then an exact `name` match, then fuzzy/full-text search. The actor should not have to choose `id:` vs `name:` syntax.
 - Matched skills land under "Loaded Skills" for the next turn.
-- Entries are deduped by `id` (last-write-wins) and sorted by `id` for prefix-cache stability.
-- If a skill result omits `id`, its trimmed `name` is used as the id for backwards compatibility.
+- Ax normalizes loaded results separately from the catalog index: it trims `id` and `name`, requires a nonblank name and string `content`, and preserves the body as supplied. An omitted or blank result `id` falls back to the trimmed name.
+- Loaded entries are deduped by ID (last write wins) and sorted by ID for prefix-cache stability.
 - Skills persist on the agent's `currentSkillsPromptState` across `.forward()` calls, unlike memories.
 - Use `agent.getState()` / `setState(...)` to serialize/restore loaded skills.
 - `discover({ skills })` may be called multiple times across turns.
@@ -395,7 +406,7 @@ Rules:
 - When tracking is enabled, the actor sees `await used(id, reason?)`; this is the actor-side declaration mechanism.
 - `used(...)` resolves against loaded memory IDs and loaded skill IDs.
 - If memory IDs and skill IDs can collide, namespace them in your application, for example `mem:abc` and `skill:planning`.
-- Upstream reports direct Python/Go/Java observers, C++ `register_agent_observer(...)`, and Rust `agent_observer(...)` wrappers usable at construction or forward time. The TypeScript package does not verify those generated-language signatures or their observer-failure behavior.
+- Upstream reports that generated ports ignore observer failures and support registration at construction or forward time: direct observers in Python/Go/Java, `register_agent_observer(...)` in C++, and `agent_observer(...)` in Rust. The TypeScript fixtures do not verify these signatures or failure behavior.
 
 Types:
 
@@ -420,6 +431,7 @@ contextMap?: AxAgentContextMapConfig;
 skills?: readonly AxAgentSkillResult[];
 skillsCatalog?: readonly AxAgentCatalogSkill[];
 memoriesCatalog?: readonly AxAgentMemoryResult[];
+responderMemories?: boolean;
 relevanceRanking?: boolean | { topK?: number; minScore?: number };
 ```
 
@@ -431,5 +443,6 @@ TypeScript uses `getState()` / `setState()` for continuation state, including lo
 
 Full working examples:
 
+- [`14-memory-skills`](../examples/14-memory-skills.ts) - offline TypeScript cases for catalog metadata and loading, responder exposure, and untyped memory rows.
 - [RLM Memories and Skills](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/rlm-memories-and-skills.ts) - `onMemoriesSearch` + `recall()` and `onSkillsSearch` + `discover({ skills })` with load observability and actual usage tracking via `onUsedMemories` / `onUsedSkills`
 - [Skills + Memory Ops Assistant](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/typescript/long-agents/skills-and-memory-assistant.ts) - an on-call assistant that recalls prior decisions and loads runbook skills. Upstream reports Python/Go/Rust/Java/C++ ports, native callback constructors/helpers, and static `memory_search_results` / `skill_search_results` configuration; these generated-language APIs are not verified by the TypeScript fixtures.

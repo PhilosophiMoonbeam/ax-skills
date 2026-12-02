@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict';
-import { type AxChatResponse, agent, f, fn } from '@ax-llm/ax';
+import {
+  type AxAgentFunction,
+  type AxAgentFunctionGroup,
+  type AxChatResponse,
+  agent,
+  f,
+  fn,
+} from '@ax-llm/ax';
 import { type Example, options, scriptedAI } from './support.ts';
 
 // These are deterministic MODEL replies, not a replacement runtime. Ax still
@@ -428,6 +435,80 @@ export const examples: readonly Example[] = [
         assert.match(result.answer, /30 days/);
         assert.ok(nextPromptHadDocs);
         return { ...result, reads, nextPromptHadDocs };
+      } finally {
+        assistant.stop();
+      }
+    },
+  },
+  {
+    id: '09-agents/authoring-option-boundaries',
+    title: 'Untyped group titles fall back in discovery; missing namespaces and code fail',
+    features: ['AxAgentFunctionGroup', 'functionDiscovery', 'discover', 'examples'],
+    modes: ['offline'],
+    async run(ctx) {
+      const lookup = fn('lookup')
+        .description('Read a handbook rule by exact key')
+        .arg('key', f.string())
+        .returns(f.string())
+        .handler(async () => 'Returns accepted within 30 days.')
+        .build();
+      const signature = 'query:string -> answer:string';
+
+      // Deliberately cross the type boundary as a JavaScript caller could.
+      const untitled = {
+        namespace: 'handbook',
+        functions: [lookup],
+      } as unknown as AxAgentFunctionGroup;
+      const noNamespace = {
+        title: 'Handbook',
+        functions: [lookup],
+      } as unknown as AxAgentFunctionGroup;
+      const noCode = { ...lookup, examples: [{ title: 'Basic' }] } as unknown as AxAgentFunction;
+      assert.throws(() => agent(signature, { contextFields: [], functions: [noNamespace] }), {
+        message: 'Agent function group namespace must be a non-empty string',
+      });
+      assert.throws(() => agent(signature, { contextFields: [], functions: [noCode] }), {
+        message: 'Agent function "lookup" example at index 0 must define non-empty code',
+      });
+
+      const assistant = agent(signature, {
+        contextFields: [],
+        directResponse: 'off',
+        functionDiscovery: true,
+        functions: [untitled],
+        maxTurns: 2,
+      });
+      const turns = [
+        code('await final("List handbook callables", {});'),
+        code('await discover("handbook");'),
+        code('await final("List handbook callables", { callable: "lookup" });'),
+        reply('Answer: lookup'),
+      ];
+      let sawCatalog = false;
+      const model = scriptedAI(
+        (request, index) => {
+          if (index === 2) {
+            sawCatalog = request.chatPrompt.some(
+              ({ content }) =>
+                typeof content === 'string' &&
+                /### Module `handbook`\s+\*\*handbook\*\*\s+- `lookup`/.test(content),
+            );
+            assert.ok(sawCatalog, 'Expected the namespace as the discovered module title');
+          }
+          const response = turns[index];
+          assert.ok(response, 'Unexpected extra stage/model call');
+          return response;
+        },
+        { structuredOutputs: true },
+      );
+      try {
+        const result = await assistant.forward(
+          model,
+          { query: 'List handbook callables.' },
+          options(ctx),
+        );
+        assert.ok(sawCatalog);
+        return result;
       } finally {
         assistant.stop();
       }

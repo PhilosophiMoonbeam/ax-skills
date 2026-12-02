@@ -3,11 +3,11 @@
   "source_root": "upstream/ax-llm",
   "upstream": {
     "package": "@ax-llm/ax",
-    "version": "25.4.17",
-    "git_commit": "eb0d2e3a57b5548af621e52da347d6bac62491bc",
+    "version": "25.4.18",
+    "git_commit": "0c8ed516d72f20a90ae84f5257f1c8e060f18750",
     "index_url": "https://axllm.dev/typescript/.well-known/agent-skills/index.json",
     "archive_url": "https://axllm.dev/typescript/.well-known/agent-skills/ax-llm/skill.tar.gz",
-    "archive_sha256": "9a03422b4259c55877ade7ba5523709bc4f31f727b790d3be1a5063435a60466"
+    "archive_sha256": "6c916890e57f6970f526058d0d9451525ab5ea34c8ac7f4baf683f3d236c7269"
   },
   "sources": [
     {
@@ -16,7 +16,7 @@
         "SKILL.md",
         "references/llm.md"
       ],
-      "sha256": "e250cade8d8cee06e527e86693a860c175a7907b8643225b42ef08304fd0bb11",
+      "sha256": "ea7134f195a3e3015b63a93da584b0de2ce8233599accce133d9e82325384687",
       "original_bytes": 3360,
       "original_lines": 54
     },
@@ -34,9 +34,9 @@
       "destinations": [
         "references/agent-memory-skills.md"
       ],
-      "sha256": "f990f08511c6108cf2ab6b5cb0183f83a6802cd4cd2c12470d26e1edccc558f6",
-      "original_bytes": 21093,
-      "original_lines": 437
+      "sha256": "f9b982c6d84443293ae6ecc578b962ae0965fde9721c299c20e780108d5b7cd3",
+      "original_bytes": 22181,
+      "original_lines": 449
     },
     {
       "source": "upstream/ax-llm/references/ax-agent-observability.md",
