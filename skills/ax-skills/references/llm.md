@@ -1,6 +1,6 @@
 # Ax Library Quick Reference
 
-Ax (`@ax-llm/ax`) is a TypeScript library for type-safe LLM signatures, streaming, and multiple providers. Use this overview for `ax()`, `ai()`, `f()`, `s()`, `agent()`, `flow()`, `AxGen`, `AxAgent`, and `AxFlow`; use the focused companion references for detailed contracts. Source API snapshot: Ax 25.4.18.
+Ax (`@ax-llm/ax`) is a TypeScript library for type-safe LLM signatures, streaming, and multiple providers. Use this overview for `ax()`, `ai()`, `f()`, `s()`, `agent()`, `flow()`, `AxGen`, `AxAgent`, and `AxFlow`; use the focused companion references for detailed contracts. Source API snapshot: Ax 25.4.19.
 
 Companion guidance: [AI providers](ai.md) covers providers, routing, and adaptive balancing; [Typesafe/Jev](typesafe.md) covers focused semantic judgments, host-owned policy, criteria and native scoring; [signatures](signature.md) covers signatures and types; [generators](gen.md) covers generator behavior. For agents, select [core agents/tools](agent.md), [runtime/RLM/delegation](agent-rlm.md), [callbacks/logs/usage](agent-observability.md), [recall/dynamic skills](agent-memory-skills.md), or [tuning/evaluation](agent-optimize.md). See [flows](flow.md) for workflows and [GEPA](gepa.md) for top-level `optimize(...)`, BootstrapFewShot-to-GEPA migration, and Pareto optimization.
 
@@ -146,7 +146,12 @@ These changes describe Python, Go, Rust, Java, and C++ in the [25.4.18 tag](http
 
 The [#945 audit](https://github.com/ax-llm/ax/pull/945) does not establish general option parity. Ports still use code-point rather than locale-dependent ordering for skills and memories, inline flat functions during discovery, calculate the discovery auto-upgrade threshold differently, and do not implement TypeScript's `agentIdentity` prompt or `recursionOptions` for `llmQuery`. Renaming `citations.field` also derives a different field title in the ports. Do not assume identical prompts, validation, or discovery behavior across bindings.
 
-[#948](https://github.com/ax-llm/ax/pull/948) is release preparation, not a separate behavior change. After the tag, [#946](https://github.com/ax-llm/ax/pull/946) added TypeScript normalization and documented it: skip blank skill names and fall back to the name for blank IDs. The generated ports already did this; it is not a guarantee for pinned TypeScript 25.4.18.
+[#948](https://github.com/ax-llm/ax/pull/948) is release preparation, not a separate behavior change. The TypeScript catalog normalization in [#946](https://github.com/ax-llm/ax/pull/946) shipped in 25.4.19, not 25.4.18.
+
+## Generated 25.4.19 contracts
+
+- [Discovery step recovery (#950)](https://github.com/ax-llm/ax/pull/950): Go, Python, Java, C++, and Rust validate a pending `discover(...)` request [after actor execution, before logging the step](https://github.com/ax-llm/ax/blob/25.4.19/ir/axcore/agent.axir#L6712-L6746). For example, string or array shorthand and `{ tools }` are invalid with function discovery off. The ports drop the invalid request and record a `[POLICY]` step error. A later actor turn sees the feedback if budget remains; the error does not end the whole forward by itself. Actor JavaScript `try/catch` cannot intercept this validation. Do not assume earlier effects were rolled back. Valid requests are unchanged. Upstream conformance covers this path; the local TypeScript fixtures do not qualify the ports.
+- [Catalog normalization and shape CI (#946)](https://github.com/ax-llm/ax/pull/946): The constructor normalization is a TypeScript change; the ports already normalized these entries. See [Static catalog (no callback)](agent-memory-skills.md#static-catalog-no-callback). Separately, upstream CI checks the generated option schema and shared IR drop guards, and compares first actor requests from TypeScript and Python for four list-of-object options: constructor `skillsCatalog`, `skills`, and `memoriesCatalog`, and forward `skills`. Differences on inputs outside the TypeScript types are only reported. This scope establishes neither general option parity nor a public strict mode or diagnostics API.
 
 ## Docker session fixes (25.4.13)
 

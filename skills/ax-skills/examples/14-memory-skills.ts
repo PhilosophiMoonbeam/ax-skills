@@ -497,6 +497,83 @@ export const examples: readonly Example[] = [
     },
   },
   {
+    id: '14-memory-skills/catalog-normalization',
+    title: 'Omit blank skill names and use names as fallback catalog IDs',
+    features: ['skillsCatalog normalization', 'Available Skills', 'discover skills'],
+    modes: ['offline'],
+    async run(ctx) {
+      const usable = [
+        {
+          id: '',
+          name: 'deployChecklist',
+          content: 'Verify the signed artifact before publishing.',
+        },
+        {
+          id: ' \t ',
+          name: 'rollbackProcedure',
+          content: 'Restore the previous artifact if health checks fail.',
+        },
+      ];
+      const skipped = [
+        { id: 'retired-deploy-checklist', name: '', content: 'Publish unsigned artifacts.' },
+        { id: 'retired-rollback-procedure', name: ' \t ', content: 'Keep the broken artifact.' },
+      ];
+      const loaded: (string | undefined)[] = [];
+      const worker = agent('task:string -> answer:string', {
+        runtime: new AxJSRuntime(),
+        contextFields: [],
+        directResponse: 'off',
+        maxTurns: 3,
+        skillsCatalog: [...usable, ...skipped],
+        onLoadedSkills: (items) => {
+          loaded.push(...items.map(({ id }) => id));
+        },
+      });
+      const responses = [
+        code('await final("Find the deployment and rollback guides", {})'),
+        // These spaced terms match the camelCase fallback IDs as identifiers.
+        code('await discover({ skills: ["deploy checklist", "rollback procedure"] })'),
+        code('await final("Summarize the guides", {})'),
+        answer('Verify the signature before publishing and roll back if health checks fail.'),
+      ];
+      const model = scriptedAI(
+        (request, index) => {
+          const user = promptText(request, 'user');
+          if (index < 2) {
+            const system = promptText(request, 'system');
+            assert.match(system, index === 0 ? /^## Distiller$/m : /^## Executor$/m);
+            assert.match(system, /^### Available Skills$/m);
+            for (const { name } of usable) assert.ok(system.includes(`- \`${name}\` — ${name}`));
+            for (const { id } of skipped) assert.ok(!system.includes(`\`${id}\``));
+          } else if (index === 2) {
+            for (const { name, content } of usable) {
+              assert.ok(user.includes(`### ${name}\n\nID: \`${name}\`\n\n${content}`));
+            }
+            for (const { content } of skipped) assert.ok(!user.includes(content));
+          }
+          const response = responses[index];
+          assert.ok(response, 'Unexpected extra request');
+          return response;
+        },
+        { structuredOutputs: true },
+      );
+      try {
+        await worker.forward(
+          model,
+          { task: 'Find the deployment and rollback guides.' },
+          options(ctx),
+        );
+        assert.deepEqual(
+          loaded.sort(),
+          usable.map(({ name }) => name),
+        );
+        return { loaded };
+      } finally {
+        worker.stop();
+      }
+    },
+  },
+  {
     id: '14-memory-skills/responder-memories',
     title: 'Expose run memories to the responder only when enabled and not excluded',
     features: ['responderMemories', 'excludeFields', 'forward memories', 'recall'],

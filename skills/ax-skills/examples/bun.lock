@@ -5,9 +5,9 @@
     "": {
       "name": "ax-skills-examples",
       "dependencies": {
-        "@ax-llm/ax": "25.4.18",
-        "@ax-llm/ax-ai-sdk-provider": "25.4.18",
-        "@ax-llm/ax-tools": "25.4.18",
+        "@ax-llm/ax": "25.4.19",
+        "@ax-llm/ax-ai-sdk-provider": "25.4.19",
+        "@ax-llm/ax-tools": "25.4.19",
         "@opentelemetry/api": "1.9.0",
         "@opentelemetry/sdk-trace-base": "2.0.1",
         "ai": "7.0.2",
@@ -35,11 +35,11 @@
 
     "@ai-sdk/provider-utils": ["@ai-sdk/provider-utils@5.0.0", "", { "dependencies": { "@ai-sdk/provider": "4.0.0", "@standard-schema/spec": "^1.1.0", "@workflow/serde": "4.1.0", "eventsource-parser": "^3.0.8" }, "peerDependencies": { "zod": "^3.25.76 || ^4.1.8" } }, "sha512-zj66M02jc6ASYwIgWZowsooDUwaVngeNZQ3H10GwcPMZ+KR6gHMhcUuKl6tkai+JPXTKDyHY1pnszuxRtw2D4A=="],
 
-    "@ax-llm/ax": ["@ax-llm/ax@25.4.18", "", { "dependencies": { "@opentelemetry/api": "^1.9.0" }, "peerDependencies": { "zod": "^3.24.0 || ^4.0.0" }, "optionalPeers": ["zod"], "hasInstallScript": true, "bin": { "ax": "cli/index.mjs" } }, "sha512-Hc5YTa2+q9mRDG3opahgXCfT7V2omyfCo9ok9s48cqiaIYacfYYysFsvjP5g3dUO6drG+8w7Y0txFTqKQWZQrQ=="],
+    "@ax-llm/ax": ["@ax-llm/ax@25.4.19", "", { "dependencies": { "@opentelemetry/api": "^1.9.0" }, "peerDependencies": { "zod": "^3.24.0 || ^4.0.0" }, "optionalPeers": ["zod"], "hasInstallScript": true, "bin": { "ax": "cli/index.mjs" } }, "sha512-TynM08JTV9JlNhXeDr/U++fito26ZtaI584hWi70OxIKryOlQMt0TnyogmBQmsxeauKN8WOFA3an3EL9aKugLg=="],
 
-    "@ax-llm/ax-ai-sdk-provider": ["@ax-llm/ax-ai-sdk-provider@25.4.18", "", { "dependencies": { "@ai-sdk/provider": "^4.0.0", "@ai-sdk/provider-utils": "^5.0.0", "@ax-llm/ax": "25.4.18", "ai": "^7.0.2", "zod": "^3.25.76" } }, "sha512-kzjMcYiK0H9wd+NMzI/Aq0TFXwi5BEeYe921PLqKwV+HnAfvI/dZdsUV3ktEw8s6XeNZQo+kJzZt8d126bZWNw=="],
+    "@ax-llm/ax-ai-sdk-provider": ["@ax-llm/ax-ai-sdk-provider@25.4.19", "", { "dependencies": { "@ai-sdk/provider": "^4.0.0", "@ai-sdk/provider-utils": "^5.0.0", "@ax-llm/ax": "25.4.19", "ai": "^7.0.2", "zod": "^3.25.76" } }, "sha512-EjA9xVYu+e6wfZ3puCZHWIiT03V22cSM+3l8nLWYqbhUDTmngu8ompOb9Wuzi9ck6JM9trKg3a998ZErHtuPMQ=="],
 
-    "@ax-llm/ax-tools": ["@ax-llm/ax-tools@25.4.18", "", { "dependencies": { "@ax-llm/ax": "25.4.18", "better-sqlite3": "^12.11.1" } }, "sha512-zg5XgXuYTBWR7GKyOqOKwXC9fD229kXaA9dsPtoRq7A6AJcKladA/YxWPTtIS2UY5aNoezW/W5qEVT8VwFgj+A=="],
+    "@ax-llm/ax-tools": ["@ax-llm/ax-tools@25.4.19", "", { "dependencies": { "@ax-llm/ax": "25.4.19", "better-sqlite3": "^12.11.1" } }, "sha512-iZTNkCLV82iw0CoMe5FjHoTdkREYiFEAlbwHh+/kXbFRYhl088JwlejKSBPx5huinbET4LccwoALVIo2YZCwWQ=="],
 
     "@biomejs/biome": ["@biomejs/biome@2.6.8", "", { "optionalDependencies": { "@biomejs/cli-android-arm64": "2.6.8", "@biomejs/cli-android-x64": "2.6.8", "@biomejs/cli-darwin-arm64": "2.6.8", "@biomejs/cli-darwin-x64": "2.6.8", "@biomejs/cli-linux-arm64": "2.6.8", "@biomejs/cli-linux-arm64-musl": "2.6.8", "@biomejs/cli-linux-x64": "2.6.8", "@biomejs/cli-linux-x64-musl": "2.6.8", "@biomejs/cli-win32-arm64": "2.6.8", "@biomejs/cli-win32-x64": "2.6.8" }, "bin": { "biome": "bin/biome" } }, "sha512-kqZUFvX6/aYQOmzfRN5ANcfNS9wLH4aHLWWP/dQKyhRZVoA6rdWszA7DGugFcxPbMiznUyVYyukVl+ExZN4PQA=="],
 

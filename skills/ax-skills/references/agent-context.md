@@ -1,6 +1,6 @@
 # AxAgent Context Tool Selection
 
-Use this decision guide when choosing a context feature, distinguishing `contextMap` from `contextPolicy` or memory, or designing long-context agents. Select the tool, then use the implementation reference. Source API snapshot: `@ax-llm/ax` 25.4.18.
+Use this decision guide when choosing a context feature, distinguishing `contextMap` from `contextPolicy` or memory, or designing long-context agents. Select the tool, then use the implementation reference. Source API snapshot: `@ax-llm/ax` 25.4.19.
 
 ## Select by Need and Scope
 
@@ -21,7 +21,7 @@ Use this decision guide when choosing a context feature, distinguishing `context
 - One long multi-turn run under prompt pressure: `contextPolicy: { preset: 'checkpointed', budget: 'balanced' }`. Move to `lean` for very long runs with strong models; use `full` for short tasks or weak models.
 - Evolving strategy: `agent.playbook(...)`, offline from examples or online from live feedback.
 - Offline instruction/demo tuning: `agent.optimize(...)` (GEPA).
-- On-demand facts: `recall(...)` for memories. On-demand guides: `discover({ skills })` with a [skill catalog](agent-memory-skills.md#static-catalog-no-callback-1) to advertise known guides. Leave [responder memories](agent-memory-skills.md#responder-memories) off unless the final answer needs the loaded entries.
+- On-demand facts: `recall(...)` for memories. On-demand guides: `discover({ skills })` with a [skill catalog](agent-memory-skills.md#static-catalog-no-callback) to advertise known guides. Leave [responder memories](agent-memory-skills.md#responder-memories) off unless the final answer needs the loaded entries.
 - One oversized input, such as a pasted document or large JSON value: normally do nothing. `autoUpgrade` is on by default and keeps the full value runtime-only with a prompt preview. Use `contextFields` for a specific inline policy or a large required non-string field; see [RLM input policies](agent-rlm.md).
 
 ## Boundaries and Anti-Patterns

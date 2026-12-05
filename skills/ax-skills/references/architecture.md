@@ -2,7 +2,7 @@
 
 Use this guide to choose an architecture, justify rejected alternatives and produce an implementation reading plan before writing code. For a narrow API change, use the owning reference directly.
 
-This is **authored synthesis** grounded in official Ax guidance and scoped TypeScript SDK evidence for `@ax-llm/ax` **25.4.18**, not an additional upstream API contract. “Recommend” identifies application design guidance; statements about Ax behavior have specialist destinations below. Check the installed version and declarations before implementation. These TypeScript contracts do not establish universal generated-language parity.
+This is **authored synthesis** grounded in official Ax guidance and scoped TypeScript SDK evidence for `@ax-llm/ax` **25.4.19**, not an additional upstream API contract. “Recommend” identifies application design guidance; statements about Ax behavior have specialist destinations below. Check the installed version and declarations before implementation. These TypeScript contracts do not establish universal generated-language parity.
 
 ## 1. Define the Design Deliverable
 
@@ -205,7 +205,9 @@ Do not combine conversational audio output with native structured response forma
 
 [PR 862](https://github.com/ax-llm/ax/pull/862) documented five scoped areas of generated-port work: native novelty-F1 helpers with shared normalization/overlap semantics; partial-JSON string/escaped-quote repair; independent audio input/output compatibility and native reports; Rust/C++ reconnect-close wakeup and synchronous generated ping without JavaScript timers/listeners; and regression coverage of the generated Gemini ordered-system cache mapper. It does not resolve unrelated Box claims or establish blanket generated-language parity.
 
-For a port, consult [Generated 25.4.18 contracts](llm.md#generated-25418-contracts) for authoring options and event mapping, and the [25.4.17 notes](llm.md#generated-25417-contracts) for tool evidence, custom runtime boundaries, stage instructions and responder retry. The [25.4.14 notes](llm.md#generated-25414-contracts) record earlier scope. Check the exact target package and runtime; the collection's offline cases exercise the TypeScript SDK, not generated bindings, arbitrary custom runtimes or live transports.
+For a port, consult [Generated 25.4.19 contracts](llm.md#generated-25419-contracts) for discovery recovery and shape-check scope, and the [25.4.18 notes](llm.md#generated-25418-contracts) for authoring options and event mapping. The [25.4.17 notes](llm.md#generated-25417-contracts) cover tool evidence, custom runtime boundaries, stage instructions, and responder retry; the [25.4.14 notes](llm.md#generated-25414-contracts) record earlier scope. Check the exact target package and runtime; the collection's offline cases exercise the TypeScript SDK, not generated bindings, arbitrary custom runtimes, or live transports.
+
+Design discovery enablement, recovery turn budget, and host effect policy separately. Enable only the needed [discovery channels](agent.md#discovery-mode) and leave a turn for correction when recovery matters. Step feedback does not authorize a host call or undo an effect already dispatched; enforce permissions and retry policy at the host boundary.
 
 ## 11. Compose Small Patterns and Stage Verification
 

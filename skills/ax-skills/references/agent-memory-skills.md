@@ -1,13 +1,13 @@
 # AxAgent Context Maps, Memory Retrieval, and Dynamic Skills
 
-Source API snapshot: `@ax-llm/ax` 25.4.18. Use for `contextMap` / `AxAgentContextMap`, memory catalogs/search/recall, `inputs.memories`, memory carryover and preloading, [responder memories](#responder-memories), skill catalogs/search/discovery/preloading, loaded/used IDs and observers, and `relevanceRanking`. For ordinary setup see [agent setup](agent.md); for observation budgets and replay policy see [RLM Context Policy Presets](agent-rlm.md#context-policy-presets); for callbacks/telemetry see [observability](agent-observability.md).
+Source API snapshot: `@ax-llm/ax` 25.4.19. Use for `contextMap` / `AxAgentContextMap`, memory catalogs/search/recall, `inputs.memories`, memory carryover and preloading, [responder memories](#responder-memories), skill catalogs/search/discovery/preloading, loaded/used IDs and observers, and `relevanceRanking`. For ordinary setup see [agent setup](agent.md); for observation budgets and replay policy see [RLM Context Policy Presets](agent-rlm.md#context-policy-presets); for callbacks/telemetry see [observability](agent-observability.md).
 
 `contextMap` persists prompt-resident corpus orientation across successful runs; `contextPolicy` compresses within-run actor replay without deleting runtime state; memories are retrieved task context whose loaded collection resets each run. Loaded skills are actor prompt guides retained on the agent across runs. None is a substitute for the others.
 
 ## Retrieval Defaults and Stage Ownership
 
 - Use `skillsCatalog` / `memoriesCatalog` for small arrays with bodies. Use `onSkillsSearch` / `onMemoriesSearch` for external retrieval, including semantic search over large stores. The host callback takes precedence over local search. Pair a metadata-only `skillsCatalog` with `onSkillsSearch` to list skills whose bodies the host serves.
-- The distiller and executor can `recall(...)` with a memory backend and `discover({ skills })` with a skill callback or non-empty skill catalog. The responder runs neither lookup and has no skill catalog or loaded skill field. It sees loaded memories only by [opt-in](#responder-memories). Discovery loads guidance; it does not grant the distiller tool-execution authority.
+- The distiller and executor can `recall(...)` with a memory backend and `discover({ skills })` with a skill callback or a catalog with entries left after normalization. The responder runs neither lookup and has no skill catalog or loaded skill field. It sees loaded memories only by [opt-in](#responder-memories). Discovery loads guidance; it does not grant the distiller tool-execution authority.
 - Each successful lookup pauses the current generated execution, even if the search completes without a match. Await one batched lookup per turn; use separate turns for `recall(...)` and `discover({ skills })`, not a loop or `Promise.all(...)`. Neither returns a value to assign. Read new content in the next actor prompt before issuing dependent actions. For same-stage JavaScript memory reads, see the worker visibility note below.
 - Child agents inherit neither search callback; configure each agent explicitly. Use `recall(...)`, not shared fields, to deliver search results.
 - `onLoadedMemories` / `onLoadedSkills` report retrieval, not evidence of actor reliance. `onUsedMemories` / `onUsedSkills` track the actor's declared reliance, not independent proof of use.
@@ -114,7 +114,7 @@ type AxAgentMemoryResult = {
 };
 ```
 
-### Static catalog (no callback)
+### Static memory catalog (no callback)
 
 If the memory set fits in a plain array, skip the callback entirely: pass `memoriesCatalog` and Ax backs `recall(...)` with deterministic local search (idf-weighted token overlap over `id` + the first 600 content characters; at most three matches per query; not regex or embeddings). Entries already in the host's loaded-memory snapshot are excluded before ranking.
 
@@ -221,9 +221,9 @@ const myAgent = agent('task:string -> answer:string', {
 
 Use `onSkillsSearch` to load skill guides such as operational procedures or domain conventions on demand instead of rendering every guide up front.
 
-Stage boundary: Ax shares `onSkillsSearch` and `skillsCatalog` with both actors. Initialization synthesizes a search callback for a non-empty catalog when no explicit callback is set, so callback-backed and catalog-backed distillers both receive skill discovery; neither grants tool-execution authority. See [discovery implementation](agent.md#discovery-mode).
+Stage boundary: Ax shares `onSkillsSearch` and `skillsCatalog` with both actors. A catalog with entries left after normalization supplies built-in search when no host callback is set. Either backend enables skill discovery for the distiller without granting tool-execution authority. See [discovery implementation](agent.md#discovery-mode).
 
-With `onSkillsSearch` or a non-empty `skillsCatalog`, the distiller and executor stages gain:
+With a skill search backend, the distiller and executor stages gain:
 
 1. A "Loaded Skills" prompt field for matched skill bodies, sorted by stable `ID:` values.
 2. A `discover({ skills })` path the actor `await`s to load more skills. Loaded entries appear in the next turn's prompt. `discover(...)` returns nothing.
@@ -298,7 +298,9 @@ Rules:
 
 - Both actor prompts contain a static, cache-stable `### Available Skills` index sorted by ID. It lists `id`, `name`, and optional `description` whether or not `content` is present; it does not load guides. The dynamic, advisory `relevanceRanking` hint is separate and can also surface metadata-only entries. See [upstream #943](https://github.com/ax-llm/ax/pull/943).
 - Built-in search never returns an entry without `content`. Omit `content` when the catalog advertises guides whose bodies `onSkillsSearch` supplies. When a callback is present, it handles all skill searches, including entries with a local body. Use `skills` rather than `skillsCatalog` to preload guides.
-- Use stable, nonblank IDs and names. The published guide's rule that blank names are skipped and blank IDs fall back to the name applies to catalog listings and search after the 25.4.18 npm tag ([upstream #946](https://github.com/ax-llm/ax/pull/946)). Do not rely on that rule in the pinned release.
+- Since 25.4.19, Ax drops constructor catalog rows with an empty or whitespace-only `name`. An empty or whitespace-only `id` falls back to the supplied `name`. Ax trims only to detect blanks; it preserves nonblank strings as supplied. Both fields must be strings. The normalized catalog feeds both actors' index, advisory ranking, and built-in search. This does not change callback handling or loaded-result normalization. See [upstream #946](https://github.com/ax-llm/ax/pull/946) and the [shipped source](https://unpkg.com/@ax-llm/ax@25.4.19/index.js.map).
+
+The offline [`catalog-normalization` case](../examples/14-memory-skills.ts) checks the actor listings and discovery of inline bodies.
 
 ### Actor usage
 

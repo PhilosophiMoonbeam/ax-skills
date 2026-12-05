@@ -1,6 +1,6 @@
 # Core AxAgent Construction and Runtime Contracts
 
-Use for `agent(...)`, ordinary tool-using assistants, identity, child delegation, namespaced functions, discovery, `bubbleErrors`, host-side completion, clarification, and public run/state APIs. Generate the smallest correct factory-based shape and copyable code; do not add tutorial prose unless requested. Source API snapshot: `@ax-llm/ax` 25.4.18.
+Use for `agent(...)`, ordinary tool-using assistants, identity, child delegation, namespaced functions, discovery, `bubbleErrors`, host-side completion, clarification, and public run/state APIs. Generate the smallest correct factory-based shape and copyable code; do not add tutorial prose unless requested. Source API snapshot: `@ax-llm/ax` 25.4.19.
 
 ## Choose the Agent Shape
 
@@ -248,7 +248,7 @@ const parent = agent('query:string -> answer:string', {
 
 ### Agent authoring option boundaries
 
-Use the [25.4.18 TypeScript declarations](https://unpkg.com/@ax-llm/ax@25.4.18/index.d.ts) for new code: `AxAgentFunctionGroup` requires `namespace` and `title`, `AxAgentFunctionExample` requires `code`, and `functionDiscovery` takes a boolean. Do not use JavaScript tolerance to omit required fields or pass truthy strings.
+Use the [25.4.19 TypeScript declarations](https://unpkg.com/@ax-llm/ax@25.4.19/index.d.ts) for new code: `AxAgentFunctionGroup` requires `namespace` and `title`, `AxAgentFunctionExample` requires `code`, and `functionDiscovery` takes a boolean. Do not use JavaScript tolerance to omit required fields or pass truthy strings.
 
 - A missing or nullish group `title` in an untyped call falls back to the trimmed namespace in discovery docs. An explicitly blank title is rejected: `Agent function group "<namespace>" must define a non-empty title`.
 - A missing or blank group namespace is rejected: `Agent function group namespace must be a non-empty string`. The flat tool default `utils` does not apply.
@@ -446,7 +446,11 @@ await discover(items: string[]): void
 await discover({ tools?: string | string[], skills?: string | string[] }): void
 ```
 
-The `tools` path requires function discovery; the `skills` path requires `onSkillsSearch` or a non-empty `skillsCatalog`. The object form can request either path independently. A successful lookup pauses execution, even when called through an alias. Docs and skill bodies appear in the next actor prompt, not in a return value.
+String and array shorthand request tools. In the object form, supply at least one of `tools` and `skills`; every requested channel must be enabled. `tools` requires function discovery. `skills` requires `onSkillsSearch` or a [static catalog](agent-memory-skills.md#static-catalog-no-callback) with entries left after normalization. If only skill search is configured, use `discover({ skills })`.
+
+The shipped TypeScript runtime globals validate inside `discover`: a bad request throws `[POLICY]` in actor code. If uncaught, it becomes runtime step feedback rather than ending the whole forward by itself. [Generated ports validate after actor execution](llm.md#generated-25419-contracts).
+
+A successful lookup pauses execution, even when called through an alias. Docs and skill bodies appear in the next actor prompt, not in a return value.
 
 - `discover('kb')`: callable list for discoverable module `kb`.
 - `discover('kb.findSnippets')`: full callable definition.

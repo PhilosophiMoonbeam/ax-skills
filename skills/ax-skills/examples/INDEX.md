@@ -1,6 +1,6 @@
 # Executable Ax Examples
 
-Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25.4.18**. The declared inventory is **39 flat modules** and **260 cases**; see the [current release routes](#25418-release-and-runtime-boundaries) and the separate [acceptance boundary](#observed-acceptance-boundary). This is an executable layer beside the guides, not another skill or a replacement for API contracts. Links resolve relative to this file; run the commands below from the installed skill root.
+Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25.4.19**. The declared inventory is **39 flat modules** and **261 cases**; see the [current release routes](#25419-release-and-runtime-boundaries) and the separate [acceptance boundary](#observed-acceptance-boundary). This is an executable layer beside the guides, not another skill or a replacement for API contracts. Links resolve relative to this file; run the commands below from the installed skill root.
 
 ## Select, then run
 
@@ -25,7 +25,7 @@ The frozen install downloads packages and writes `examples/node_modules` with li
 
 ### Complete offline acceptance
 
-The default `offline` script selects **257** trusted/scripted cases on Bun. The three Node-only cases below complete the **260-case** inventory. Use **Node 24.15.0** (the previously verified exception version) on `PATH`; `offline:node` and `live:node` use Node's native TypeScript type stripping.
+The default `offline` script selects **258** trusted/scripted cases on Bun. The three Node-only cases below complete the **261-case** inventory. Use **Node 24.15.0** (the previously verified exception version) on `PATH`; `offline:node` and `live:node` use Node's native TypeScript type stripping.
 
 ```sh
 bun run --no-env-file --cwd examples setup:sqlite
@@ -95,7 +95,7 @@ For bounded semantic judgments, start with [Native decisions](../references/type
 | [12-runtime.ts](12-runtime.ts) | RLM execution, regex completion/retained-variable analysis and division controls; live reads versus exported snapshots | [RLM actor code rules](../references/agent-rlm.md#rlm-actor-code-rules) |
 | [36-custom-runtime.ts](36-custom-runtime.ts) | Real structured-plan runtime, host tools and retained state | [RLM](../references/agent-rlm.md#custom-code-runtimes) |
 | [13-context.ts](13-context.ts) | Context orientation versus within-run policy | [Context chooser](../references/agent-context.md), [RLM](../references/agent-rlm.md) |
-| [14-memory-skills.ts](14-memory-skills.ts) | Recall and runtime skill discovery | [Memory and skills](../references/agent-memory-skills.md) |
+| [14-memory-skills.ts](14-memory-skills.ts) | Recall, constructor catalog normalization and runtime skill discovery | [Memory and skills](../references/agent-memory-skills.md) |
 | [15-observability.ts](15-observability.ts) | Usage, callbacks and attribution | [Observability](../references/agent-observability.md) |
 | [32-executor-context.ts](32-executor-context.ts) | Actor and responder cutoff recovery/exhaustion, prompt fidelity wiring, feedback truncation, fresh and batch observation handoffs, observer failures and repeated references versus cycles | [RLM](../references/agent-rlm.md), [Observability](../references/agent-observability.md) |
 | [17-events.ts](17-events.ts) | Explicit routes/lifecycle; malformed string envelopes reject before routing/enqueue, valid padded strings remain unchanged | [Event rules](../references/event-runtime.md#rules), [Consumer checks](../references/event-runtime.md#testing) |
@@ -137,9 +137,15 @@ These cases use injected I/O, not live services or model-quality evidence. Follo
 
 For the browser surface, run `bun run --no-env-file --cwd examples build:browser` to bundle with Bun, serve `examples/browser/` with a local static HTTP server and open `chrome-ai.html`. `check` includes this entry. Only a compatible Chrome profile can run its local model; scripted adapter fixtures and an unavailable-state rendering do not establish Gemini Nano inference. No model session or download starts on import.
 
+## 25.4.19 release and runtime boundaries
+
+Select the Bun offline-only case [`14-memory-skills/catalog-normalization`](14-memory-skills.ts) for [constructor `skillsCatalog` normalization](../references/agent-memory-skills.md#static-catalog-no-callback): skip blank names and fall back from blank IDs. [#946](https://github.com/ax-llm/ax/pull/946) ships these previously post-tag rules and adds bounded upstream option-shape CI.
+
+See the [25.4.19 release](https://github.com/ax-llm/ax/releases/tag/25.4.19) and the [generated discovery recovery contract](../references/llm.md#generated-25419-contracts) ([#950](https://github.com/ax-llm/ax/pull/950)): discovery runtime failures become actor-step errors in the ports. This does not change TypeScript or add a local port fixture. [#949](https://github.com/ax-llm/ax/pull/949) renames GraphJin to DeepORG on the website and updates setup for that separate product; [#951](https://github.com/ax-llm/ax/pull/951) is release bookkeeping. Neither changes the SDK.
+
 ## 25.4.18 release and runtime boundaries
 
-Select one exact ID and its owning guide. All seven new cases are Bun offline-only against the pinned TypeScript SDK.
+These seven Bun offline-only TypeScript cases originated in 25.4.18. Select one exact ID and its owning guide.
 
 | Exact case ID / module | Contract to inspect |
 | --- | --- |
@@ -151,7 +157,7 @@ Select one exact ID and its owning guide. All seven new cases are Bun offline-on
 | [`09-agents/authoring-option-boundaries`](09-agents.ts) | [Agent authoring option boundaries](../references/agent.md#agent-authoring-option-boundaries): inspect the scoped TypeScript option contracts separately from port alignment. |
 | [`17-events/array-path-mapping`](17-events.ts) | [Array path mapping](../references/event-runtime.md#array-path-mapping): route mappings can select elements by index. |
 
-The [25.4.18 release](https://github.com/ax-llm/ax/releases/tag/25.4.18) and [generated contracts](../references/llm.md#generated-25418-contracts) describe release and port scope, not local generated or live acceptance. [Post-tag guidance](https://github.com/ax-llm/ax/commit/7f246d26619854097c66e05f59a89b58408fab04) about blank skill names or IDs is not a pinned behavior guarantee.
+The [25.4.18 release](https://github.com/ax-llm/ax/releases/tag/25.4.18) and [generated contracts](../references/llm.md#generated-25418-contracts) describe release and port scope, not local generated or live acceptance. The catalog rules in the [post-tag publication](https://github.com/ax-llm/ax/commit/7f246d26619854097c66e05f59a89b58408fab04) first shipped in [25.4.19](#25419-release-and-runtime-boundaries).
 
 ## 25.4.15 to 25.4.17 release and runtime boundaries
 
@@ -241,6 +247,8 @@ The protocol/playbook rows need only the pinned SDK, scripted AI and owned local
 ## Observed acceptance boundary
 
 See the [examples audit](../assets/examples-audit.json) and [coverage audit](../assets/coverage-audit.json) for recorded commands, revisions, runtime scope and results. The declared inventory above is not an execution receipt.
+
+The [25.4.18 receipt commit](https://github.com/PhilosophiMoonbeam/ax-skills/commit/9bce963b32764e3fd21328971aa28bb8b9039f17) remains evidence for that release, not 25.4.19 acceptance.
 
 The historical [examples audit](https://github.com/PhilosophiMoonbeam/ax-skills/blob/746b05a20856db0e835ca1e0307c797e6e8f571d/skills/ax-skills/assets/examples-audit.json) and [coverage audit](https://github.com/PhilosophiMoonbeam/ax-skills/blob/746b05a20856db0e835ca1e0307c797e6e8f571d/skills/ax-skills/assets/coverage-audit.json) receipts for root task `ax-skills-b6v` cover the published 25.4.13 integration at `8488a0f9afea4af0ca482a0eb8503cb3e7ba7b34`, not the Bun 1.4.5/Biome migration or later edits. On **2026-11-19 UTC**, CLI discovery listed **242 cases in 39 modules**; the separate full offline run used the old `node --import tsx run.ts` script, executed all 242 and exited 0. It recorded **zero model HTTP requests**, 197 fixture HTTP requests and 53 loopback connections. Strict TypeScript and the then-esbuild browser build also exited 0; the build does not qualify browser inference. None of these results establishes live quality, independent review, generated-language parity or whole-root semantic acceptance.
 

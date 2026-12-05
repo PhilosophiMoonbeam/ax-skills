@@ -1,25 +1,25 @@
 {
   "schema_version": 5,
   "format": "ax-skills executable example receipts",
-  "snapshot_version": "25.4.18",
+  "snapshot_version": "25.4.19",
   "historical_baseline": {
-    "commit": "4dbd2458e188c2560ca8f6f1bebd1c8e0c9fee7c",
+    "commit": "9bce963b32764e3fd21328971aa28bb8b9039f17",
     "path": "skills/ax-skills/assets/examples-audit.json",
-    "sha256": "fef86ff63f0f5d218e7c569021d9bfab900c516423d4ec59cb4bb4fed9d01d1e",
-    "bytes": 271751,
-    "snapshot_version": "25.4.17",
+    "sha256": "e9bce1d991a8387fe602d50b105d1d30207e9899b3525d278907d74df20e2fb6",
+    "bytes": 278437,
+    "snapshot_version": "25.4.18",
     "schema_version": 5,
-    "url": "https://github.com/PhilosophiMoonbeam/ax-skills/blob/4dbd2458e188c2560ca8f6f1bebd1c8e0c9fee7c/skills/ax-skills/assets/examples-audit.json",
-    "scope": "Immutable previous receipts; prior observations and judgments are historical."
+    "url": "https://github.com/PhilosophiMoonbeam/ax-skills/blob/9bce963b32764e3fd21328971aa28bb8b9039f17/skills/ax-skills/assets/examples-audit.json",
+    "scope": "Immutable 25.4.18 receipts; prior judgments and observations are historical."
   },
   "current": {
     "source_snapshot": {
       "package": "@ax-llm/ax",
-      "version": "25.4.18",
-      "git_commit": "0c8ed516d72f20a90ae84f5257f1c8e060f18750",
+      "version": "25.4.19",
+      "git_commit": "5783d5b60068d55e584e4f8daa78e28775ccb289",
       "index_url": "https://axllm.dev/typescript/.well-known/agent-skills/index.json",
       "archive_url": "https://axllm.dev/typescript/.well-known/agent-skills/ax-llm/skill.tar.gz",
-      "archive_sha256": "6c916890e57f6970f526058d0d9451525ab5ea34c8ac7f4baf683f3d236c7269"
+      "archive_sha256": "9c40526a0cee8ad32febab52bf27a1a1433b05535cb8482289145f2446201b00"
     },
     "toolchain": {
       "bun": "1.4.5",
@@ -29,23 +29,17 @@
     "coverage_audit": "skills/ax-skills/assets/coverage-audit.json",
     "accounting": {
       "modules": 39,
-      "declared_cases": 260,
-      "executed_cases": 260,
-      "passed_cases": 260,
-      "bun": 257,
+      "declared_cases": 261,
+      "executed_cases": 261,
+      "passed_cases": 261,
+      "bun": 258,
       "node": 3,
       "modelHTTP": 0,
       "fixtureHTTP": 197,
       "fixtureLoopbackConnections": 0
     },
     "new_case_ids": [
-      "03-tools-streaming/stream-tool-argument-deltas",
-      "04-providers/workers-ai-tool-call-content",
-      "09-agents/authoring-option-boundaries",
-      "14-memory-skills/catalog-metadata-only",
-      "14-memory-skills/responder-memories",
-      "14-memory-skills/unloadable-memory-catalog",
-      "17-events/array-path-mapping"
+      "14-memory-skills/catalog-normalization"
     ],
     "updated_case_ids": [],
     "verification": {
@@ -53,47 +47,47 @@
         "command": "bun install --no-env-file --frozen-lockfile",
         "cwd": "skills/ax-skills/examples",
         "exit_code": 0,
-        "elapsed_s": 0.9969,
-        "stdout_sha256": "7ee43a82fc9a9bde59c4d8c307311671e13fdbf7864399a9ac51dc90c2651262",
+        "elapsed_s": 1.4742,
+        "stdout_sha256": "047141664b87ae5827cc9fdeeed2481db514641a46c95501840c3fa5350f9260",
         "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "strict-check": {
         "command": "bun run --no-env-file check",
         "cwd": "skills/ax-skills/examples",
         "exit_code": 0,
-        "elapsed_s": 9.1162,
+        "elapsed_s": 5.1942,
         "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "stderr_sha256": "d3f45a68a0be81a88f8084090ad203dd8751373fde188f881148762183e0722f"
+        "stderr_sha256": "fc44c7d8c1d67ce6d859373dd833904457132d92f6d934b4fb96b3a8fb12f084"
       },
       "cli-list": {
         "command": "bun run --no-env-file list",
         "cwd": "skills/ax-skills/examples",
         "exit_code": 0,
-        "elapsed_s": 0.4847,
-        "stdout_sha256": "86196206387409c586115c41771b97fc8d9ed631300ec72de2e65b8dc6f50b50",
+        "elapsed_s": 0.3194,
+        "stdout_sha256": "20a83c203b23869d14513b3f61930cf2df41f78ad962ad391e94386f89495654",
         "stderr_sha256": "477ff7531370cc8edff4a5201619f1f5e75c1d5d1ac4ce02d61d932e1c39ae7f"
       },
       "offline-bun": {
         "command": "bun run --no-env-file offline",
         "cwd": "skills/ax-skills/examples",
         "exit_code": 0,
-        "elapsed_s": 11.0116,
-        "stdout_sha256": "4f202980906f5f465a3949128c8cc3d97e20a210a2e6402c633dd1a6fd888412",
-        "stderr_sha256": "7e465be653aa0a253fe2f0529083da4bf3636b424432d54c7b880fb68545180f"
+        "elapsed_s": 6.6655,
+        "stdout_sha256": "662a378f2786abeb98502d4f4a1e9cb11e8821b4e4d187b15d0ef196fb83b4e3",
+        "stderr_sha256": "3a8d3effd36501001b992869aca910779a5cf303d73f0308ef349d7448ca7245"
       },
       "sqlite-setup": {
         "command": "bun run --no-env-file setup:sqlite",
         "cwd": "skills/ax-skills/examples",
         "exit_code": 0,
-        "elapsed_s": 0.1395,
+        "elapsed_s": 0.1378,
         "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "stderr_sha256": "f06a90d692582263156e9a6ea47b5f05d5fe68b818e1fd67a876afd8b3556fec"
+        "stderr_sha256": "d9c4339c034c96ddcd47eda0c0631aea3c7cd47d506112732e395cef61c5d083"
       },
       "offline-node": {
         "command": "bun run --no-env-file offline:node",
         "cwd": "skills/ax-skills/examples",
         "exit_code": 0,
-        "elapsed_s": 1.5081,
+        "elapsed_s": 0.8602,
         "stdout_sha256": "fa6ae3dbe5f8066958a1860ed400780cac56abfc00c3bee4750d3ba8c92c598f",
         "stderr_sha256": "1e637edede20565252400fb5a18aa581ab8f33616c41f2ccc726d00d9c62f31a"
       },
@@ -101,8 +95,8 @@
         "command": "bun run --no-env-file build:browser",
         "cwd": "skills/ax-skills/examples",
         "exit_code": 0,
-        "elapsed_s": 0.175,
-        "stdout_sha256": "d41d4f1d915477173c4273d247606f631e9c5d8b6f5c2df5378eae0c2f8f9090",
+        "elapsed_s": 0.0933,
+        "stdout_sha256": "be5ff8646766f5eb42e0efe8453986df4bbc1734aea90e33fc21fe49d745f718",
         "stderr_sha256": "ca5d824799ed65713b653ab3707efcbc50a0c5693e80d4abc512aed1316cdcf2"
       }
     },
@@ -160,8 +154,8 @@
         "bytes": 14321
       },
       "skills/ax-skills/examples/14-memory-skills.ts": {
-        "sha256": "eab0d9870b30bbc0284c968c5c75448949ac5b46c03edca8baa7618d7d42c419",
-        "bytes": 26413
+        "sha256": "e4790eb337bc4bfb224ee235e33f1d3b5c8262798e0b93bd9da092d8522fc570",
+        "bytes": 29396
       },
       "skills/ax-skills/examples/15-observability.ts": {
         "sha256": "75bfafd21c3b4fedc92a9ec7f706abefb421cb239142c87bee9d62efb2fb396c",
@@ -264,15 +258,15 @@
         "bytes": 28275
       },
       "skills/ax-skills/examples/INDEX.md": {
-        "sha256": "5f60603008888415bded6e2f97f49d195a1868b32603fd20e705964d7647d3fa",
-        "bytes": 38451
+        "sha256": "e530933d46edca9b7d4d68f836d2203d88a244b5a172b5c3fed7e32eb05a5876",
+        "bytes": 39701
       },
       "skills/ax-skills/examples/biome.jsonc": {
         "sha256": "9a92ca5fc32e35ed6c049e63189052ce9acb66d7f9f42ee11563e6d419a5fac6",
         "bytes": 1121
       },
       "skills/ax-skills/examples/browser/chrome-ai.html": {
-        "sha256": "04d7d998739154e865b9a08544440abb34309b0fb17448f1df4efb8e4dac562e",
+        "sha256": "34d9afbb866e46a5aa9b7aa63718938c85d8cab81ba93303f3d8d17f4b9a2eff",
         "bytes": 7753
       },
       "skills/ax-skills/examples/browser/chrome-ai.ts": {
@@ -280,7 +274,7 @@
         "bytes": 7723
       },
       "skills/ax-skills/examples/bun.lock": {
-        "sha256": "e36a54dad022ee3c82710502fcadb07f4554a60984dba28838994d0219080779",
+        "sha256": "01a99cf2ecf188c354b9fc08bd9eef4df712563f2a52abbc58e9aa7b0fd2e905",
         "bytes": 15673
       },
       "skills/ax-skills/examples/bunfig.toml": {
@@ -288,7 +282,7 @@
         "bytes": 44
       },
       "skills/ax-skills/examples/package.json": {
-        "sha256": "26918fa905f54ff98425aa60ce9a296a56dd9719c3069dd983545dfd430a69be",
+        "sha256": "71b146efe8ad12f65591272615760212633f2d59a1e5c695bcc541b6630eea7d",
         "bytes": 1835
       },
       "skills/ax-skills/examples/run.ts": {
@@ -4040,6 +4034,39 @@
       },
       {
         "module": "14-memory-skills",
+        "id": "14-memory-skills/catalog-normalization",
+        "title": "Omit blank skill names and use names as fallback catalog IDs",
+        "features": [
+          "skillsCatalog normalization",
+          "Available Skills",
+          "discover skills"
+        ],
+        "modes": [
+          "offline"
+        ],
+        "runtimes": {
+          "offline": "bun"
+        },
+        "source": {
+          "path": "14-memory-skills.ts",
+          "lines": [
+            499,
+            575
+          ],
+          "sha256": "5a98ce28894963cb255790f5beba3c1479c051b3fe95633bc15b64aa21a13d85"
+        },
+        "observed": {
+          "mode": "offline",
+          "runtime": "bun",
+          "status": "passed",
+          "modelHTTP": 0,
+          "caseHTTP": 0,
+          "caseLoopbackConnections": 0,
+          "result_sha256": "4eeeb11672f5ca78c2f2d242f9a6ba2e70d1d7de4110be385c382529c8eca7f8"
+        }
+      },
+      {
+        "module": "14-memory-skills",
         "id": "14-memory-skills/responder-memories",
         "title": "Expose run memories to the responder only when enabled and not excluded",
         "features": [
@@ -4057,8 +4084,8 @@
         "source": {
           "path": "14-memory-skills.ts",
           "lines": [
-            499,
-            580
+            576,
+            657
           ],
           "sha256": "e1bf537325b9c5bc772626dcb9887e8c01dcf77a2cf31bdf31151d090e91a17d"
         },
@@ -4090,8 +4117,8 @@
         "source": {
           "path": "14-memory-skills.ts",
           "lines": [
-            581,
-            632
+            658,
+            709
           ],
           "sha256": "eb99c6156a868a4800e7abd6c8d09dcef90971cdcb8f0afc75d7b5c426dd6211"
         },
@@ -6218,7 +6245,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "164848704cf18f47153cf1da8c690d0563eeb60adfaba54e51222876b34d2a85"
+          "result_sha256": "13c6ef4fe2657cacbf10e3b89a70d295c3b624daa8849d5a7c0bda50d8479fb3"
         }
       },
       {
@@ -6706,7 +6733,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "afbe201687724842c957e283b51366387f629f49ac80a3208a15053b01047768"
+          "result_sha256": "8a45769f7498bfdb93e90a386124ece837d69d16a3d90d2b58c2256cfff81e10"
         }
       },
       {
@@ -6742,7 +6769,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "2849a7193bd2c53f33de1686f27f7ef44fc5fee2a8cd66bff98bf07e222b46cc"
+          "result_sha256": "fcfd0cc4005896d1febb87c30da7e9dcf6df46a39356aa9c35a4bb7e5f99a263"
         }
       },
       {
@@ -6777,7 +6804,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "e062765cd91176a06bc81daa036bc36f3046ec1cb6d66124f1a1a502cc316cdd"
+          "result_sha256": "9f7cd615847e67d817b51b5197f98caeade607b934dcae42f938b7905be30003"
         }
       },
       {
@@ -9523,8 +9550,8 @@
       }
     ],
     "limits": [
-      "Case hashes cover exact TypeScript object-literal source. Result hashes cover canonical compact JSON with sorted object keys.",
-      "Offline counters measure instrumented fixture paths only. No live provider, generated runtime, or installed Chrome model ran."
+      "Case hashes cover exact TypeScript object-literal source; result hashes cover compact UTF-8 JSON with sorted object keys. All 260 earlier case bodies are unchanged; this release records fresh offline execution.",
+      "Offline fixtures use scripted/provider-protocol I/O, not live models, live audio, production effects, real browser inference, or generated-runtime qualification. Zero model HTTP is not zero network traffic."
     ]
   }
 }

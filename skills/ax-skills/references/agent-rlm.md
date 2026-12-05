@@ -1,6 +1,6 @@
 # AxAgent RLM Runtime, Context Policy, and Semantic Queries
 
-Source API snapshot: `@ax-llm/ax` 25.4.18. Use for RLM code execution, `AxJSRuntime`, `contextFields`, `contextPolicy`, `liveRuntimeState`, `promptLevel`, stage prompts, `executorModelPolicy`, `maxRuntimeChars`, `agent.test(...)`, `llmQuery(...)`, `recursionOptions`, and long-running runtime behavior. See [agent setup](agent.md) for child agents, tools, clarification, and `bubbleErrors`; [observability](agent-observability.md) for callbacks/logs; [memory and skills](agent-memory-skills.md) for persistent orientation, retrieval, and skill loading.
+Source API snapshot: `@ax-llm/ax` 25.4.19. Use for RLM code execution, `AxJSRuntime`, `contextFields`, `contextPolicy`, `liveRuntimeState`, `promptLevel`, stage prompts, `executorModelPolicy`, `maxRuntimeChars`, `agent.test(...)`, `llmQuery(...)`, `recursionOptions`, and long-running runtime behavior. See [agent setup](agent.md) for child agents, tools, clarification, and `bubbleErrors`; [observability](agent-observability.md) for callbacks/logs; [memory and skills](agent-memory-skills.md) for persistent orientation, retrieval, and skill loading.
 
 ## Use These Defaults
 
@@ -114,6 +114,8 @@ The five embedded JavaScript profiles ([PR #922](https://github.com/ax-llm/ax/pu
 Use `result_policy("data")` for Python/Rust builders and C++ `Tool`, `WithResultPolicy("data")` on Go `Tool`, or `resultPolicy("data")` on Java `Tool.Builder`. These are tagged-source observations, not local generated-package verification.
 
 For generated context-field prompt limits, `autoUpgrade` switches, Context Metadata type labels, and `inspectRuntime` under `lean` or `adaptive`, see [generated 25.4.18 contracts](llm.md#generated-25418-contracts) and [PR #945](https://github.com/ax-llm/ax/pull/945). These align specific generated behaviors with TypeScript, not the entire agent option surface.
+
+For post-actor `discover(...)` validation and recovery, see [generated 25.4.19 contracts](llm.md#generated-25419-contracts).
 
 ## Context Policy Presets
 
