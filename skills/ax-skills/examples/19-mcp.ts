@@ -994,7 +994,7 @@ export const examples: readonly Example[] = [
         };
       } finally {
         abort.abort(new Error('Owned Flow fixture cleanup'));
-        await Promise.allSettled([...(request ? [request] : []), ...pendingIO]);
+        await Promise.allSettled([...(request === undefined ? [] : [request]), ...pendingIO]);
         try {
           await client.close();
         } finally {

@@ -31,10 +31,10 @@ import {
 } from '@ax-llm/ax';
 import { metrics, ROOT_CONTEXT, trace } from '@opentelemetry/api';
 import {
-  BasicTracerProvider,
   InMemorySpanExporter,
   SimpleSpanProcessor,
-} from '@opentelemetry/sdk-trace-base';
+  TracerProvider,
+} from '@opentelemetry/sdk-trace';
 import { type Example, options, scriptedAI } from './support.ts';
 
 // These are deterministic model outputs, not evidence of model quality. All
@@ -1013,11 +1013,10 @@ flowchart TD
     ],
     modes: ['offline'],
     async run(ctx) {
-      // Requires @opentelemetry/api 1.9.0 and sdk-trace-base 2.0.1.
       // This is the SDK's real in-memory exporter, not an external collector.
       const exporter = new InMemorySpanExporter();
-      const provider = new BasicTracerProvider({
-        spanProcessors: [new SimpleSpanProcessor(exporter)],
+      const provider = new TracerProvider({
+        spanProcessors: [new SimpleSpanProcessor({ exporter })],
       });
       const tracer = provider.getTracer('ax-flow-offline-example', '1.0.0');
       // Local injection avoids registering an OTel global or changing axGlobals.
@@ -1764,7 +1763,7 @@ flowchart TD
         control.abort();
         for (const record of records)
           if (record.started) record.barrier.reject(control.signal.reason);
-        await Promise.allSettled([...(request ? [request] : []), ...hostWork]);
+        await Promise.allSettled([...(request === undefined ? [] : [request]), ...hostWork]);
         await Promise.all(
           records.filter((record) => record.started).map((record) => record.closeBarrier.promise),
         );
