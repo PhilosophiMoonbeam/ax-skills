@@ -1,6 +1,6 @@
 # Ax Skills Collection
 
-One progressive-disclosure skill for designing and implementing TypeScript applications with `@ax-llm/ax` **25.4.19**, grounded in official guidance and authored synthesis. Use terse Standard Technical English: remove repetition, not distinct contracts, constraints, examples or warnings.
+One progressive-disclosure skill for designing and implementing TypeScript applications with `@ax-llm/ax` **25.4.20**, grounded in official guidance and authored synthesis. Use terse Standard Technical English: remove repetition, not distinct contracts, constraints, examples or warnings.
 
 ## Design first, then implement
 
@@ -15,7 +15,7 @@ The collection has four disclosure layers:
 | 18 implementation references | Source-derived API contracts, constraints, examples and specialist behavior | Only the guides needed for the task |
 | [39 executable modules](skills/ax-skills/examples/INDEX.md) | Runnable core contracts, selected mechanisms, five architectural compositions and four general decision-pattern cases | Only the selected module/case after its owning guide |
 
-The architecture guide is authored, source-grounded synthesis, not an official API quotation or a runtime guarantee. Implementation references distinguish published guidance, shipped TypeScript behavior and generated-source scope. Load the owning guides, not the entire corpus. See the [Ax 25.4.19 update](#ax-25419-update) for current release and fixture routes.
+The architecture guide is authored, source-grounded synthesis, not an official API quotation or a runtime guarantee. Implementation references distinguish published guidance, shipped TypeScript behavior and generated-source scope. Load the owning guides, not the entire corpus. See the [Ax 25.4.20 update](#ax-25420-update) for current release and fixture scope.
 
 For semantic decisions, start with [architecture](skills/ax-skills/references/architecture.md) to separate deterministic facts, bounded atomic judgments and host-owned policy/effects. Use [typed decisions](skills/ax-skills/references/typesafe.md) for candidate selection, question/state design, scoring, verification and provider-specific contracts; then select [39-decision-patterns.ts](skills/ax-skills/examples/39-decision-patterns.ts). Use the [feedback lifecycle](skills/ax-skills/references/typesafe.md#feedback-data-flywheel) for provenance, held-out evaluation and promotion. Generation, Flow and optimization remain complementary mechanisms, not substitutes for authority or evaluation.
 
@@ -49,7 +49,7 @@ bun run --no-env-file --cwd skills/ax-skills/examples offline 01-signatures
 bun run --no-env-file --cwd skills/ax-skills/examples offline
 ```
 
-For an installed skill, run from the directory containing `SKILL.md` with `--cwd examples`. Frozen install writes `node_modules` without lifecycle scripts, including Ax skill setup. The commands disable automatic `.env` loading. `check` runs strict Biome CI and TypeScript; `typecheck`, `lint` and `format` are also available. `build:browser` uses Bun's bundler. The lockfile pins Ax, Ax Tools and the Ax Vercel provider at **25.4.19**.
+For an installed skill, run from the directory containing `SKILL.md` with `--cwd examples`. Frozen install writes `node_modules` without lifecycle scripts, including Ax skill setup. The commands disable automatic `.env` loading. `check` runs strict Biome CI and TypeScript; `typecheck`, `lint` and `format` are also available. `build:browser` uses Bun's bundler. The lockfile pins Ax, Ax Tools and the Ax Vercel provider at **25.4.20**.
 
 The declared inventory is **261 cases across 39 modules**. `list` reports exact IDs, modes and per-mode runtimes (`bun` or `node`). Select an exact case ID or module basename, not a prefix or glob. Execution selects the requested mode and runtime; an exact ID in the other runtime reports the correct script.
 
@@ -76,9 +76,9 @@ Supported/exported modes are not exercised acceptance. Report actual typecheck, 
 
 ## Official bundle and local mapping
 
-The [local source refresh `6605958`](https://github.com/PhilosophiMoonbeam/ax-skills/commit/6605958f54df6ed36ad5003786d7986624069346) changes only 17 frontmatter version lines. The **39 supplied originals** total **859,781 bytes and 17,184 lines** (`bytes.splitlines()`). The **19-file progressive bundle** at `upstream/ax-llm` has **403,028 bytes and 8,144 lines**. All 19 members match the [progressive archive](https://axllm.dev/typescript/.well-known/agent-skills/ax-llm/skill.tar.gz) selected by the [official index](https://axllm.dev/typescript/.well-known/agent-skills/index.json); compressed SHA-256: `9c40526a0cee8ad32febab52bf27a1a1433b05535cb8482289145f2446201b00`. The archive excludes the other 20 originals: 17 specialist wrappers and three nested Typesafe copies.
+The [local source refresh `1b239af`](https://github.com/PhilosophiMoonbeam/ax-skills/commit/1b239af8065ac5b8552a4312f65ddef952504c30) changes only 17 frontmatter version lines. The **39 supplied originals** total **859,781 bytes and 17,184 lines** (`bytes.splitlines()`). The **19-file progressive bundle** at `upstream/ax-llm` has **403,028 bytes and 8,144 lines**. All 19 members match the [progressive archive](https://axllm.dev/typescript/.well-known/agent-skills/ax-llm/skill.tar.gz) selected by the [official index](https://axllm.dev/typescript/.well-known/agent-skills/index.json); compressed SHA-256: `c543d9aefb31bdbfbdbdb3ca0cbe710161baf73b3bdf8224adbe7db4762f9b91`. The archive excludes the other 20 originals: 17 specialist wrappers and three nested Typesafe copies.
 
-All 39 supplied blobs match the [Ax 25.4.19 tag tree](https://github.com/ax-llm/ax/tree/5783d5b60068d55e584e4f8daa78e28775ccb289). [Exact npm metadata](https://registry.npmjs.org/@ax-llm%2fax/25.4.19) identifies the same commit as `gitHead`; the observed core tarball SHA-256 is `6e85fb37f657568e22ac47a1073cea40729c0a0f64c719efe121c3aa5916d990`. Use the archive for published wording, the tag for release source and the npm package for shipped TypeScript behavior.
+All 39 supplied blobs match the [Ax 25.4.20 tag tree](https://github.com/ax-llm/ax/tree/6deafbbc777ba85250fda88ef318a0c77c5af6ae). [Exact npm metadata](https://registry.npmjs.org/@ax-llm%2fax/25.4.20) identifies the same commit as `gitHead`; the observed core tarball SHA-256 is `aea13f05acf55ccc4b378b2a463bd416fd2a8efd2788ce06fc4d00f8f3e362d8`. Use the archive for published wording, the tag for release source and the npm package for shipped TypeScript behavior.
 
 The heading partition of the original 39 files, excluding the supplement, has **691 occurrences: 353 exact unique units and 338 duplicates**.
 
@@ -86,9 +86,13 @@ The unchanged official TypeSafe supplement adds **18,085 bytes and 288 lines**, 
 
 Source paths in the table are relative to `upstream/`; destinations are relative to `skills/ax-skills/`. Distributed Markdown links resolve from their containing file. One master directly routes all 19 local references: 18 implementation guides plus authored architecture synthesis. Only `skills/ax-skills/` is distributed; upstream files are reference inputs, not active entrypoints.
 
+## Ax 25.4.20 update
+
+The upstream skill snapshot changes only version lines. Custom guide and example bodies are unchanged. See the [official 25.4.20 release notes](https://github.com/ax-llm/ax/releases/tag/25.4.20) for SDK and generated-port changes, and the [runtime boundaries](skills/ax-skills/examples/INDEX.md#25420-release-and-runtime-boundaries) for local fixture scope.
+
 ## Ax 25.4.19 update
 
-See the [25.4.19 release](https://github.com/ax-llm/ax/releases/tag/25.4.19) and [runtime boundaries](skills/ax-skills/examples/INDEX.md#25419-release-and-runtime-boundaries).
+These routes record release origin. See the [25.4.19 release](https://github.com/ax-llm/ax/releases/tag/25.4.19) and [25.4.19 runtime boundaries](skills/ax-skills/examples/INDEX.md#25419-release-and-runtime-boundaries).
 
 - **TypeScript:** [#946](https://github.com/ax-llm/ax/pull/946) ships the previously post-tag [constructor `skillsCatalog` normalization](skills/ax-skills/references/agent-memory-skills.md#static-catalog-no-callback) and adds bounded upstream CI checks of TypeScript and generated agent option shapes. Select [`14-memory-skills/catalog-normalization`](skills/ax-skills/examples/14-memory-skills.ts) for the Bun offline case.
 - **Generated ports:** [#950](https://github.com/ax-llm/ax/pull/950) makes discovery runtime failures recoverable actor-step errors in the [generated runtime contract](skills/ax-skills/references/llm.md#generated-25419-contracts). It does not change TypeScript or add a local port fixture.
@@ -225,9 +229,9 @@ The final **original-versus-new full semantic coverage review** must account for
 
 Separately exercise pre-development design and implementation scenarios: select generation versus agents versus flows versus event resumption; assign context/state and side-effect ownership; choose retrieval versus compaction versus optimization; then implement cross-cutting tasks such as agent + MCP, provider + structured outputs, audio + generation, and event-driven agent/flow resumption using only the master and selected guides. Review architecture synthesis for source grounding, explicit assumptions and unsupported guarantees. Verify narrow tasks do not require unrelated guides and overlapping tasks can load several.
 
-The [coverage audit](skills/ax-skills/assets/coverage-audit.json) and [examples audit](skills/ax-skills/assets/examples-audit.json) bind judgments and observed results to their exact inputs, revisions and runtime scope. Prior votes and runs, including 25.4.17 evidence, remain historical. The producer's integration check is not independent review. Triage labels are not accepted semantic verdicts, and offline checks do not qualify live providers or generated runtimes.
+The in-tree [coverage audit](skills/ax-skills/assets/coverage-audit.json) and [examples audit](skills/ax-skills/assets/examples-audit.json) bind 25.4.20 judgments and observed results to their exact inputs, revisions and runtime scope. Prior votes and runs remain historical. The producer's integration check is not independent review. Triage labels are not accepted semantic verdicts, and offline checks do not qualify live providers or generated runtimes.
 
-The last 25.4.18 [coverage receipt](https://github.com/PhilosophiMoonbeam/ax-skills/blob/9bce963b32764e3fd21328971aa28bb8b9039f17/skills/ax-skills/assets/coverage-audit.json) and [examples receipt](https://github.com/PhilosophiMoonbeam/ax-skills/blob/9bce963b32764e3fd21328971aa28bb8b9039f17/skills/ax-skills/assets/examples-audit.json) remain historical, not 25.4.19 acceptance.
+The 25.4.19 [coverage receipt](https://github.com/PhilosophiMoonbeam/ax-skills/blob/566321249c8b26ff6a8de31756a19b65a9792b3c/skills/ax-skills/assets/coverage-audit.json) and [examples receipt](https://github.com/PhilosophiMoonbeam/ax-skills/blob/566321249c8b26ff6a8de31756a19b65a9792b3c/skills/ax-skills/assets/examples-audit.json) are historical, not 25.4.20 acceptance. The [25.4.18 receipts](https://github.com/PhilosophiMoonbeam/ax-skills/commit/9bce963b32764e3fd21328971aa28bb8b9039f17) are also historical.
 
 Aggregate corpus compression is not task-level quality. A smaller complete collection can still omit a critical constraint, make a poor architectural choice or load irrelevant guides. Evaluate semantic completeness, design correctness and actual selected-guide disclosure separately. Report size/token measurements only with the measured snapshot, tokenizer and load composition; no density percentage or historical token count establishes current acceptance. Documentation checks do not certify live provider behavior, generated-language parity or application correctness.
 

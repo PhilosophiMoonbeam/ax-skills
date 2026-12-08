@@ -1,6 +1,6 @@
 # AxAgent RLM Runtime, Context Policy, and Semantic Queries
 
-Source API snapshot: `@ax-llm/ax` 25.4.19. Use for RLM code execution, `AxJSRuntime`, `contextFields`, `contextPolicy`, `liveRuntimeState`, `promptLevel`, stage prompts, `executorModelPolicy`, `maxRuntimeChars`, `agent.test(...)`, `llmQuery(...)`, `recursionOptions`, and long-running runtime behavior. See [agent setup](agent.md) for child agents, tools, clarification, and `bubbleErrors`; [observability](agent-observability.md) for callbacks/logs; [memory and skills](agent-memory-skills.md) for persistent orientation, retrieval, and skill loading.
+Source API snapshot: `@ax-llm/ax` 25.4.20. Use for RLM code execution, `AxJSRuntime`, `contextFields`, `contextPolicy`, `liveRuntimeState`, `promptLevel`, stage prompts, `executorModelPolicy`, `maxRuntimeChars`, `agent.test(...)`, `llmQuery(...)`, `recursionOptions`, and long-running runtime behavior. See [agent setup](agent.md) for child agents, tools, clarification, and `bubbleErrors`; [observability](agent-observability.md) for callbacks/logs; [memory and skills](agent-memory-skills.md) for persistent orientation, retrieval, and skill loading.
 
 ## Use These Defaults
 

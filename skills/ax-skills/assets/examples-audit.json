@@ -1,29 +1,29 @@
 {
   "schema_version": 5,
   "format": "ax-skills executable example receipts",
-  "snapshot_version": "25.4.19",
+  "snapshot_version": "25.4.20",
   "historical_baseline": {
-    "commit": "9bce963b32764e3fd21328971aa28bb8b9039f17",
+    "commit": "566321249c8b26ff6a8de31756a19b65a9792b3c",
     "path": "skills/ax-skills/assets/examples-audit.json",
-    "sha256": "e9bce1d991a8387fe602d50b105d1d30207e9899b3525d278907d74df20e2fb6",
-    "bytes": 278437,
-    "snapshot_version": "25.4.18",
+    "sha256": "ab6db7c326d66ed2bb1063f970a2b705f414daed7016d681b4d84f71ec57574d",
+    "bytes": 279277,
+    "snapshot_version": "25.4.19",
     "schema_version": 5,
-    "url": "https://github.com/PhilosophiMoonbeam/ax-skills/blob/9bce963b32764e3fd21328971aa28bb8b9039f17/skills/ax-skills/assets/examples-audit.json",
-    "scope": "Immutable 25.4.18 receipts; prior judgments and observations are historical."
+    "url": "https://github.com/PhilosophiMoonbeam/ax-skills/blob/566321249c8b26ff6a8de31756a19b65a9792b3c/skills/ax-skills/assets/examples-audit.json",
+    "scope": "Immutable 25.4.19 receipt; its judgments and observations remain historical."
   },
   "current": {
     "source_snapshot": {
       "package": "@ax-llm/ax",
-      "version": "25.4.19",
-      "git_commit": "5783d5b60068d55e584e4f8daa78e28775ccb289",
+      "version": "25.4.20",
+      "git_commit": "6deafbbc777ba85250fda88ef318a0c77c5af6ae",
       "index_url": "https://axllm.dev/typescript/.well-known/agent-skills/index.json",
       "archive_url": "https://axllm.dev/typescript/.well-known/agent-skills/ax-llm/skill.tar.gz",
-      "archive_sha256": "9c40526a0cee8ad32febab52bf27a1a1433b05535cb8482289145f2446201b00"
+      "archive_sha256": "c543d9aefb31bdbfbdbdb3ca0cbe710161baf73b3bdf8224adbe7db4762f9b91"
     },
     "toolchain": {
       "bun": "1.4.5",
-      "biome": "2.6.8",
+      "biome": "2.6.10",
       "node_compatibility": "v24.15.0"
     },
     "coverage_audit": "skills/ax-skills/assets/coverage-audit.json",
@@ -38,32 +38,30 @@
       "fixtureHTTP": 197,
       "fixtureLoopbackConnections": 0
     },
-    "new_case_ids": [
-      "14-memory-skills/catalog-normalization"
-    ],
+    "new_case_ids": [],
     "updated_case_ids": [],
     "verification": {
       "frozen-install": {
         "command": "bun install --no-env-file --frozen-lockfile",
         "cwd": "skills/ax-skills/examples",
         "exit_code": 0,
-        "elapsed_s": 1.4742,
-        "stdout_sha256": "047141664b87ae5827cc9fdeeed2481db514641a46c95501840c3fa5350f9260",
+        "elapsed_s": 1.6194,
+        "stdout_sha256": "8c6746b31c409ecc3df207341fb5a9cb8a9a3dfbade67a1376964861f9027d01",
         "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
       },
       "strict-check": {
         "command": "bun run --no-env-file check",
         "cwd": "skills/ax-skills/examples",
         "exit_code": 0,
-        "elapsed_s": 5.1942,
+        "elapsed_s": 0.8011,
         "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "stderr_sha256": "fc44c7d8c1d67ce6d859373dd833904457132d92f6d934b4fb96b3a8fb12f084"
+        "stderr_sha256": "ec28328277eac2d55c1aed3f58b207ec6015ca5d618ead46e25db6b8da2e2e8d"
       },
       "cli-list": {
         "command": "bun run --no-env-file list",
         "cwd": "skills/ax-skills/examples",
         "exit_code": 0,
-        "elapsed_s": 0.3194,
+        "elapsed_s": 0.2602,
         "stdout_sha256": "20a83c203b23869d14513b3f61930cf2df41f78ad962ad391e94386f89495654",
         "stderr_sha256": "477ff7531370cc8edff4a5201619f1f5e75c1d5d1ac4ce02d61d932e1c39ae7f"
       },
@@ -71,23 +69,23 @@
         "command": "bun run --no-env-file offline",
         "cwd": "skills/ax-skills/examples",
         "exit_code": 0,
-        "elapsed_s": 6.6655,
-        "stdout_sha256": "662a378f2786abeb98502d4f4a1e9cb11e8821b4e4d187b15d0ef196fb83b4e3",
-        "stderr_sha256": "3a8d3effd36501001b992869aca910779a5cf303d73f0308ef349d7448ca7245"
+        "elapsed_s": 6.8419,
+        "stdout_sha256": "18b27e6d6c11261b39a0db207d2d4de5c5db1b8cc685de69202af8d6d0348162",
+        "stderr_sha256": "27384a74a50e21e9e2a38732b95cc651ede5565618e7fb74bb3bc3acffd5f371"
       },
       "sqlite-setup": {
         "command": "bun run --no-env-file setup:sqlite",
         "cwd": "skills/ax-skills/examples",
         "exit_code": 0,
-        "elapsed_s": 0.1378,
+        "elapsed_s": 0.1246,
         "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "stderr_sha256": "d9c4339c034c96ddcd47eda0c0631aea3c7cd47d506112732e395cef61c5d083"
+        "stderr_sha256": "8645b363fc3a7986bc74d05d5ef64d75907669ee50228d7207555d6e188c0a34"
       },
       "offline-node": {
         "command": "bun run --no-env-file offline:node",
         "cwd": "skills/ax-skills/examples",
         "exit_code": 0,
-        "elapsed_s": 0.8602,
+        "elapsed_s": 0.7971,
         "stdout_sha256": "fa6ae3dbe5f8066958a1860ed400780cac56abfc00c3bee4750d3ba8c92c598f",
         "stderr_sha256": "1e637edede20565252400fb5a18aa581ab8f33616c41f2ccc726d00d9c62f31a"
       },
@@ -95,8 +93,8 @@
         "command": "bun run --no-env-file build:browser",
         "cwd": "skills/ax-skills/examples",
         "exit_code": 0,
-        "elapsed_s": 0.0933,
-        "stdout_sha256": "be5ff8646766f5eb42e0efe8453986df4bbc1734aea90e33fc21fe49d745f718",
+        "elapsed_s": 0.0811,
+        "stdout_sha256": "ab70e9e9fe06081198d80702aff512f958fc1f08afe0163ec6cc8a7794a6d6a5",
         "stderr_sha256": "ca5d824799ed65713b653ab3707efcbc50a0c5693e80d4abc512aed1316cdcf2"
       }
     },
@@ -162,8 +160,8 @@
         "bytes": 39659
       },
       "skills/ax-skills/examples/16-flow.ts": {
-        "sha256": "5d57740fcd8c73a3c69d26c2ed679b4367ad9696d5070e80958e701228ebdae2",
-        "bytes": 70936
+        "sha256": "bb91bb9a0d713c12786b664accf7d04158e1b0134bd02718cef2d90d9a4647b5",
+        "bytes": 70870
       },
       "skills/ax-skills/examples/17-events.ts": {
         "sha256": "188a2ab2473f66292b57a0ce4398d3594565b8325b07a1aa256fd5f3b1137d9a",
@@ -174,8 +172,8 @@
         "bytes": 17098
       },
       "skills/ax-skills/examples/19-mcp.ts": {
-        "sha256": "216c0f384ffb5c7b3c0a2cb8edae274d757014aab56fdc26d167f9fc1ed8fcaa",
-        "bytes": 54000
+        "sha256": "17eb08dce1047a5a56a3da3449bad070b472320d2f693d82f2f21bf672214753",
+        "bytes": 54014
       },
       "skills/ax-skills/examples/20-mcp-host.ts": {
         "sha256": "e08ecbd3b49ea58d8efd85a3846218dc92dc96d2ab0fa43497a4ffaf67d9de1e",
@@ -258,15 +256,15 @@
         "bytes": 28275
       },
       "skills/ax-skills/examples/INDEX.md": {
-        "sha256": "e530933d46edca9b7d4d68f836d2203d88a244b5a172b5c3fed7e32eb05a5876",
-        "bytes": 39701
+        "sha256": "4bb71bacf8512b28252474c063ea959303729cba6e7578aa82dba9235d5b1987",
+        "bytes": 40165
       },
       "skills/ax-skills/examples/biome.jsonc": {
-        "sha256": "9a92ca5fc32e35ed6c049e63189052ce9acb66d7f9f42ee11563e6d419a5fac6",
-        "bytes": 1121
+        "sha256": "2990cfa710baacd21c56a45eb5c04c02815a3159adea18ebc300a54d548aa6bd",
+        "bytes": 1122
       },
       "skills/ax-skills/examples/browser/chrome-ai.html": {
-        "sha256": "34d9afbb866e46a5aa9b7aa63718938c85d8cab81ba93303f3d8d17f4b9a2eff",
+        "sha256": "33b941163c47a38d0c56cd028b2f8b023342ca1b8a471efda47dc0ebf4032beb",
         "bytes": 7753
       },
       "skills/ax-skills/examples/browser/chrome-ai.ts": {
@@ -274,16 +272,16 @@
         "bytes": 7723
       },
       "skills/ax-skills/examples/bun.lock": {
-        "sha256": "01a99cf2ecf188c354b9fc08bd9eef4df712563f2a52abbc58e9aa7b0fd2e905",
-        "bytes": 15673
+        "sha256": "79be7b6d73184fbfb794718f728e8cfee8b57062dae357da4cbff3ce1298c24a",
+        "bytes": 21177
       },
       "skills/ax-skills/examples/bunfig.toml": {
         "sha256": "8d6f83a7b64349882d96b7d51ff609704807916dd0bc924abefb42fa1cc0cf4a",
         "bytes": 44
       },
       "skills/ax-skills/examples/package.json": {
-        "sha256": "71b146efe8ad12f65591272615760212633f2d59a1e5c695bcc541b6630eea7d",
-        "bytes": 1835
+        "sha256": "94934571c635067aa993e14ec2790bfc71ca5418bc4e56cdebeafad5d441642f",
+        "bytes": 1834
       },
       "skills/ax-skills/examples/run.ts": {
         "sha256": "5b524aa584a1a0caf2b05d98985e86fd4b31f0508d1cd33e3d236d9250c31257",
@@ -4735,9 +4733,9 @@
           "path": "16-flow.ts",
           "lines": [
             1001,
-            1107
+            1106
           ],
-          "sha256": "dd358b416d0d349baf47398013776cac57bc8c04996d6fedab69596595468d1c"
+          "sha256": "e472ae8ab546cbe15826a027364d1e4217add2b9d7b19d02efe7bb388cf31619"
         },
         "observed": {
           "mode": "offline",
@@ -4770,8 +4768,8 @@
         "source": {
           "path": "16-flow.ts",
           "lines": [
-            1108,
-            1335
+            1107,
+            1334
           ],
           "sha256": "949c611bca329dc90f6b5f68925415d077fa975abed8d2bc7174ad4b5b1e9c18"
         },
@@ -4807,8 +4805,8 @@
         "source": {
           "path": "16-flow.ts",
           "lines": [
-            1336,
-            1551
+            1335,
+            1550
           ],
           "sha256": "f3a607f3d5da142b5bb4a5fc66e0e30459fe04384fc6fd71434fcf3457ce3634"
         },
@@ -4844,10 +4842,10 @@
         "source": {
           "path": "16-flow.ts",
           "lines": [
-            1552,
-            1775
+            1551,
+            1774
           ],
-          "sha256": "34071ad37434d0cc687f794944c2bb05998150fb319ed1627ecafbc239c92428"
+          "sha256": "4bcd1f4cbcf7ec2bb97e24719a3560b95c96cc2d6e6b5cda8fa82d36efe7081b"
         },
         "observed": {
           "mode": "offline",
@@ -5461,7 +5459,7 @@
             795,
             1007
           ],
-          "sha256": "cdd17978b3e06f24d0dbaf3f46e3421dbafd6c8ee2080dc16d618127c0f0665b"
+          "sha256": "0e3c34a8eef7a25c4ccd4ec54bf34b322d8e5e602be2af6a58bf157df9d82c9f"
         },
         "observed": {
           "mode": "offline",
@@ -6733,7 +6731,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "8a45769f7498bfdb93e90a386124ece837d69d16a3d90d2b58c2256cfff81e10"
+          "result_sha256": "ad2bf9165fe5fedb51b076bfff3d1fdc14f081c374d903e5c586a56fdcdd346d"
         }
       },
       {
@@ -6769,7 +6767,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "fcfd0cc4005896d1febb87c30da7e9dcf6df46a39356aa9c35a4bb7e5f99a263"
+          "result_sha256": "155e76edd48c6d119f383f020db1a8a0184ee5b2a933b1122ccdf283424f0a45"
         }
       },
       {
@@ -6804,7 +6802,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "9f7cd615847e67d817b51b5197f98caeade607b934dcae42f938b7905be30003"
+          "result_sha256": "e5ded3e6f28c31b8be228a332a4c1c137b4d60033c695b74186b287dbb221a26"
         }
       },
       {
@@ -9550,8 +9548,9 @@
       }
     ],
     "limits": [
-      "Case hashes cover exact TypeScript object-literal source; result hashes cover compact UTF-8 JSON with sorted object keys. All 260 earlier case bodies are unchanged; this release records fresh offline execution.",
-      "Offline fixtures use scripted/provider-protocol I/O, not live models, live audio, production effects, real browser inference, or generated-runtime qualification. Zero model HTTP is not zero network traffic."
+      "No cases were added or edited by this pin refresh. Cases changed before this refresh since the historical receipt: 16-flow/opentelemetry-lifecycle, 16-flow/session-cancel-pending, 19-mcp/native-flow.",
+      "Case hashes cover exact TypeScript object literals. Result hashes cover compact UTF-8 JSON with sorted object keys.",
+      "Offline scripted and local protocol fixtures do not qualify live models, live audio, real browser inference, production effects, or generated runtimes. Zero model HTTP is not zero network traffic."
     ]
   }
 }

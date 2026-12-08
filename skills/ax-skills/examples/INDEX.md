@@ -1,6 +1,6 @@
 # Executable Ax Examples
 
-Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25.4.19**. The declared inventory is **39 flat modules** and **261 cases**; see the [current release routes](#25419-release-and-runtime-boundaries) and the separate [acceptance boundary](#observed-acceptance-boundary). This is an executable layer beside the guides, not another skill or a replacement for API contracts. Links resolve relative to this file; run the commands below from the installed skill root.
+Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25.4.20**. The declared inventory is **39 flat modules** and **261 cases**; see the [current release routes](#25420-release-and-runtime-boundaries) and the separate [acceptance boundary](#observed-acceptance-boundary). This is an executable layer beside the guides, not another skill or a replacement for API contracts. Links resolve relative to this file; run the commands below from the installed skill root.
 
 ## Select, then run
 
@@ -137,6 +137,10 @@ These cases use injected I/O, not live services or model-quality evidence. Follo
 
 For the browser surface, run `bun run --no-env-file --cwd examples build:browser` to bundle with Bun, serve `examples/browser/` with a local static HTTP server and open `chrome-ai.html`. `check` includes this entry. Only a compatible Chrome profile can run its local model; scripted adapter fixtures and an unavailable-state rendering do not establish Gemini Nano inference. No model session or download starts on import.
 
+## 25.4.20 release and runtime boundaries
+
+The upstream skill snapshot changes only version lines. Custom guide and example bodies are unchanged; this refresh adds no cases or generated-port qualification. See the [official 25.4.20 release notes](https://github.com/ax-llm/ax/releases/tag/25.4.20) for SDK and generated-port changes.
+
 ## 25.4.19 release and runtime boundaries
 
 Select the Bun offline-only case [`14-memory-skills/catalog-normalization`](14-memory-skills.ts) for [constructor `skillsCatalog` normalization](../references/agent-memory-skills.md#static-catalog-no-callback): skip blank names and fall back from blank IDs. [#946](https://github.com/ax-llm/ax/pull/946) ships these previously post-tag rules and adds bounded upstream option-shape CI.
@@ -246,9 +250,9 @@ The protocol/playbook rows need only the pinned SDK, scripted AI and owned local
 
 ## Observed acceptance boundary
 
-See the [examples audit](../assets/examples-audit.json) and [coverage audit](../assets/coverage-audit.json) for recorded commands, revisions, runtime scope and results. The declared inventory above is not an execution receipt.
+See the in-tree [examples audit](../assets/examples-audit.json) and [coverage audit](../assets/coverage-audit.json) for exact 25.4.20 evidence, including recorded commands, revisions, runtime scope and results. The declared inventory above is not an execution receipt.
 
-The [25.4.18 receipt commit](https://github.com/PhilosophiMoonbeam/ax-skills/commit/9bce963b32764e3fd21328971aa28bb8b9039f17) remains evidence for that release, not 25.4.19 acceptance.
+The [25.4.19 receipt commit](https://github.com/PhilosophiMoonbeam/ax-skills/commit/566321249c8b26ff6a8de31756a19b65a9792b3c) and [25.4.18 receipt commit](https://github.com/PhilosophiMoonbeam/ax-skills/commit/9bce963b32764e3fd21328971aa28bb8b9039f17) remain historical, not 25.4.20 acceptance.
 
 The historical [examples audit](https://github.com/PhilosophiMoonbeam/ax-skills/blob/746b05a20856db0e835ca1e0307c797e6e8f571d/skills/ax-skills/assets/examples-audit.json) and [coverage audit](https://github.com/PhilosophiMoonbeam/ax-skills/blob/746b05a20856db0e835ca1e0307c797e6e8f571d/skills/ax-skills/assets/coverage-audit.json) receipts for root task `ax-skills-b6v` cover the published 25.4.13 integration at `8488a0f9afea4af0ca482a0eb8503cb3e7ba7b34`, not the Bun 1.4.5/Biome migration or later edits. On **2026-11-19 UTC**, CLI discovery listed **242 cases in 39 modules**; the separate full offline run used the old `node --import tsx run.ts` script, executed all 242 and exited 0. It recorded **zero model HTTP requests**, 197 fixture HTTP requests and 53 loopback connections. Strict TypeScript and the then-esbuild browser build also exited 0; the build does not qualify browser inference. None of these results establishes live quality, independent review, generated-language parity or whole-root semantic acceptance.
 

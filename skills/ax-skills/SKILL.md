@@ -11,7 +11,7 @@ Use one entrypoint and 19 selectively loaded references. The declared examples i
 
 1. **Design, mechanism selection, or cross-language porting:** read [Architecture](references/architecture.md) first, even for a single subsystem such as retrieval, image localization or audio routing. Then load only the selected specialist sections and relevant example. **Narrow coding or debugging:** go directly to the owning row below. Do not preload every guide or the example corpus.
 2. Prefer `ai()`, `ax()`, `agent()`, `flow()`, `optimize()`, `s()`, `f()` and `fn()` where supported; use specialized classes when required.
-3. This collection combines official Ax guidance with authored design synthesis and scoped TypeScript evidence for `@ax-llm/ax` **25.4.19**. Owning guides distinguish published guidance from released behavior. Check installed declarations; do not infer live provider acceptance or generated-language parity.
+3. This collection combines official Ax guidance with authored design synthesis and scoped TypeScript evidence for `@ax-llm/ax` **25.4.20**. Owning guides distinguish published guidance from released behavior. Check installed declarations; do not infer live provider acceptance or generated-language parity.
 4. Keep credentials in application environment/secret storage, never examples or logs. Before verification inspect scripts and obtain task-required authorization. Prefer local type checks and focused tests; never silently run billed model calls, external services, live audio or state-changing operations. Report only checks actually exercised.
 
 ## Architectural orientation
@@ -49,4 +49,4 @@ Use Architecture to turn these alternatives into a justified design and implemen
 
 ## Working examples
 
-[Examples index](examples/INDEX.md) maps focused cases to their guides, setup, modes and cleanup; see the [25.4.19 routes](examples/INDEX.md#25419-release-and-runtime-boundaries) for current changes. For design, choose an architecture pattern before its composition; for implementation, choose one guide and one case. Read that case's `run(ctx)`, imports and referenced helpers, not the corpus. Offline fixtures exercise SDK behavior, not model quality; live execution requires explicit selection.
+[Examples index](examples/INDEX.md) maps focused cases to their guides, setup, modes and cleanup; see the [25.4.20 routes](examples/INDEX.md#25420-release-and-runtime-boundaries) for current release scope. For design, choose an architecture pattern before its composition; for implementation, choose one guide and one case. Read that case's `run(ctx)`, imports and referenced helpers, not the corpus. Offline fixtures exercise SDK behavior, not model quality; live execution requires explicit selection.
