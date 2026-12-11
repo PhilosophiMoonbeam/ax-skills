@@ -63,7 +63,7 @@ jobs:
           package-manager-cache: false
       - name: Install frozen dependencies
         run: bun install --no-env-file --frozen-lockfile
-      - name: Enable native SQLite
-        run: bun run --no-env-file setup:sqlite
+      - name: Install the native SQLite prebuild
+        run: bun run --no-env-file setup:sqlite:prebuilt
       - name: Run Node-only SQLite and worker permission fixtures
         run: bun run --no-env-file offline:node

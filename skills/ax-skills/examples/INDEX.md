@@ -28,7 +28,7 @@ The frozen install downloads packages and writes `examples/node_modules` with li
 The default `offline` script selects **266** trusted/scripted cases on Bun. The three Node-only cases below complete the **269-case** inventory. Use **Node 24.15.0** (the previously verified exception version) on `PATH`; `offline:node` and `live:node` use Node's native TypeScript type stripping.
 
 ```sh
-bun run --no-env-file --cwd examples setup:sqlite
+bun run --no-env-file --cwd examples setup:sqlite:prebuilt
 bun run --no-env-file --cwd examples offline:node
 ```
 
@@ -38,7 +38,7 @@ bun run --no-env-file --cwd examples offline:node
 | [`30-event-storage/sqlite-restart-sink-redrive`](30-event-storage.ts) | Published Ax Tools hardcodes the native `better-sqlite3` add-on, which Bun rejects. |
 | [`30-event-storage/local-multiworker`](30-event-storage.ts) | The same native add-on is required to exercise the shared local inbox. |
 
-Run `setup:sqlite` only for the two SQLite cases. It prepares only the pinned `better-sqlite3` driver: use a compatible prebuild for the platform and Node version, or provide a native build toolchain (Python 3, a C/C++ compiler and the platform's build tools, such as `make` on Unix). Allow writable local scratch for the test databases. Neither native SQLite nor the permission-case exception makes the Bun lane suitable for running untrusted code.
+Only the two SQLite cases need setup. `setup:sqlite:prebuilt` installs the pinned `better-sqlite3` binary for your Node ABI and platform; it never builds from source. CI uses this path. If there is no compatible prebuild, run `setup:sqlite` with a native build toolchain (Python 3, a C/C++ compiler and platform build tools such as `make`). Allow writable local scratch for the test databases. Neither native SQLite nor the permission-case exception makes the Bun lane suitable for running untrusted code.
 
 ### Opt-in live execution
 

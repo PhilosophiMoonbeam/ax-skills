@@ -23,6 +23,7 @@
     "offline": "bun --no-env-file --no-install run.ts",
     "offline:node": "node run.ts",
     "setup:sqlite": "bun run --no-env-file --cwd node_modules/better-sqlite3 install",
+    "setup:sqlite:prebuilt": "bun run --no-env-file --cwd node_modules/better-sqlite3 prebuild-install",
     "typecheck": "bun --bun --no-env-file --no-install ./node_modules/typescript/bin/tsc --noEmit"
   },
   "overrides": {

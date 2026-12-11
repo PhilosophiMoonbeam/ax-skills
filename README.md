@@ -56,11 +56,11 @@ The declared inventory is **269 cases across 40 modules**. `list` reports exact 
 The default `offline` lane selects **266 Bun cases**. Complete offline acceptance also requires the three `offline:node` cases, using **Node 24.15.0** on `PATH`:
 
 ```sh
-bun run --no-env-file --cwd skills/ax-skills/examples setup:sqlite
+bun run --no-env-file --cwd skills/ax-skills/examples setup:sqlite:prebuilt
 bun run --no-env-file --cwd skills/ax-skills/examples offline:node
 ```
 
-`setup:sqlite` is necessary only for the two native AxSQLite cases: it prepares only `better-sqlite3`, using a compatible Node prebuild or a local native build toolchain. The third case checks the published Ax worker's permission boundary under Node and does not need SQLite. Bun cannot load the published Ax Tools SQLite add-on or enforce the worker boundary demonstrated by that case. Bun fixtures use trusted/scripted input; they do not qualify Bun to run untrusted actor code.
+Only the two native AxSQLite cases need `better-sqlite3`. CI and `setup:sqlite:prebuilt` install the compatible Node binary without compiling from source. If your platform has no prebuild, use `setup:sqlite` with the native build toolchain. The third case checks the published Ax worker's permission boundary under Node and does not need SQLite. Bun cannot load this native add-on or enforce that boundary; its fixtures use trusted or scripted inputs.
 
 Offline fixtures exercise actual SDK algorithms and local/injected protocols, not billed providers or real-provider quality. The runner guards fixture `fetch` and Node-compatible socket calls, not all OS egress; these checks are not a security boundary. Browser adapter fixtures and the browser entry do not qualify actual browser-model inference. Audio modules are offline protocol/media fixtures, not real speech or microphone acceptance. SQLite uses native `better-sqlite3`, not Node’s built-in SQLite API. Generic model credentials do not establish audio, image/Box, MCP or OAuth prerequisites.
 
@@ -240,7 +240,7 @@ bun run --no-env-file --cwd scripts validate
 
 These maintenance gates do not require Python. The structural validator checks the one master, its metadata and routes, and the preserved source manifest. To check installer discovery separately, run `bunx --no-env-file --bun skills@latest add ./skills/ax-skills --list` and confirm it lists only `ax-skills`. Python remains relevant to optional upstream model training or building native SQLite without a prebuilt binary, not to these maintenance gates.
 
-Run `check`, `list`, `offline`, `setup:sqlite` followed by `offline:node`, and `build:browser` with the examples cwd above. The offline gate targets the declared 269 cases (266 Bun, three Node); no live call is part of this gate. Inspect host discovery and the actual master and selected guide routes, not just labels.
+With the examples directory as the working directory, run `check`, `list`, `offline`, `setup:sqlite:prebuilt`, `offline:node`, and `build:browser`. The 269 offline cases (266 Bun, three Node) make no live calls. Inspect host discovery and the actual master and selected guide routes, not just labels.
 
 Bind current receipts to all 41 official originals, the unchanged supplement and the applicable release material. Record exact-byte scope, wrapper-only guidance, source discrepancies and changed-target dispositions separately from semantic judgments. A full semantic review would require a current partition from actual bytes and resolution of missing, incorrect, uncertain or conflicting findings; exact-byte receipts and delta triage do not establish full-current coverage. Keep the **447-unit full review** and **26-hunk pre-integration source-delta triage** historical. A destination-only Markdown migration retains historical applicability only if a certificate proves identical resolved targets and unchanged API prose, headings and code fences.
 
