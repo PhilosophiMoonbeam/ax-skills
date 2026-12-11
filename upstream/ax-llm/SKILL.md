@@ -1,7 +1,7 @@
 ---
 name: ax-llm
 description: Build or debug TypeScript LLM applications with @ax-llm/ax. Use for Ax providers, structured generation, signatures, agents and tools, memory, MCP, workflows, audio, and optimization.
-version: "25.4.20"
+version: "25.6.2"
 ---
 
 # Ax For TypeScript
@@ -32,6 +32,7 @@ installation. Load additional guides when the task crosses into another area.
 | Optimize prompts with BootstrapFewShot or GEPA | [Optimization](references/ax-gepa.md) |
 | Evolve reusable context or learn from run-end feedback | [Playbooks](references/ax-playbook.md) |
 | Improve candidates using reward scores and evaluator feedback | [Refinement](references/ax-refine.md) |
+| Train or fine-tune the model behind a program (RL, GRPO, SFT, Tinker, step servers) | [Training](references/ax-train.md) |
 
 ## Essential Conventions
 
