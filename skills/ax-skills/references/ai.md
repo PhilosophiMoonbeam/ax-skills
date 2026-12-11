@@ -1,6 +1,6 @@
 # AI providers, models, and runtime configuration
 
-Use for `ai()`, deployment profiles, model catalogs/presets, routing and balancing, embeddings, thinking, service tiers, caching, cancellation, and provider-specific request contracts. Prefer short copyable code, not tutorial prose unless requested. Source API snapshot: 25.6.2. Audio task-specific detail belongs in [audio](audio.md); signature design in [signatures](signature.md); agent/runtime design is outside this reference.
+Use for `ai()`, deployment profiles, model catalogs/presets, routing and balancing, embeddings, thinking, service tiers, caching, cancellation, and provider-specific request contracts. Prefer short copyable code, not tutorial prose unless requested. Source API snapshot: 25.6.4. Audio task-specific detail belongs in [audio](audio.md); signature design in [signatures](signature.md); agent/runtime design is outside this reference.
 
 ## Factory and deployment profiles
 
@@ -135,6 +135,25 @@ await gemini.chat({ model: 'tiny', chatPrompt: [{ role: 'user', content: 'Hi' }]
 ```
 
 `config.model` names the provider's default model. Use preset keys such as `'tiny'` or `'simple'` in per-call `model` overrides; preset settings belong in `modelConfig`.
+
+## OpenAI defaults and presets
+
+In TypeScript 25.6.4, `ai({ name: 'openai', apiKey })` sends `gpt-5.4-mini` to Chat Completions when no model is set. Pass a preset helper's return value as `config`; these helpers are not per-call model aliases.
+
+| TypeScript OpenAI Chat configuration | Model |
+|---|---|
+| No model or `axAIOpenAIDefaultConfig()` | `gpt-5.4-mini` |
+| `axAIOpenAICreativeConfig()` | `gpt-5.4-mini` |
+| `axAIOpenAIBestConfig()` | `gpt-5.4` |
+| `axAIOpenAIFastConfig()` | `gpt-5.4-nano` |
+
+The direct TypeScript `ai({ name: 'openai-responses', apiKey })` still sends `gpt-4o` by default, even though the generated profile metadata says `gpt-5.4-mini`. Python, Java, C++, Go, and Rust use that generated default for both `openai` and `openai-responses`. The `azure-openai` profile still defaults to `gpt-5-mini`; Azure routes by `deploymentName` and retires models on its own schedule.
+
+Legacy model enum entries and metadata remain. Ax does not remap an explicit `config.model`, per-call model, or alias target. [Ax PR #995](https://github.com/ax-llm/ax/pull/995) reports that the public OpenAI API returned HTTP 404 `model_not_found` for `gpt-5`, `gpt-5-mini`, and `gpt-5-nano` on 2026-12-11. Replace retired pins deliberately and consult [OpenAI's deprecations](https://platform.openai.com/docs/deprecations) for current status.
+
+Recheck budgets after upgrading. The release PR reports `gpt-5.4-mini` at $0.75 input and $4.50 output per million tokens, versus $0.25 and $2.00 for `gpt-5-mini`. Use current provider pricing for production estimates.
+
+See the [tagged TypeScript config helpers](https://github.com/ax-llm/ax/blob/25.6.4/src/ax/ai/openai/api.ts) and the offline wire fixture [`04-providers/openai-current-defaults`](../examples/04-providers.ts).
 
 ## Model Catalog
 
@@ -872,7 +891,7 @@ Responses uses string `tool_choice` values (`'auto'`, `'none'`, `'required'`) or
 
 ### Native AWS Converse
 
-Install the optional [`@ax-llm/ax-ai-aws-bedrock@25.6.2`](https://www.npmjs.com/package/@ax-llm/ax-ai-aws-bedrock/v/25.6.2) package when native AWS SDK authentication, regional fallback, or non-Mantle Bedrock behavior is required:
+Install the optional [`@ax-llm/ax-ai-aws-bedrock@25.6.4`](https://www.npmjs.com/package/@ax-llm/ax-ai-aws-bedrock/v/25.6.4) package when native AWS SDK authentication, regional fallback, or non-Mantle Bedrock behavior is required:
 
 ```typescript
 import { AxAIBedrock, AxAIBedrockModel } from '@ax-llm/ax-ai-aws-bedrock';

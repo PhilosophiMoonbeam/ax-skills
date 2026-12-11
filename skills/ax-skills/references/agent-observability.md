@@ -1,6 +1,6 @@
 # AxAgent Observability
 
-Use for execution admission, runtime visibility, usage accounting, progress, callbacks, logs, and traces in `@ax-llm/ax`. Source API snapshot: 25.6.2. See [agent authoring](agent.md), [RLM execution and replay](agent-rlm.md), and [memory and skills](agent-memory-skills.md).
+Use for execution admission, runtime visibility, usage accounting, progress, callbacks, logs, and traces in `@ax-llm/ax`. Source API snapshot: 25.6.4. See [agent authoring](agent.md), [RLM execution and replay](agent-rlm.md), and [memory and skills](agent-memory-skills.md).
 
 ## Choose the smallest hook
 

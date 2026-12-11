@@ -15,6 +15,9 @@ import {
   type AxContextCacheRegistryEntry,
   ai,
   ax,
+  axAIOpenAIBestConfig,
+  axAIOpenAICreativeConfig,
+  axAIOpenAIFastConfig,
   axAIProfiles,
   axGetAIProfile,
   axGetSupportedAIModels,
@@ -1991,6 +1994,84 @@ export const examples: readonly Example[] = [
         lastRoutedModel: routed.getLastUsedChatModel(),
         scope: 'OpenAI-compatible HTTP adapters only; no native AWS client or live endpoint.',
       };
+    },
+  },
+  {
+    id: '04-providers/openai-current-defaults',
+    title: 'Check OpenAI defaults and presets on the wire',
+    features: ['openai-chat-default', 'openai-config-presets', 'provider-specific-defaults'],
+    modes: ['offline'],
+    async run(ctx) {
+      const apiURL = 'https://fixture.invalid/v1';
+      const chatURL = `${apiURL}/chat/completions`;
+      const responsesURL = `${apiURL}/responses`;
+      const azureURL =
+        'https://fixture.openai.azure.com/openai/deployments/fixture-deployment/chat/completions';
+      const requests: { endpoint: string; model: unknown }[] = [];
+      const fetch: typeof globalThis.fetch = async (target, init) => {
+        const url = new URL(String(target));
+        const endpoint = `${url.origin}${url.pathname}`;
+        const request = body(init);
+        requests.push({ endpoint, model: request.model });
+        if (endpoint === responsesURL) {
+          assert.ok(Array.isArray(request.input));
+          return Response.json({
+            id: 'fixture-response',
+            status: 'completed',
+            model: 'gpt-4o',
+            output: [
+              {
+                id: 'fixture-message',
+                type: 'message',
+                role: 'assistant',
+                content: [{ type: 'output_text', text: 'Answer: 4', annotations: [] }],
+              },
+            ],
+            usage: { input_tokens: 12, output_tokens: 3, total_tokens: 15 },
+          });
+        }
+        assert.ok(
+          endpoint === chatURL || endpoint === azureURL,
+          `Unexpected endpoint: ${endpoint}`,
+        );
+        assert.ok(Array.isArray(request.messages));
+        return chatResponse();
+      };
+      const common = { apiKey: 'fixture-only', options: { fetch } };
+      const openai = { ...common, name: 'openai', apiURL } as const;
+      const services = [
+        ai(openai),
+        ai({ ...openai, config: axAIOpenAICreativeConfig() }),
+        ai({ ...openai, config: axAIOpenAIBestConfig() }),
+        ai({ ...openai, config: axAIOpenAIFastConfig() }),
+        ai({ ...openai, config: { model: AxAIOpenAIModel.GPT5Mini } }),
+        ai({ ...common, name: 'openai-responses', apiURL }),
+        ai({
+          ...common,
+          name: 'azure-openai',
+          resourceName: 'fixture',
+          deploymentName: 'fixture-deployment',
+        }),
+      ];
+      for (const service of services) {
+        const response = completed(
+          await service.chat(
+            { chatPrompt: prompt },
+            { stream: false, abortSignal: ctx.signal, retry: { maxRetries: 0 } },
+          ),
+        );
+        assert.equal(response.results[0]?.content, 'Answer: 4');
+      }
+      assert.deepEqual(requests, [
+        { endpoint: chatURL, model: 'gpt-5.4-mini' },
+        { endpoint: chatURL, model: 'gpt-5.4-mini' },
+        { endpoint: chatURL, model: 'gpt-5.4' },
+        { endpoint: chatURL, model: 'gpt-5.4-nano' },
+        { endpoint: chatURL, model: 'gpt-5-mini' },
+        { endpoint: responsesURL, model: 'gpt-4o' },
+        { endpoint: azureURL, model: 'gpt-5-mini' },
+      ]);
+      return { requests, scope: 'Offline TypeScript request serialization only.' };
     },
   },
   {

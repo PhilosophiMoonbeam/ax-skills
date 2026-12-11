@@ -2,7 +2,7 @@
 
 Use this guide to choose an architecture, justify rejected alternatives and produce an implementation reading plan before writing code. For a narrow API change, use the owning reference directly.
 
-This is **authored synthesis** grounded in official Ax guidance and scoped TypeScript SDK evidence through `@ax-llm/ax` **25.6.2**, not an additional upstream API contract. “Recommend” identifies application design guidance; statements about Ax behavior have specialist destinations below. Check the installed version and declarations before implementation. These TypeScript contracts do not establish generated-language parity.
+This is **authored synthesis** grounded in official Ax guidance and scoped TypeScript SDK evidence through `@ax-llm/ax` **25.6.4**, not an additional upstream API contract. “Recommend” identifies application design guidance; statements about Ax behavior have specialist destinations below. Check the installed version and declarations before implementation. These TypeScript contracts do not establish generated-language parity.
 
 ## 1. Define the Design Deliverable
 

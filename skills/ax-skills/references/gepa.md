@@ -1,6 +1,6 @@
 # GEPA and Pareto optimization
 
-Source API snapshot: `@ax-llm/ax` 25.6.2. Use for `AxGEPA`, global `optimize(...)`, reflective prompt evolution, validationExamples, maxMetricCalls, and generator/flow/agent-tree optimization. Prefer global `optimize(...)`; use direct `AxGEPA` or `AxBootstrapFewShot` only for low-level control. Agent wrapper tuning belongs in [agent optimization](agent-optimize.md), not this agent workflow. Inference-time `bestOfN`/`refine` belongs in [refinement](refine.md); evolving context knowledge belongs in [playbooks](playbook.md).
+Source API snapshot: `@ax-llm/ax` 25.6.4. Use for `AxGEPA`, global `optimize(...)`, reflective prompt evolution, validationExamples, maxMetricCalls, and generator/flow/agent-tree optimization. Prefer global `optimize(...)`; use direct `AxGEPA` or `AxBootstrapFewShot` only for low-level control. Agent wrapper tuning belongs in [agent optimization](agent-optimize.md), not this agent workflow. Inference-time `bestOfN`/`refine` belongs in [refinement](refine.md); evolving context knowledge belongs in [playbooks](playbook.md).
 
 GEPA and bootstrap change exposed prompt components and inference demos, not model weights. For backend SFT or RL, use [Training](train.md). An Ax optimization artifact is not a model checkpoint.
 

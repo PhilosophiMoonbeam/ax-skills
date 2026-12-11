@@ -1,6 +1,6 @@
 # Executable Ax Examples
 
-Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25.6.2**. The declared inventory is **40 flat modules** and **269 cases**; see the [current release routes](#2562-release-and-runtime-boundaries) and the separate [acceptance boundary](#observed-acceptance-boundary). This is an executable layer beside the guides, not another skill or a replacement for API contracts. Links resolve relative to this file; run the commands below from the installed skill root.
+Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25.6.4**. The declared inventory is **41 flat modules** and **271 cases**; see the [current release routes](#2564-release-and-runtime-boundaries) and the separate [acceptance boundary](#observed-acceptance-boundary). This is an executable layer beside the guides, not another skill or a replacement for API contracts. Links resolve relative to this file; run the commands below from the installed skill root.
 
 ## Select, then run
 
@@ -25,7 +25,7 @@ The frozen install downloads packages and writes `examples/node_modules` with li
 
 ### Complete offline acceptance
 
-The default `offline` script selects **266** trusted/scripted cases on Bun. The three Node-only cases below complete the **269-case** inventory. Use **Node 24.15.0** (the previously verified exception version) on `PATH`; `offline:node` and `live:node` use Node's native TypeScript type stripping.
+The default `offline` script selects **268** trusted/scripted cases on Bun. The three Node-only cases below complete the **271-case** inventory. Use **Node 24.15.0** (the previously verified exception version) on `PATH`; `offline:node` and `live:node` use Node's native TypeScript type stripping.
 
 ```sh
 bun run --no-env-file --cwd examples setup:sqlite:prebuilt
@@ -79,7 +79,7 @@ For bounded semantic judgments, start with [Native decisions](../references/type
 
 | Module | Focus | Guide |
 | --- | --- | --- |
-| [04-providers.ts](04-providers.ts) | Provider construction, image output, Hydrogen limits and streaming; DeepSeek Flash defaults, catalog/runtime image discrepancy, native Chat function-only structured mode and forced-choice rejection | [Providers](../references/ai.md#gemini-4-hydrogen), [DeepSeek boundaries](../references/ai.md#deepseek-notes) |
+| [04-providers.ts](04-providers.ts) | Provider construction, OpenAI default migration, image output, Hydrogen limits and streaming; DeepSeek Flash defaults, catalog/runtime image discrepancy, native Chat function-only structured mode and forced-choice rejection | [OpenAI defaults](../references/ai.md#openai-defaults-and-presets), [Hydrogen](../references/ai.md#gemini-4-hydrogen), [DeepSeek boundaries](../references/ai.md#deepseek-notes) |
 | [05-provider-routing.ts](05-provider-routing.ts) | Capability routing and operational balancing | [Providers](../references/ai.md) |
 | [27-provider-replay.ts](27-provider-replay.ts) | Provider replay and cache boundaries | [Providers](../references/ai.md) |
 | [33-browser-ai.ts](33-browser-ai.ts) | Chrome-only adapter fixtures and [browser entry](browser/chrome-ai.html); model inference remains unqualified | [Providers](../references/ai.md#chrome-built-in-ai-typescriptjavascript-only) |
@@ -94,6 +94,7 @@ For bounded semantic judgments, start with [Native decisions](../references/type
 | [11-clarification.ts](11-clarification.ts) | Clarification and continuation state | [Core agents](../references/agent.md) |
 | [12-runtime.ts](12-runtime.ts) | RLM execution, regex completion/retained-variable analysis and division controls; live reads versus exported snapshots | [RLM actor code rules](../references/agent-rlm.md#rlm-actor-code-rules) |
 | [36-custom-runtime.ts](36-custom-runtime.ts) | Real structured-plan runtime, host tools and retained state | [RLM](../references/agent-rlm.md#custom-code-runtimes) |
+| [41-docker-session.ts](41-docker-session.ts) | Injected Docker exec and log stream framing, not a daemon test | [Docker session output](../references/llm.md#docker-session-output) |
 | [13-context.ts](13-context.ts) | Context orientation versus within-run policy | [Context chooser](../references/agent-context.md), [RLM](../references/agent-rlm.md) |
 | [14-memory-skills.ts](14-memory-skills.ts) | Recall, constructor catalog normalization and runtime skill discovery | [Memory and skills](../references/agent-memory-skills.md) |
 | [15-observability.ts](15-observability.ts) | Usage, callbacks and attribution | [Observability](../references/agent-observability.md) |
@@ -138,9 +139,22 @@ These cases use injected I/O, not live services or model-quality evidence. Follo
 
 For the browser surface, run `bun run --no-env-file --cwd examples build:browser` to bundle with Bun, serve `examples/browser/` with a local static HTTP server and open `chrome-ai.html`. `check` includes this entry. Only a compatible Chrome profile can run its local model; scripted adapter fixtures and an unavailable-state rendering do not establish Gemini Nano inference. No model session or download starts on import.
 
+## 25.6.4 release and runtime boundaries
+
+Select one of the two new Bun offline-only TypeScript cases and its owning guide. Both use injected I/O; neither requires a live provider, trainer or Docker daemon.
+
+| Exact case ID / module | Contract to inspect |
+| --- | --- |
+| [`04-providers/openai-current-defaults`](04-providers.ts) | [OpenAI defaults and presets](../references/ai.md#openai-defaults-and-presets): inspect GPT-5.4 variants for native OpenAI Chat, separately from unchanged TypeScript Responses and Azure defaults. |
+| [`41-docker-session/framed-output`](41-docker-session.ts) | [Docker session output](../references/llm.md#docker-session-output): decode framed exec output and logs without leaking header bytes; preserve plain text. |
+
+[25.6.3](https://github.com/ax-llm/ax/releases/tag/25.6.3) ships the core TypeScript Docker fix ([#991](https://github.com/ax-llm/ax/pull/991)); the five generated ports have no Docker session. The Rust and C++ quick-start edits ([#992](https://github.com/ax-llm/ax/pull/992)) are website changes, not client runtime changes. Generated [training guides](../references/train.md) ([#993](https://github.com/ax-llm/ax/pull/993)) add package discovery routes, not new runtime contracts or another local skill.
+
+[25.6.4](https://github.com/ax-llm/ax/releases/tag/25.6.4) migrates OpenAI defaults ([#995](https://github.com/ax-llm/ax/pull/995)). The five generated ports use `gpt-5.4-mini` for both native OpenAI Chat and Responses; TypeScript Responses still uses `gpt-4o`, and Azure is unchanged. The TypeScript fixture does not qualify generated runtimes or live model availability.
+
 ## 25.6.2 release and runtime boundaries
 
-Select one Bun offline-only case and its owning guide. See the [25.6.2 release notes](https://github.com/ax-llm/ax/releases/tag/25.6.2) for upstream scope.
+These routes record the historical 25.6.2 release scope, not current acceptance. Select one Bun offline-only case and its owning guide. See the [25.6.2 release notes](https://github.com/ax-llm/ax/releases/tag/25.6.2) for upstream scope.
 
 | Exact case ID / module | Contract to inspect |
 | --- | --- |
@@ -269,6 +283,8 @@ The protocol/playbook rows need only the pinned SDK, scripted AI and owned local
 ## Observed acceptance boundary
 
 Use the in-tree [examples audit](../assets/examples-audit.json) and [coverage audit](../assets/coverage-audit.json) to check recorded commands, revisions, runtime scope and results. The declared inventory above is not an execution receipt.
+
+The [25.6.2 receipts](https://github.com/PhilosophiMoonbeam/ax-skills/tree/7836e61d253e70e474190581b62c09242142a7f8/skills/ax-skills/assets) are historical. They do not accept the 25.6.4 inventory or changed contracts.
 
 The [25.4.19 receipt commit](https://github.com/PhilosophiMoonbeam/ax-skills/commit/566321249c8b26ff6a8de31756a19b65a9792b3c) and [25.4.18 receipt commit](https://github.com/PhilosophiMoonbeam/ax-skills/commit/9bce963b32764e3fd21328971aa28bb8b9039f17) remain historical, not 25.4.20 acceptance.
 

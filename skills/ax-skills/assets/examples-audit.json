@@ -1,28 +1,28 @@
 {
   "schema_version": 5,
   "format": "ax-skills executable example receipts",
-  "snapshot_version": "25.6.2",
+  "snapshot_version": "25.6.4",
   "historical_baseline": {
-    "snapshot_version": "25.4.20",
+    "snapshot_version": "25.6.2",
     "schema_version": 5,
-    "commit": "8fb3bf3b6b76f43d980a42f65c936031e6d64f67",
+    "commit": "7836e61d253e70e474190581b62c09242142a7f8",
     "path": "skills/ax-skills/assets/examples-audit.json",
-    "url": "https://github.com/PhilosophiMoonbeam/ax-skills/blob/8fb3bf3b6b76f43d980a42f65c936031e6d64f67/skills/ax-skills/assets/examples-audit.json",
-    "sha256": "6ea79bfe00e0ab6b88e2f6fbc821d247915868cb296261d1d7e2f65462d89f6d",
-    "bytes": 279330,
-    "scope": "Historical 25.4.20 suite; not 25.6.2 acceptance."
+    "url": "https://github.com/PhilosophiMoonbeam/ax-skills/blob/7836e61d253e70e474190581b62c09242142a7f8/skills/ax-skills/assets/examples-audit.json",
+    "sha256": "eca2339915dc45b858eb5db5a0e8bfe69c15b7a105b9058953979af77f601b5e",
+    "bytes": 288696,
+    "scope": "Historical 25.6.2 offline acceptance; not 25.6.4 acceptance."
   },
   "current": {
     "source_snapshot": {
       "package": "@ax-llm/ax",
-      "version": "25.6.2",
-      "git_commit": "7f190f5a52fbed6657e7a0f16df4f75950a023f1",
+      "version": "25.6.4",
+      "git_commit": "865258f21fd1fda1eb51e2e1f26b4b7b943d9d15",
       "index_url": "https://axllm.dev/typescript/.well-known/agent-skills/index.json",
       "archive_url": "https://axllm.dev/typescript/.well-known/agent-skills/ax-llm/skill.tar.gz",
-      "archive_sha256": "9eff219643853f52871b89a7fed8cd9e044942c96bc5850ec8baefdc3fd6d0c6"
+      "archive_sha256": "0c02590f1049e1a0b6d3a1ef06bfb3285924a306a8d59d0cc8dec06fed791671"
     },
     "coverage_audit": "skills/ax-skills/assets/coverage-audit.json",
-    "recorded_utc": "2026-12-11T17:07:35+00:00",
+    "recorded_utc": "2026-12-11T18:54:47+00:00",
     "toolchain": {
       "bun": "1.4.5",
       "biome": "2.6.10",
@@ -45,9 +45,9 @@
         "lines": 1219
       },
       "skills/ax-skills/examples/04-providers.ts": {
-        "sha256": "75cd01d4c4a050569223f8ed972024e6ee922f2ea14d2c5cd0930b17f6c6f603",
-        "bytes": 75234,
-        "lines": 2043
+        "sha256": "931011ae7ab4ec51ab8aaf438b33cbd9773a8edbceba9a85aab1a5f8bb365820",
+        "bytes": 78483,
+        "lines": 2124
       },
       "skills/ax-skills/examples/05-provider-routing.ts": {
         "sha256": "d84f4e2bf931c3350534ae03d2ed1883de04e83aacbba0427597f7e8152c5e2f",
@@ -229,15 +229,15 @@
         "bytes": 12353,
         "lines": 323
       },
+      "skills/ax-skills/examples/41-docker-session.ts": {
+        "sha256": "dcd95bc317ffae6b7267145b844ea767473ad8849e20d9abd9479fc6c9d1f7a9",
+        "bytes": 3715,
+        "lines": 89
+      },
       "skills/ax-skills/examples/biome.jsonc": {
         "sha256": "2990cfa710baacd21c56a45eb5c04c02815a3159adea18ebc300a54d548aa6bd",
         "bytes": 1122,
         "lines": 59
-      },
-      "skills/ax-skills/examples/browser/chrome-ai.html": {
-        "sha256": "33b941163c47a38d0c56cd028b2f8b023342ca1b8a471efda47dc0ebf4032beb",
-        "bytes": 7753,
-        "lines": 199
       },
       "skills/ax-skills/examples/browser/chrome-ai.ts": {
         "sha256": "9aae555450058e6b3d78f3b94aa08061fdf1ed131b870e2d7bd2328a52e2f60c",
@@ -245,7 +245,7 @@
         "lines": 189
       },
       "skills/ax-skills/examples/bun.lock": {
-        "sha256": "79924627aad7834597e225e3f3cdb5b28c3604653a460e2a1dd039c40dbc5535",
+        "sha256": "db8dca39bbf01791ace72383592733e71e758101352ad7da3ce5e2465ba9a4be",
         "bytes": 21169,
         "lines": 212
       },
@@ -255,9 +255,9 @@
         "lines": 4
       },
       "skills/ax-skills/examples/package.json": {
-        "sha256": "416581cc77a2de51e4d5c8130cb368a22565487ff5713792601064829d21e4f0",
-        "bytes": 1831,
-        "lines": 52
+        "sha256": "06bd110a33e411994284dd584fdb995c84e9ac8ad48b50d2a02e1a2ccb51a37c",
+        "bytes": 1936,
+        "lines": 53
       },
       "skills/ax-skills/examples/run.ts": {
         "sha256": "5b524aa584a1a0caf2b05d98985e86fd4b31f0508d1cd33e3d236d9250c31257",
@@ -276,92 +276,88 @@
       }
     },
     "new_case_ids": [
-      "02-generation/length-before-validation",
-      "04-providers/abort-during-retry-backoff",
-      "12-runtime/append-prompt-layout",
-      "15-observability/stage-turn-records",
-      "16-flow/node-turn-contracts",
-      "19-mcp/streamable-http-retry-cancels-body",
-      "40-training/step-episode",
-      "40-training/step-early-result"
+      "04-providers/openai-current-defaults",
+      "41-docker-session/framed-output"
     ],
-    "updated_case_ids": [
-      "02-generation/structured-rungs",
-      "32-executor-context/actor-cutoff-recovery"
-    ],
+    "updated_case_ids": [],
     "verification": {
-      "browser-build": {
-        "command": "bun run --no-env-file build:browser",
-        "cwd": "skills/ax-skills/examples",
-        "exit_code": 0,
-        "elapsed_s": 0.2662,
-        "stdout_sha256": "f2b38d1e0eb38d6aebd8fc441672c513bf6b8fac6806fd8dba6764e57b30f15b",
-        "stderr_sha256": "ca5d824799ed65713b653ab3707efcbc50a0c5693e80d4abc512aed1316cdcf2"
-      },
-      "cli-list": {
-        "command": "bun run --no-env-file list",
-        "cwd": "skills/ax-skills/examples",
-        "exit_code": 0,
-        "elapsed_s": 0.321,
-        "stdout_sha256": "31c4895fb7421dd118eb0be5b2269a4019a78832106c7bff21fbe7c261805f82",
-        "stderr_sha256": "477ff7531370cc8edff4a5201619f1f5e75c1d5d1ac4ce02d61d932e1c39ae7f"
-      },
       "frozen-install": {
-        "command": "bun install --no-env-file --frozen-lockfile --ignore-scripts",
+        "command": "env AX_SKIP_SKILL_INSTALL=1 bun install --no-env-file --frozen-lockfile --ignore-scripts",
         "cwd": "skills/ax-skills/examples",
         "exit_code": 0,
-        "elapsed_s": 0.0649,
-        "stdout_sha256": "77d4a0b3b1feb3bb9cf22b967dea46235732941f1782128e3a7b86f0a0d98175",
+        "elapsed_s": 0.0895,
+        "stdout_sha256": "df91ab955e7198aa24c42c36ba5dd521635941d39a46baf1e1339c7cdf84d21f",
         "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-      },
-      "offline-bun": {
-        "command": "bun run --no-env-file offline",
-        "cwd": "skills/ax-skills/examples",
-        "exit_code": 0,
-        "elapsed_s": 7.6108,
-        "stdout_sha256": "700bb181016cde793148a10b5959ba14d397188c4d5b378853ac51eab33b6673",
-        "stderr_sha256": "2d58ca4a8cd7599550f4f7c539aab0659722828db277f6a5da7d0db097c334ce"
-      },
-      "offline-node": {
-        "command": "bun run --no-env-file offline:node",
-        "cwd": "skills/ax-skills/examples",
-        "exit_code": 0,
-        "elapsed_s": 1.0038,
-        "stdout_sha256": "fa6ae3dbe5f8066958a1860ed400780cac56abfc00c3bee4750d3ba8c92c598f",
-        "stderr_sha256": "1e637edede20565252400fb5a18aa581ab8f33616c41f2ccc726d00d9c62f31a"
-      },
-      "sqlite-setup": {
-        "command": "bun run --no-env-file setup:sqlite",
-        "cwd": "skills/ax-skills/examples",
-        "exit_code": 0,
-        "elapsed_s": 0.3889,
-        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "stderr_sha256": "049f9509189377216ca47635e5d857e550d17eb4c1a74e5f3f0c80e680d32fe6"
       },
       "strict-check": {
         "command": "bun run --no-env-file check",
         "cwd": "skills/ax-skills/examples",
         "exit_code": 0,
-        "elapsed_s": 0.9978,
+        "elapsed_s": 1.708,
         "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "stderr_sha256": "31d520e9401879a687efbac6302c46fe99a1e7c12cf9334c7068bffe87222d29"
+        "stderr_sha256": "d13c8438f45c74cb58f160f51f13a3253dde6f128694182c21b3a31078869d56"
+      },
+      "cli-list": {
+        "command": "bun run --no-env-file list",
+        "cwd": "skills/ax-skills/examples",
+        "exit_code": 0,
+        "elapsed_s": 0.3305,
+        "stdout_sha256": "423927fee046184db557b97c48888d730a16d77900dcc35db0feb8af165ff3f7",
+        "stderr_sha256": "477ff7531370cc8edff4a5201619f1f5e75c1d5d1ac4ce02d61d932e1c39ae7f"
+      },
+      "delta-bun": {
+        "command": "bun run --no-env-file offline 04-providers 41-docker-session/framed-output",
+        "cwd": "skills/ax-skills/examples",
+        "exit_code": 0,
+        "elapsed_s": 0.5845,
+        "stdout_sha256": "43829795f2a210cdf789781f8cef722ab7f01f0d57837c1e57b4190cdde58fda",
+        "stderr_sha256": "9dd3755dd82bda79d5227f783d85fcd795ef5035c21cecabbb2ae4109c705f2d"
+      },
+      "offline-bun": {
+        "command": "bun run --no-env-file offline",
+        "cwd": "skills/ax-skills/examples",
+        "exit_code": 0,
+        "elapsed_s": 13.8989,
+        "stdout_sha256": "d074dd5991f541dfc6b4691380a76808d50bdbd876ed4d8584713ccc3811e4bc",
+        "stderr_sha256": "222d799595ca6cd1038fa0184e0a13ea5d3ede1f911a13930d37d10d3ca5ed5f"
+      },
+      "sqlite-setup": {
+        "command": "bun run --no-env-file setup:sqlite:prebuilt",
+        "cwd": "skills/ax-skills/examples",
+        "exit_code": 0,
+        "elapsed_s": 0.3379,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "f99c386f1141cfc09004242d337962d614d1f8b6a0b367aea9ac8c1e964a639f"
+      },
+      "offline-node": {
+        "command": "bun run --no-env-file offline:node",
+        "cwd": "skills/ax-skills/examples",
+        "exit_code": 0,
+        "elapsed_s": 1.7426,
+        "stdout_sha256": "fa6ae3dbe5f8066958a1860ed400780cac56abfc00c3bee4750d3ba8c92c598f",
+        "stderr_sha256": "1e637edede20565252400fb5a18aa581ab8f33616c41f2ccc726d00d9c62f31a"
+      },
+      "browser-build": {
+        "command": "bun run --no-env-file build:browser",
+        "cwd": "skills/ax-skills/examples",
+        "exit_code": 0,
+        "elapsed_s": 0.2531,
+        "stdout_sha256": "098cc53585ac5d0f650e5d013c8897ee6115bb1b0a1ede13f5e517049d050db3",
+        "stderr_sha256": "ca5d824799ed65713b653ab3707efcbc50a0c5693e80d4abc512aed1316cdcf2"
       }
     },
     "accounting": {
-      "modules": 40,
-      "declared_cases": 269,
-      "executed_cases": 269,
-      "passed_cases": 269,
-      "bun": 266,
+      "modules": 41,
+      "declared_cases": 271,
+      "executed_cases": 271,
+      "passed_cases": 271,
+      "bun": 268,
       "node": 3,
       "modelHTTP": 0,
-      "fixtureHTTP": 197,
+      "fixtureHTTP": 206,
       "fixtureLoopbackConnections": 0
     },
-    "first_pass_findings": {
-      "16-flow/node-turn-contracts": "Forbidden non-null assertions; narrowed actual fields before use.",
-      "40-training/step-episode": "Default inspect paused same-turn completion; marked the deterministic synthetic read as data and verified actual responder evidence."
-    },
+    "first_pass_findings": {},
     "cases": [
       {
         "module": "01-signatures",
@@ -399,7 +395,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "ffb90035b6c4c9186950cf230e582d8daea687ce051374c3e64d81830feb7fc4"
+          "result_sha256": "2e1cf08ea6c6d0821fd661fd8193a94c4b6b78623090654765e5c7e875352cdb"
         }
       },
       {
@@ -436,7 +432,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "20d5c954e1d9d720962dba644ead4658a84428e2b373c9c31190626856207b38"
+          "result_sha256": "9678148b7dcebc812062ab0e3ad139a762432847797b4ef98648507454d8d3c5"
         }
       },
       {
@@ -476,7 +472,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "4945127fefebff3c5757f3441c83e9536bcd74ae55866e2232ea0ad2a97d7532"
+          "result_sha256": "7864d5ee9275e6bcf5580714fe8c3e7197ce53fdd6b31dbf6d4a7a550074cd48"
         }
       },
       {
@@ -511,7 +507,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "225ce1437ee8ec6c5fba3c1fcff730c915fa35fa37d3b6ac6d7f4e4a9eb6ee39"
+          "result_sha256": "f8b9d1d9aa1199d4ee20b045dbe93884e7c66fbdd239d3b013754f56fcc5fb1f"
         }
       },
       {
@@ -547,7 +543,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "d97655daa067f73861c09dfeff2fd6699e2dfe2b63358d5a69eec0caef954625"
+          "result_sha256": "e9fcdc3e789582f3c09b962c320d9d753a3e052986fa48ecfe14bf4fad372a2f"
         }
       },
       {
@@ -583,7 +579,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "ae0d72dc5e4ec5f1a39d5213977bc55fcd70e0bd0edb7e8069841fd3eb4def00"
+          "result_sha256": "b69cfe86eacbfecc5950c74c21becd2521f546497f440737230bb1f407a59b5f"
         }
       },
       {
@@ -616,7 +612,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "ea921d2c42af83e4b72d78448290a42f6a295318819439a2b5c716e8f990cb2e"
+          "result_sha256": "7a4bedd099fbce84180c04beceb7f4e487b74cdeaec98eab2f6b846f224ffe02"
         }
       },
       {
@@ -650,7 +646,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "8f1e5666ab305eebbb01ab3943a9ef47ac2e8d490beedc2983813b7738a2ba6f"
+          "result_sha256": "df33bed0b5ef89d2145273b41af7716dbcb78dcd641e243d65caa6537c45bbfe"
         }
       },
       {
@@ -686,7 +682,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "1fd0c1df33c10ece9b4d2e6f7089de95bf6f309ff2e14e49b28ea661b4aa663b"
+          "result_sha256": "a28584605e970561658a945753898d2ec9a23f97326427e20edafe5465d8c207"
         }
       },
       {
@@ -721,7 +717,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "66555feb9200d99ade007a4ee2ed369c7eb31e6a430eb69c5037eec293f6d426"
+          "result_sha256": "16d1bdb30d65785786c650198e3e5c2c71a301e97412c07fbe17b05d9e5845b7"
         }
       },
       {
@@ -755,7 +751,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "a48d8bcecaa1cc61dec6ededdbc56fc2d31e61f4a8a4e51f0ee4294d7de3f167"
+          "result_sha256": "deaa7ddee25e08f2bacebd819d12808cbc26f022bc3940fb5e38bd4cfaac8cf3"
         }
       },
       {
@@ -790,7 +786,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "5cbac802805af087db9ff84aa9e338ed9678c0583499f053f459e039c5152929"
+          "result_sha256": "7854038f75b543995a2f8e3364d7700aa036701f632cbd82b91b2f6967cade9b"
         }
       },
       {
@@ -825,7 +821,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "73ac9625a82fcafb5bed487d4644f05c8a06e52e06c61819a4c04b9b6f9ac61e"
+          "result_sha256": "6df88594759bfda139f0368ed6a4712185c01eeed02ed831f0119725e9d41337"
         }
       },
       {
@@ -861,7 +857,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "e1ff0862bf80afa36d0e529f542e394f245ab91ec8036922b8c9bc1f3c696b35"
+          "result_sha256": "c6ba43614840649755b9b17be0bc05af2f235f4e2eee2300b0b9fa950e0d044d"
         }
       },
       {
@@ -900,7 +896,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "889a99cce46cb223e54886c82e57a33d25ff3dc3741ae4e5d95bbf2b90388565"
+          "result_sha256": "a426d0acde2b5e58bd3d7df8ead03028384615f72ac6259d6e7e5f50923fdb49"
         }
       },
       {
@@ -934,7 +930,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "b8f81af22b78a143201ca89a3b85becdb9a97e9cf1019c1c68e5d400e76874bf"
+          "result_sha256": "7c18150139c3b77afbb05cd1d275f171e69f023a065c253cec3599363879bc0f"
         }
       },
       {
@@ -968,7 +964,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "e6b935133ce5677b42dc46c221edbf64543f2783246fb40cc639589d7447d8ef"
+          "result_sha256": "76f4736789ec1865bbc66ab2ac61624ede21ea5fb268377c79f16907b1ed7008"
         }
       },
       {
@@ -1005,7 +1001,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "61b42363b56726c4691c5d36545bcdf12372cfeb9a7afd0f08d91f890833bf97"
+          "result_sha256": "5211d852e60cc7ea2232b1ce6e2c10dda278e59fe1c73ccf0771f22d672631aa"
         }
       },
       {
@@ -1043,7 +1039,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "27f479128d7c2efdaa7fde6fac94b938e910eb9cdc03331e7ca4663e7f93bbe2"
+          "result_sha256": "402559d3057820ec832c6ce1088679ab6d267422389724fd741cbeb0fad3d482"
         }
       },
       {
@@ -1079,7 +1075,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "ec44efcc85ecd66b712d1362ad26d36eb280cb4fa894f413306386f99faea564"
+          "result_sha256": "fc3db8507576c2ccbbf2b8c79460b454622b9ba419670cd0fb7265e466f042ee"
         }
       },
       {
@@ -1112,7 +1108,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "c6c02d47f2e7e5a64c453da59d62d1e65023356e43e44ef98ab55e108a08ee59"
+          "result_sha256": "fbbdee620632f702fa86bf3f4ebb1bfd4f65cff03f50706926f40268ef773856"
         }
       },
       {
@@ -1145,7 +1141,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "17821ae6ea325e1a8965f8682a898eb934f96dc73b3a0ece6737785145e95624"
+          "result_sha256": "d092636b356fb99d318922851eae6cbbab93e2f44dbf7846e5c26ed2f9931bef"
         }
       },
       {
@@ -1180,7 +1176,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "51762df778d5dd9fa698dfeef9145c01ba18570e4d4c3c432f6f320a1236f750"
+          "result_sha256": "a1ea7c6ac673ef1da6caf6ea6a0bef7fbee7e73e125336f788f0e5a8a9444522"
         }
       },
       {
@@ -1214,7 +1210,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "447c8a72b784cf6c30652a6f157f940c6668b6310e2120f96c08748e7c5ec89f"
+          "result_sha256": "35343f7ff81dfba7f4733b7d723eee17db11e9e5e3e2ef095744d6cc1f7184cd"
         }
       },
       {
@@ -1247,7 +1243,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "4c8defd8e4850f42111c48dc18fcc583cbbdac2ce69591b21e1d65a3204a88d4"
+          "result_sha256": "d725e9b8d5bd9a2e2884ed47f7f1ec3d1cf8f0cd10fefe13c326ae26f102d205"
         }
       },
       {
@@ -1279,7 +1275,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "5a2d11b83ce498d6658979ea48e08db6ac6be46fd12d7c81ffb9a66c8c082822"
+          "result_sha256": "faab8bea143216a0fd2b945690b518a0a467504c849fb5005dab268f2201e4c1"
         }
       },
       {
@@ -1312,7 +1308,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "cd64cc2411610c5b6ee40d0e8f0911b376db823828fff8014d1ee6bf50a77048"
+          "result_sha256": "d1fd5008534faf3ad3824ce53ca3b9df0f9885255ff34cd4b4f4e4da596b6f5d"
         }
       },
       {
@@ -1346,7 +1342,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "b1e1c5f118733963950f56d78c6df21f101afcaeb1e9780d9fd09fde324ba2fb"
+          "result_sha256": "b459624e0a5d747059f5dd41e629242348266d0f59fa5d19a0a1b664b878e424"
         }
       },
       {
@@ -1381,7 +1377,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "693c3804d8ec303b9cfad93d2668689711a978fc35fd90da0e70233749e08e84"
+          "result_sha256": "3bdcf3051e79336802e7a18125a846f60913f06301fd8168219c9fa1778a462c"
         }
       },
       {
@@ -1414,7 +1410,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "690c45b9b98ecfb854a2b277b7213daefb3b59b8467a14e4df930e82cc55e664"
+          "result_sha256": "c7b2587bc99277577049c4a1d90dc4f54234c3869ace8a95e647f7feb7c187e3"
         }
       },
       {
@@ -1448,7 +1444,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "691889f8085f03b9149388bd466e353ce5868418b968ccff9db776f18e92827d"
+          "result_sha256": "af4980834d4f548a4a83240dd67e60437f8c672ca278770ca9c77b6effc39172"
         }
       },
       {
@@ -1470,8 +1466,8 @@
         "source": {
           "path": "04-providers.ts",
           "lines": [
-            59,
-            123
+            62,
+            126
           ],
           "sha256": "3ae9e257ffcf141a59d794caf674cb38e43a734d44b394adfcd9a4f7e526049a"
         },
@@ -1482,7 +1478,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "06a747595133541fb2a5a0f05043487d4b3df28e20495755d97f1ca078ca258e"
+          "result_sha256": "ac7f9d813a0addae51e0d6b00494080df46e7cc7704279fe12bc34edabfbb94d"
         }
       },
       {
@@ -1504,8 +1500,8 @@
         "source": {
           "path": "04-providers.ts",
           "lines": [
-            124,
-            218
+            127,
+            221
           ],
           "sha256": "dff130b5e81201b3ca58732229272438a8ce3c575a3c6b82f83c80880223b2d2"
         },
@@ -1516,7 +1512,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "3c5f9dc45a6ad639e94943a0147e25776add0950268c5f4bcc1a6dcbe73ec4e4"
+          "result_sha256": "6ed64ac9e4a53d67a65d7d2440809588538284ed4d7a9864cf6db16049c40fac"
         }
       },
       {
@@ -1538,8 +1534,8 @@
         "source": {
           "path": "04-providers.ts",
           "lines": [
-            219,
-            272
+            222,
+            275
           ],
           "sha256": "1e1f1033f4be04baba38d848e2155e9f8f211e08bca5a2d386e287883ff705fe"
         },
@@ -1550,7 +1546,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "06ff0e6507372794ff54a9fcc8841b1a4d81e07b70c545bc283b6cee882f7ede"
+          "result_sha256": "f2f02bd02f45a3781a5048433d6772033f01965d6d5caf83ae3d9f0eed10cd7b"
         }
       },
       {
@@ -1571,8 +1567,8 @@
         "source": {
           "path": "04-providers.ts",
           "lines": [
-            273,
-            365
+            276,
+            368
           ],
           "sha256": "178ccd0bc731eecfa89883bcdab3c4d85e1745374c0cd41cfb3b441a63378597"
         },
@@ -1583,7 +1579,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "0d958665adf1b877f20db6fdd913307599b54c6cc86707f252ad1d9660017df9"
+          "result_sha256": "5038fc637f4380dc694794918ff9c89985d16c4546bb6246b0d8eb5eb7b94006"
         }
       },
       {
@@ -1607,8 +1603,8 @@
         "source": {
           "path": "04-providers.ts",
           "lines": [
-            366,
-            393
+            369,
+            396
           ],
           "sha256": "5ede41536ce420aad9408afb63c803cfd0ab9eebc139a25bace350067f49cf67"
         },
@@ -1642,8 +1638,8 @@
         "source": {
           "path": "04-providers.ts",
           "lines": [
-            394,
-            457
+            397,
+            460
           ],
           "sha256": "02e3d20ce085c3991512cfc1f7dca76ace4e73ec0e81a70f235d57eb77b1f043"
         },
@@ -1654,7 +1650,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "2ac1bbe40e52dd5270ca7fff608b3fa004100ae2e219aebab298f4f9c3d14008"
+          "result_sha256": "8103e7fc236eb43cf6f8aaeee6c6d7aedda71511392618b16bf7db540e3af66f"
         }
       },
       {
@@ -1675,8 +1671,8 @@
         "source": {
           "path": "04-providers.ts",
           "lines": [
-            458,
-            527
+            461,
+            530
           ],
           "sha256": "037586ebcfd50ee2dd5a0d56c69e5d6ce9afb80b06424d68f7aa3d0253369b0c"
         },
@@ -1687,7 +1683,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "d03972a8e2a1e40a23e5bb856f07f748f70589cba804c1e7009a5836497e887c"
+          "result_sha256": "84b0058e7292abc859ddd267e310019973725c9fd6b8ad89e109fa3798fe77d5"
         }
       },
       {
@@ -1709,8 +1705,8 @@
         "source": {
           "path": "04-providers.ts",
           "lines": [
-            528,
-            616
+            531,
+            619
           ],
           "sha256": "d746e2fd50fd3db2b769c3e936863d9dc1228e3d234314992032fd5e8ab41dbe"
         },
@@ -1721,7 +1717,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "8bb1e778ee4c5a70175ad90260e6f112b374c2023a7f4171c3b59c878d47bef7"
+          "result_sha256": "9651e59457d32b3cd36ec479ad66e87e3f93119187399563ff8035eb0f5cd6da"
         }
       },
       {
@@ -1744,8 +1740,8 @@
         "source": {
           "path": "04-providers.ts",
           "lines": [
-            617,
-            752
+            620,
+            755
           ],
           "sha256": "db9756be7429532f9e6820efac622b6043660061278526e60e810f1d13e62582"
         },
@@ -1756,7 +1752,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "2d5542ca9fdc0f49d56d0b48ff972c49e224149a918574bf704cec441c3c1cf8"
+          "result_sha256": "8379df8769153d689112c348ae32b388ec710c30ae663d0d036b3ae1f7a56c1e"
         }
       },
       {
@@ -1779,8 +1775,8 @@
         "source": {
           "path": "04-providers.ts",
           "lines": [
-            753,
-            860
+            756,
+            863
           ],
           "sha256": "1b98fe106fd25461235458dac59b5d5d79a6f93f8fb3f1435ed9410de9dd131a"
         },
@@ -1791,7 +1787,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "2a34fde89b7302ab24a46d0b09ee79bc5ae7753829308b02d18a038c7d1ca5a1"
+          "result_sha256": "8db00088c55896bff7109d847f97295d53d771fb894e7dd6b50327003693444b"
         }
       },
       {
@@ -1813,8 +1809,8 @@
         "source": {
           "path": "04-providers.ts",
           "lines": [
-            861,
-            938
+            864,
+            941
           ],
           "sha256": "f8ca47e0c1b0c0e5512d5420a8afa36aebc7400878dffa79d363d21a60cf92f7"
         },
@@ -1825,7 +1821,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "5a52cc0b3164c0c8b79faafc5a40c9660088562201010c28dd9c69eff1ed758b"
+          "result_sha256": "36214e4044ecd2a318e95199870ffc5b0d3eb62fbc39a3310623f16f6b23dfc3"
         }
       },
       {
@@ -1847,8 +1843,8 @@
         "source": {
           "path": "04-providers.ts",
           "lines": [
-            939,
-            1034
+            942,
+            1037
           ],
           "sha256": "00f2fad2b4226b1fa52d6fe0e17c3ff378a376584f49ecd22ccbc4d91a956382"
         },
@@ -1859,7 +1855,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "5a5ef90d31f3922c37d8ac73f59672865d5f9b62f22a3e36f00dd09ca2557a1e"
+          "result_sha256": "a59fe03edc62248ca3c79b79678beb3a254eb750195759d016105426ea7ba4df"
         }
       },
       {
@@ -1881,8 +1877,8 @@
         "source": {
           "path": "04-providers.ts",
           "lines": [
-            1035,
-            1082
+            1038,
+            1085
           ],
           "sha256": "d3a5951cf5d6b94508c75b7144f6d79b5b35da7084af404eff750af268f6f362"
         },
@@ -1915,8 +1911,8 @@
         "source": {
           "path": "04-providers.ts",
           "lines": [
-            1083,
-            1150
+            1086,
+            1153
           ],
           "sha256": "a1434239641815659362d405f9a0678b3255fd88b7fa87434c694b34a8fab113"
         },
@@ -1948,8 +1944,8 @@
         "source": {
           "path": "04-providers.ts",
           "lines": [
-            1151,
-            1345
+            1154,
+            1348
           ],
           "sha256": "efcb87fdf9e17aa1e371b9a7c18a533507b7f96c30d092172869021d441825d2"
         },
@@ -1960,7 +1956,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "24ef202674ae7b653bdd09c8548d5eab700ad585cfd0b078afdd2dd7a811f80e"
+          "result_sha256": "4b4c03f4acfb774fcc251873eb65ff7834f60f0cb45b2581315d32494a0d5d52"
         }
       },
       {
@@ -1982,8 +1978,8 @@
         "source": {
           "path": "04-providers.ts",
           "lines": [
-            1346,
-            1448
+            1349,
+            1451
           ],
           "sha256": "ea462b35a7b63aa2e8bf0e06046772d147e61326890b7817f5e73adbb5285a6f"
         },
@@ -1994,7 +1990,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "064799d6d448d408412a1054bca09440cdfe13e954e64055b4e9e94e562ebc65"
+          "result_sha256": "b7dde8ffdae25c576f69097a84cf7ff07edd69e38ab4de921402a28b5c5fe9ad"
         }
       },
       {
@@ -2017,8 +2013,8 @@
         "source": {
           "path": "04-providers.ts",
           "lines": [
-            1449,
-            1622
+            1452,
+            1625
           ],
           "sha256": "512403c71dd51713f544faf6ca56a015d69aacfd3c91ee0716d45aeeac55d142"
         },
@@ -2029,7 +2025,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "8cb012b85e3f41c9ccbc88c2b1a593bce9c15ad9151ebf23b5d131efa3ad0be0"
+          "result_sha256": "1f6df5e346835e58d2869a1ee684aef4d9d62643de50f4809664dcc81b7f40f3"
         }
       },
       {
@@ -2052,8 +2048,8 @@
         "source": {
           "path": "04-providers.ts",
           "lines": [
-            1623,
-            1720
+            1626,
+            1723
           ],
           "sha256": "25990c1c23885e093015b71f86d23fcc1e927c6ec3a2925d1763f5465ed52b5e"
         },
@@ -2064,7 +2060,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "9e99a0b388938e3ea14fe3c479d4bd6d6e9d0006ac38b01f44d4e94e3d49188c"
+          "result_sha256": "89043ddcb2c7f9bb85c8d5b3a949ee05e1f6a855e4cfc6fb1e732416a2195f13"
         }
       },
       {
@@ -2087,8 +2083,8 @@
         "source": {
           "path": "04-providers.ts",
           "lines": [
-            1721,
-            1816
+            1724,
+            1819
           ],
           "sha256": "2f7c32529e950ec5b9a7e9afe3d43ad389dc1d1c943a3b703f16cd0ee94f08bc"
         },
@@ -2099,7 +2095,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "14693e118ed97eea3cdb08067ae3b55f7407dfc986efdc76eb51f7956e704d6c"
+          "result_sha256": "e5fb09e89a855c8b42d711efff799dd7126b39205bb0bec1a289864701675cbf"
         }
       },
       {
@@ -2121,8 +2117,8 @@
         "source": {
           "path": "04-providers.ts",
           "lines": [
-            1817,
-            1895
+            1820,
+            1898
           ],
           "sha256": "1b38705803e2f1ac69bdd18ea5f5b5cc7e09aafe402bca4419f8160507d3b424"
         },
@@ -2133,7 +2129,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "d5e6b41b322e53a5c37a1c8f9c4c25aa13c9d76978b2e1e323b188717ca18862"
+          "result_sha256": "dad1ec7c1bfefc8b9c696318c5914927626c5e2264d280a2cf398703fd914b7a"
         }
       },
       {
@@ -2154,8 +2150,8 @@
         "source": {
           "path": "04-providers.ts",
           "lines": [
-            1896,
-            1995
+            1899,
+            1998
           ],
           "sha256": "43ffea1663738036bcc756ed98401b3919806f65a100bd5ec93c3c0a3d99ff4c"
         },
@@ -2166,7 +2162,40 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "87e64b80c1f94ee83e859f0610a18c3a36cd0c03d0ebabb68282161f0672a21e"
+          "result_sha256": "6d38d3ab2111e5849732b5af59e33a2ab61d90c5a3f087eaa1f9a3c048ba495e"
+        }
+      },
+      {
+        "module": "04-providers",
+        "id": "04-providers/openai-current-defaults",
+        "title": "Check OpenAI defaults and presets on the wire",
+        "features": [
+          "openai-chat-default",
+          "openai-config-presets",
+          "provider-specific-defaults"
+        ],
+        "modes": [
+          "offline"
+        ],
+        "runtimes": {
+          "offline": "bun"
+        },
+        "source": {
+          "path": "04-providers.ts",
+          "lines": [
+            1999,
+            2076
+          ],
+          "sha256": "105033152e53d7d571cd766a48da16fb3b4427f7348fbbc2a0bf879724ade71e"
+        },
+        "observed": {
+          "mode": "offline",
+          "runtime": "bun",
+          "status": "passed",
+          "modelHTTP": 0,
+          "caseHTTP": 0,
+          "caseLoopbackConnections": 0,
+          "result_sha256": "6357b24464eb52a8170a51f1c31f60d1e374990fd039774249ae5a27cc27954a"
         }
       },
       {
@@ -2189,8 +2218,8 @@
         "source": {
           "path": "04-providers.ts",
           "lines": [
-            1996,
-            2042
+            2077,
+            2123
           ],
           "sha256": "85f105e3954323cac635b37da463bf911a639e6d2516f8e48f267b9f0d85484e"
         },
@@ -2201,7 +2230,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "9823b757ffd5049da8d5661ed41af41c5105b1b5ed268640b18364376dcdd7f3"
+          "result_sha256": "be860b940d318e3d1cb87ded54a1d6319aa546d03e4a04e378a878b151ad4c55"
         }
       },
       {
@@ -2235,7 +2264,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "8604fd421f2d18bd51f876702de96cb58b36a47ca11244c069bf657ff0fad2cd"
+          "result_sha256": "bc9c2d30b4316a9cc43331d3b1a6e4f6be6fcca1ff33dc8cf54f1cc9154fc67b"
         }
       },
       {
@@ -2269,7 +2298,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "7b6f987026c8c10c9fbd084f52f27ed73322ba02472c20194b12b56b1de913d8"
+          "result_sha256": "a0ace2dbb0f935509260aca98c6666d366386879d7ff4f4eea0c25a4e9b5830a"
         }
       },
       {
@@ -2302,7 +2331,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "1fd874d52d62e68abfa86a5b4167d369b1611f7351026aea223c774bb0983e18"
+          "result_sha256": "06b0a65d3aed932f1a1ffafdf1d57090a76d65d6314445d17ee2682e18e5dfa7"
         }
       },
       {
@@ -2335,7 +2364,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "7691cf769e472ca4d3fafc3a5f9a81605bebaede6a17bc902dd50d37ebebbce9"
+          "result_sha256": "3c26c1ed27abda6c3542957160d9272c343f56021431a4ab0f0e1113ce770e61"
         }
       },
       {
@@ -2371,7 +2400,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "60828cbeef43321cf5716c8e4b516d3fd1d81f4dbc6a9b41d0b03a6435ee956d"
+          "result_sha256": "c42426d7bc40c34503edac0e4645f7913463048f3da46df5ed235081a5dc004e"
         }
       },
       {
@@ -2404,7 +2433,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "2d8fd5d3349caffc8a5f63771beb6c0ec0a1c8a5e76b563e23869568f3d4cdd7"
+          "result_sha256": "bbd1a0e0019812415af99dc87882b9e1130687c9dcc7b3b3b0a93706881e4405"
         }
       },
       {
@@ -2438,7 +2467,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "d06e690d347a4a10bc5deb60f151a599aa974633245afd10de57d9b2fe162ee7"
+          "result_sha256": "1e5da4a6353ab26e7c7fea7cd45cf8968821ff4d4aab65c91fc4891d976fe847"
         }
       },
       {
@@ -2473,7 +2502,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "62d8dfb7bff0f900a7dd2a90ba7efd39f8477d3e9908dc33ec16f60a6e1153bd"
+          "result_sha256": "a94c956df06ea6e0aba16c2a2f14918598d4c4a4a9700030cac364028d06f55c"
         }
       },
       {
@@ -2507,7 +2536,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "d0d410fdeb7ea08c0d20484eeecb9a0bdbd7dc7cdb9d1905b967b885da9d5e56"
+          "result_sha256": "38b152a612e53143271d8aec72ac7b624daa5602bbf67bd30543d47311810616"
         }
       },
       {
@@ -2543,7 +2572,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "23d8218e8547b834fa7ac096c2e3ae3dca2dadf979e98578cc27b106a09fd78e"
+          "result_sha256": "2482307a18e5719ecb35282b81a34e38c267d3a2bb84c7fb6ed5575ae129d158"
         }
       },
       {
@@ -2581,7 +2610,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "2740910cbd57852c82e69992a0def80b24919b394e2c590332edb578f677d0dc"
+          "result_sha256": "e6f31a9b43ad4561ed86e58e5a3bedcd6fcc2bd5ea878cbb65ca235648557e3c"
         }
       },
       {
@@ -2618,7 +2647,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "b5341fc971e169bdc71c9c7c83e641091ff19761e41fc48d158a38e2d485917e"
+          "result_sha256": "6d11ebd0412a283276e033d0dded9e704a5fabef756b03e148c95417b244e8fd"
         }
       },
       {
@@ -2653,7 +2682,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "0af35e0565650a3e80ccb5e5198ffc44370d08e7be92feb61b9e5c1e08a982b0"
+          "result_sha256": "bad5133f0424aa90e2140687c0367de497830d1882f7203053143ee25d4eeb54"
         }
       },
       {
@@ -2688,7 +2717,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "624eb8e4f5ee79a15934919a7171321e55a30a932849748eddfaafc4963431bb"
+          "result_sha256": "3f6d791f75ec1c288e61504d60e1bb2b091c3014c2eced070875e22082bb5198"
         }
       },
       {
@@ -2723,7 +2752,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "725e27f198829efe867fcd152021b4102d540c7cd51938581a8c92283f762d1b"
+          "result_sha256": "35bcf77c044184119ee31db835f1cd58ec5aa09f3220412c3bc2aa67bd7ecbe7"
         }
       },
       {
@@ -2758,7 +2787,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "288de256c724f1b19c7d8b4375e9f1c0b4af6ec72f95de574ab55d20c4b63a3c"
+          "result_sha256": "44a73944aede992ccd3743532ad01454b5fed7005d69b50754b2a9f820d15a09"
         }
       },
       {
@@ -2798,7 +2827,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "68867079cb20cd9883fedfd64e115365a3f7658019bd6aa80b0345a9112185e2"
+          "result_sha256": "172c69ffbf8a1cb67fbffa3cbafa29b2ca5c11178dccfbe5462b7c4250f986cc"
         }
       },
       {
@@ -2834,7 +2863,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "56d3577ae0f007295fcad92dfacfbd4ca0b8df1c94734cb8a7f1271f12f94170"
+          "result_sha256": "289ce32748094380271cf605690b89d868e6e3b6ce88cf283a800ba4f5deb0a9"
         }
       },
       {
@@ -2869,7 +2898,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "63177087aae7aeec829afeb3259cb4813e0e864da76cb126f6443832c84d5a12"
+          "result_sha256": "03b5dc76a4460661514206357a1a4a3f03c94c1d701d23a8e4ae9222ed1d24f8"
         }
       },
       {
@@ -2902,7 +2931,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "ec52e9f05c23bb0f3c90ff29ffce64a504bba6805a08563e77e02b9c22e9f64b"
+          "result_sha256": "cdc8676acc625519febf076c32643bfb75351bef00729268bd5a665666d3abcd"
         }
       },
       {
@@ -2936,7 +2965,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "fc3fbb61c7dde119a13202d7fcbf68bb88c4f11196c991c1391a9e9e815ed346"
+          "result_sha256": "509e7aa122f885fdd2e1762b94a19fa0ee2ea1546f2e5e351a67eaf6eb57afa9"
         }
       },
       {
@@ -2975,7 +3004,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "c3e73d4c6575dd57cca440b30657a6481dc880610179fe820e6b7e0e6188830c"
+          "result_sha256": "1d5a2d0ef1d817c275ebbd7fe4959280189a862816a09c628ba6e4585558dda8"
         }
       },
       {
@@ -3012,7 +3041,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "27981402db2ad4f91da6d39a4ffc59a5b9caa2bbf509fae4ea588cd26a32ed5b"
+          "result_sha256": "15aaccca2e3455aa9839b0f6f3b6c1535dcf910ab59c364522ca194849612f3c"
         }
       },
       {
@@ -3048,7 +3077,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "bbe4e5ef4c31a4c5102437a24d28b93ee663dc0544b44ba8b652d2fc278b45b3"
+          "result_sha256": "a30a1ba1beec9de328274899868eb2c30e7e11cca1402310ebbc3050a0f28767"
         }
       },
       {
@@ -3083,7 +3112,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "390fc0893b31d202781a3120552ef766a8ebb0fc697148dfc82fe6053f80f7b0"
+          "result_sha256": "d786785cd11ce90080ff6d710ee29c008da9811f80a85b2589f6459552e6abaa"
         }
       },
       {
@@ -3121,7 +3150,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "8dd890d05d62db5add6a0ac63efca7e82d68239be2ef7e91249eec6a090f59fa"
+          "result_sha256": "a6a6cdcb6fb4bf0e65528bde0cb333b449960863602c94e1a53cc60a752febab"
         }
       },
       {
@@ -3161,7 +3190,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "e520570be9293bca881ea2e53191b8584057c2c315f33910c6b6e10d297c0294"
+          "result_sha256": "2043cce449e5e2f0845e864834d5ade2aa9b8a1da945c58ce3e87ae78271121c"
         }
       },
       {
@@ -3199,7 +3228,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "5bcf75f953f1dbaca165e2c4b80ecf22e2e8d8bcbe1cd97b63f445b7b6d38667"
+          "result_sha256": "688b5014aa4b400821290aaebc2e22e3e27c59862f3c4526e8a322e458f42712"
         }
       },
       {
@@ -3234,7 +3263,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "83651eccb4e7f3babbc03a7bd502a2d08190277163a31c5ad1af31d64a0d5d1e"
+          "result_sha256": "0c212e1f07a302cfc0dc6f5902c94653aa763f9af21901c1b296ffcfe7125b99"
         }
       },
       {
@@ -3268,7 +3297,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "ff91f5d810dc703fa3b85e27ee10f19bfac7c8957f2d7a1ba73574853d4852b5"
+          "result_sha256": "a7938d8065b90a74447ddf1a7a9f373fb10c1c14f63497b51db5e625153dc6c2"
         }
       },
       {
@@ -3306,7 +3335,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "34b875c6e5e196eb4024f1035bbff7d4e50815f8bc773cca448ef68b56dd295a"
+          "result_sha256": "e22079ea6d05b20283851580c2e5979a96f5f793182f99c14b7779663a1ffb1c"
         }
       },
       {
@@ -3340,7 +3369,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "7bf577348ecbdeb90483e179dbd49c891bd4b2193f8741c547472a29c7044dc8"
+          "result_sha256": "c11045a1d51ffa1855efa059c50761406c08db92ba0fd3402908398cb0eb3de0"
         }
       },
       {
@@ -3375,7 +3404,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "da8e2237d58280f2393e6ea28d1e06b40af8104db6075d53b2fa02bd20ea3a73"
+          "result_sha256": "d000b2d69c05f39eb246a1a48606a2d358ca1a4720a7b0bd534e14ea46d9ad7e"
         }
       },
       {
@@ -3410,7 +3439,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "94a06021e1f88d00db034b231ee60fe17125cddd9a97b9402cc0bde8152f0320"
+          "result_sha256": "eb51cb2e7fc47dd4dbf92023dc33b28929f285619159a176f6f093d4125d3a11"
         }
       },
       {
@@ -3477,7 +3506,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "a03fbbb4d16c7a786d69efdcbd15683e98e58a80f7f4f7925b75739476758f1a"
+          "result_sha256": "4712d53c99c28d3972cf437728b0b9d1c8bc6d7d7bc9ba9cb09fbc678a67ee78"
         }
       },
       {
@@ -3509,7 +3538,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "7b665e0e14795337551772e0bc4d52a887b83346a09affb374dc039b80f02067"
+          "result_sha256": "4eca1afcc2100ffe90033a32f927cd97dde1010a17a104f9fe3679740005e7ba"
         }
       },
       {
@@ -3546,7 +3575,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "fef8d9a8281ed8c161e5dd8ce7d4d527a13f7060f9fccc636a6d8d861afaf18a"
+          "result_sha256": "e48b4373ed33e2d2723c06c13c0e2435864b12b001490b33d4ba298173de5a25"
         }
       },
       {
@@ -3581,7 +3610,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "8c7daaa07c3755f26ffcb5c8d4d232aef0665b56163d7ea0f00f415ee63d0e5a"
+          "result_sha256": "8bc835b20718c58c6ce6df608d472625ca650a91b6aec772e5b891f9169f7039"
         }
       },
       {
@@ -3621,7 +3650,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "22bb01ed5c477d13b8880c2dfebfdf809356f34b370bf4707f7782b99da7b914"
+          "result_sha256": "5b4cf60dcea288fd58fe1b2907a8514f2c91738b606aa78c51d8e37c4dfd7bc2"
         }
       },
       {
@@ -3657,7 +3686,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "24ccbd3cc4ee16c30bc9df39480e7188560032e08bbf936f996e19d1bc45aa02"
+          "result_sha256": "4cf6020469c281b4ccea4d2abee48fae4cb1b333f703e6ae9043ae625365dc28"
         }
       },
       {
@@ -3692,7 +3721,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "0d0c717e6f57c141d15d7df0f47a822602a468e648a073bc1ba7f8b42ebedfed"
+          "result_sha256": "1c56450c607aedb8e8c518faee427686c607f8c0914c638f76568d95741ff037"
         }
       },
       {
@@ -3729,7 +3758,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "6c24531800e5e651c99caa756b9c51ada2e2e2e84a943e50f1796183536cae75"
+          "result_sha256": "0d9a189bdd0eb394d23137731af426db36530b18a0d074ec89964b67c2251ea3"
         }
       },
       {
@@ -3765,7 +3794,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "7a36237abc1bf4a5ce43d1fdaa1555d3fa439c421abc2e8be0826923efb7b9f3"
+          "result_sha256": "48519fa1c2418f14d4e54aa6ded421df6b7f07e756d9ec3d53ce333e873c3f1b"
         }
       },
       {
@@ -3803,7 +3832,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "6cceac20455625e5c4672d0aae7e6251d50d7ed16f9b64db7523acc90b3a97bd"
+          "result_sha256": "f517e4aa905f7053bdebebf828a3371b8ff8f7ab89fa4b640500094103d1222a"
         }
       },
       {
@@ -3837,7 +3866,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "d48c85afa02121620aa55e87f91630490ed7543b94f5ec1d63b3afa6093c92c3"
+          "result_sha256": "a011ab096cc029ed828a485741670637f05a8bcff5fd4bff0b873e83ad36e661"
         }
       },
       {
@@ -3873,7 +3902,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "e825edd6571d50b612c5f9e5b129feffbdb2ce491a336a8920ed5be609c35850"
+          "result_sha256": "422de45d0a94b4fefe3799bd2af5498d33e1219f14fb541119ebec8cf7e1b07d"
         }
       },
       {
@@ -3909,7 +3938,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "5df16575a32b36f2d44843aaa7e70d25928c68c905e8bcbaeceda2f9a160c980"
+          "result_sha256": "dc09cdb428a8dcda5c6b66864356bead4d88d3415ab7803aea4cc43a74474387"
         }
       },
       {
@@ -3944,7 +3973,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "8cfe332293efbebe2bed6e30631740380df317f5bf2b2ae8d094e3c7d5a1efd3"
+          "result_sha256": "30a93a9dc7d4e63bf563a4dc4397faef23df0a808f73ce921516a320f81d8cc6"
         }
       },
       {
@@ -3977,7 +4006,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "7a7cc6a8f3fbbfa747bef1a5c504f85d2f4487b230263404922fb15e0c93580d"
+          "result_sha256": "f671a7489772a50757f97ccb4e5000f4cffd1701fd68447d02c6a91a43c9ab0b"
         }
       },
       {
@@ -4015,7 +4044,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "96ef732d42d3c0fc4acb30a8ffa999c5818cfdbee822e8a012720e782bece491"
+          "result_sha256": "d5b6d02e70de750fc53c285480a741e39f4f6b44ba43d872a129910386d8cd3b"
         }
       },
       {
@@ -4050,7 +4079,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "5493574e8c80e8e2bc16c27965dc855e39394c6a723b45122f5224bd0e33a8f6"
+          "result_sha256": "8e9a4b6975fe3f77f935f7b315e267047c06ce8e19f1de076c97112914ccbd1f"
         }
       },
       {
@@ -4088,7 +4117,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "b0d9913e0f8369fc29499e985a684c14cc3721cde839b017371b8d5bb0617c36"
+          "result_sha256": "db0944e9e0fd330176e33ec374e9ecd36d65c30ebd026d965d699126c81f5845"
         }
       },
       {
@@ -4125,7 +4154,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "7a868ae4702839c3c321b5ce54f711627b3b15d92d71932583c4f794c9cecf66"
+          "result_sha256": "e378d8ead02d1373aa14b3db4119956e5901959497ef42f226c4dbfea19c559e"
         }
       },
       {
@@ -4164,7 +4193,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "f674884156b68fe5c1a286926f7ef648180156b587c54b505f8ad9d11be165fa"
+          "result_sha256": "7ee7bf390d0b5d783659f11fbd953322eb192d0fe22c4db0178b65af41bad6b4"
         }
       },
       {
@@ -4197,7 +4226,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "f7f918d3a440303075934109fcaff4b34015cca9b6d7a365faa08d2c01446eb8"
+          "result_sha256": "ba4191e6fd2e2ef1952ca490d2ee4c98c56c654dcf4326c77d62e1527ec8f622"
         }
       },
       {
@@ -4297,7 +4326,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "6af704eddb569c336df932560378ff7006ef37b7e7185d97975509fd49e79e66"
+          "result_sha256": "e404f3f3dcc7a11b3376ebd940deae919e9d5aaec8979bf20fd8666de3d7ddbe"
         }
       },
       {
@@ -4338,7 +4367,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "197e0ad05b4956cd2cec377c206c4feb1c88a7dd2133d3f6a30c5c363aedd198"
+          "result_sha256": "92dc883977c76d41e084f6bf965067995fbb6cd4b121b2233f1844afd4631647"
         }
       },
       {
@@ -4375,7 +4404,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "ee0ab742fc817c5df22a5c6671f77cccdc32b1856ae1e27fd738190f287ac933"
+          "result_sha256": "e97666a7dd75f2fa23c0bfa20f712d1a0f493f4a9bb3da686202b326057ae756"
         }
       },
       {
@@ -4410,7 +4439,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "e4cf27ac0c462bf9f13f8a9055d2ec6c6456f55161baa7a4fc1ee68ef8eb7048"
+          "result_sha256": "cd02ca98ee41bdc1e6f8228dc1a02d5057da24e26e91255a21acaf9f2f606009"
         }
       },
       {
@@ -4445,7 +4474,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "5858a0e5bbf6faf769960cec1c87ba3879aafeacc9337fded1d58547e31b9229"
+          "result_sha256": "4dffe78d60b2b8d32ac947fcb39b456e9627cdf76899603d97a824d5e5a53083"
         }
       },
       {
@@ -4514,7 +4543,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "67f8acf185ac7c1505b7c9657bf4cb18552c28fcf7426d78f97d9abaa7a952c3"
+          "result_sha256": "4142f62d9ddde8f9ac57b01cfcd6fb44be0ab55268d0f1a4f87ec92fbc1ec698"
         }
       },
       {
@@ -4551,7 +4580,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "5e17fe371d4f273541e606251ae77657a682e16d35b960991204045ddb49fad5"
+          "result_sha256": "e93c0c08cd182ec0172c3bbbe88f19708a04e71765e3c45453975b079cd3b017"
         }
       },
       {
@@ -4586,7 +4615,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "827317dbd3dada1107d4ca7cfe302bd05a2d9aedb58a099c36c08a892a8149b3"
+          "result_sha256": "4b1e9618bf647a58d1581d48b872fd8690b35dd01adaf639e0375b611e1e92b6"
         }
       },
       {
@@ -4623,7 +4652,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "c3b673b951e400accbb6493e7689226304a0608f7ed4662acd1bac3e9fcb4dd5"
+          "result_sha256": "5a026e917f4644655a5fc0f4a479f0c7b59ee4e26e8f777cb2a8cae2e8ba5a47"
         }
       },
       {
@@ -4659,7 +4688,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "69e83ae34dc86275ee0e8172aa49650d1b5fe8a386a20ccb6b8a15a79cc70581"
+          "result_sha256": "c990f21dfb3151ee533fce112920f01e79e3b9a0d7a3f13e9c212d7939f7d3c8"
         }
       },
       {
@@ -4695,7 +4724,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "5c0019a2e3c2c093c8e5f7018d3cb777e7af48ffbe4dc87238955324440c7f2d"
+          "result_sha256": "5b38d4954702998c8561947433c8da20bf7815b54340535e86392f4871f64f81"
         }
       },
       {
@@ -4730,7 +4759,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "26c820be8df762b8a91b21443b3b1c9048cfbf536c626ec70256e5a0ad4d3e06"
+          "result_sha256": "c2adea038fd8764be9504cecf66b7b7390efa7b350ff85b0de6e905ba5e0bd47"
         }
       },
       {
@@ -4766,7 +4795,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "4ce9509d00b5df15c885f981d210b76cdbe3b47c3ea87832f1786215d1e2737e"
+          "result_sha256": "73cfaa94a8cd67afc8f0f90e027b08a54bf743a36d4ccf537b15c4ed54671eab"
         }
       },
       {
@@ -4802,7 +4831,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "7000f4d3e8156f44d93837ccceff95722ed9ffefe492708f48b8a1d5376b2452"
+          "result_sha256": "aba639dd54d0df154f9c82e68d91c4fcf3fbfb0f867b8b34561980c25488b71c"
         }
       },
       {
@@ -4836,7 +4865,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "18dbe7b34eef653035cf2d09f945d0faa5cae0364a1e70b1fc5279cea391ff93"
+          "result_sha256": "8c20f07c13ed1ebe4912a61653fcb05161fbccde3323a2b04a71ea8f6adf8bb4"
         }
       },
       {
@@ -4873,7 +4902,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "a323b03630cfc9d85d4d6fdf4ae6bf9d616edb79464605d26a2fa6ea99d27136"
+          "result_sha256": "0283585943f5603265ff41dea17f9c38c3763679f39122dd885b110ca9770a3a"
         }
       },
       {
@@ -4909,7 +4938,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "8835e7d206a4645f38aad49732d251c8a8455f44c60bba986e6c805212970a8a"
+          "result_sha256": "925dfd3c159219e03ea204739ed2c2575a6c7ba533564e00189625ecf9e05653"
         }
       },
       {
@@ -4946,7 +4975,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "ad42438bcbac689228ae4d82cd11b43e629440e8c11cf622efd2a4c2112f2021"
+          "result_sha256": "940c53f81a02612b4a380bbe1390183a6d51cad77ff041dc8982aa6b2b24aa41"
         }
       },
       {
@@ -4983,7 +5012,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "8ec35c35525b7cfa24958faeebb8e084b8ff6e7ffcbda703d99ff4bea46b12f6"
+          "result_sha256": "7a192891c9a15f9861175263a66c6b991584ac0b72648a9322de63b7b96689cf"
         }
       },
       {
@@ -5019,7 +5048,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "2134684afa8e6a8610d163a87047c8cb58e7f2aa63b0585bf43938de9de81d25"
+          "result_sha256": "8e091e76a8c8460ac88fc36a07b403a8fa104445744c02d1c4166a78f770bc6d"
         }
       },
       {
@@ -5056,7 +5085,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "d83a3877b6610cf3c2930a05251455ee7f6453e93d4e400ed90aa85a7559f0e8"
+          "result_sha256": "bf8d5add7bbec451d60547879c9b048bea260804be90f05f2ead47b4abd12c51"
         }
       },
       {
@@ -5093,7 +5122,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "5049ddb9f59582b1b3c68172c4aa4f673f6a94037c483f0be99a1934909b4cfa"
+          "result_sha256": "2f6932e380a10ad84b52854710441ee94e98907e0cb35bdae348caa74675f9d9"
         }
       },
       {
@@ -5138,7 +5167,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "14975da7a4d2b1a42b2feeb48b6d8a12a8c89fdfc0f4b7a285c8491c26ccfa4b"
+          "result_sha256": "bf9b2e8a0bf5fce4f17f9f1a1a19c14e4cf64727fedef25b60fbe9f6e32e48a6"
         }
       },
       {
@@ -5173,7 +5202,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "b17e7dbbeb60024c90c30dfb841b197b0ffbaddc3cdbfebaabeb0a7294d2df5b"
+          "result_sha256": "9259a2c33dda094d74955f056585f205ea08ad4dc5ad2f1da4b01afa475b4e87"
         }
       },
       {
@@ -5207,7 +5236,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "0b6f327cade131531ccc83ebf8066b7fdee15c957130da4c1e357d921e8d3309"
+          "result_sha256": "7cd817179669dd53c5a42ed235f2495c04fc24fc3a7a4262cb1a5024008141d4"
         }
       },
       {
@@ -5277,7 +5306,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "83f3ac554455d55102fe963721eeb13c31ccf79c7512b9c7a5549ed06d20b2a5"
+          "result_sha256": "ea6f5b310171d40d8263fbd3269d70bf82408cb97e4951ee303ae5851dd8883f"
         }
       },
       {
@@ -5311,7 +5340,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "52330820b5ce5c4e983d12f1be4f1293eacaa4c6c77c6cbda3dfd38d29ac66b4"
+          "result_sha256": "7e085907c65c652467057a005f0129dbb8223d13f06397afcefbeee8faf7b196"
         }
       },
       {
@@ -5345,7 +5374,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "29d4b1fff7d6c2733e2df261748653a89e82f335aaf6d919f78c78cae9d9ba84"
+          "result_sha256": "0a59f1b5eebdf9a6499a03a50371579899d621c938f4b5c6ddec5f06cd536159"
         }
       },
       {
@@ -5383,7 +5412,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "ceaf08395e0f003812d5052f3722ba83bad1f1588249b9dc1662dea5b7375684"
+          "result_sha256": "5d10ef326d5e835c1757005440bf38854e237f5f3b78e28b6c85d208177f925b"
         }
       },
       {
@@ -5418,7 +5447,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "6e9559fe05ce376ecc21778adb8404679b9f04281e4791c4de3ef6903b32d27b"
+          "result_sha256": "569a2b9bed53a63049ead548af2048d00322957025525686b24e36b918e58160"
         }
       },
       {
@@ -5451,7 +5480,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "bea523a6e0f5c992e723a2701e7f0f36bbd543de0f285bcd96d86b4d21264889"
+          "result_sha256": "8a76a1e6d3a62f508f992c059c1e3b6deedb48a9efe960bd17129011e797cf9b"
         }
       },
       {
@@ -5484,7 +5513,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "174ab92209a046a9699800d89b4e403369c4b6c323c4270ec5f2aab7262d97f5"
+          "result_sha256": "429c67c8b7a7d9318246b30ed3baafedbed659b43e81ef6fa4ddd86760ee1672"
         }
       },
       {
@@ -5525,7 +5554,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "544e6ca5a72836e00044eadf6b8ec57b93f2d043080de5fb75ccd4a3dbbf2cb1"
+          "result_sha256": "b37ad72cfb7df723ce521f4acb6670e54d34c245e9196fc052b83c5661a1ba71"
         }
       },
       {
@@ -5595,7 +5624,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "7fd4c8dc36bcc2707501c960882490863a0383147d8a3695f8616d2bea51c25c"
+          "result_sha256": "9158ea455f60f70f7dbcc9d9f55b3b2a6f2820967396a1f961551c1cd26f533c"
         }
       },
       {
@@ -5703,7 +5732,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "3c9c80dd1bfdfe138bf208c4f9c0977129432e9c799d1ee2d924567af765fbfe"
+          "result_sha256": "a57553ff617c5cff66fc1353a88a6255e25933cb2ff745bd7ddda7d9d4e1a74c"
         }
       },
       {
@@ -5741,7 +5770,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "c5734f9f1557efa9c3e964df7e2cb879bd3338945b235163b8017614d62a1391"
+          "result_sha256": "e3f45bfaeca3e1432cf7a6c81eb81402d4772b6eaf18017e46f35f2e6436e433"
         }
       },
       {
@@ -5777,7 +5806,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "f600e3aff573c8abb270ee8933aaca188e7f6ea3985278691f5be9f61c5d9bdf"
+          "result_sha256": "56faf0250e599450b2daced2eef72a360c14b3d34f88701e95b6596bcfb98648"
         }
       },
       {
@@ -5813,7 +5842,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "37fdb091c0898287dd5a46e8b3b5f0681d61d60cb02b964b84aa4a37d35ff42d"
+          "result_sha256": "4f404336d17737ddb7b64e052078242516d90c39bdfbe862cefa67193849f4de"
         }
       },
       {
@@ -5882,7 +5911,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "a7aba2965059e2cddb9df57d8637eca376c7c8a7fd33b3dd7d7c8ea8cf2ccf02"
+          "result_sha256": "70e9c86aadfa44d0b4809369890d6ba56803d1d3a1f09137783dbe727b698964"
         }
       },
       {
@@ -5921,7 +5950,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "b468143e6d5835031bb05efca9d25695fa111aa177acb6681c9486a243b0e8bb"
+          "result_sha256": "ae3a99451b095299031a63677411125bd49ff862d9c7a2d0f8c35bcda511ae01"
         }
       },
       {
@@ -5959,7 +5988,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "78f14795fd5d1db1bf7b91b451a7ebc90e510bd45bdc34258d6abd249c4fa54a"
+          "result_sha256": "482313ae1a0be39f71780a8b258b3e64deb204df4a9e17fdf38de305cf56f568"
         }
       },
       {
@@ -5993,7 +6022,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "759e8a01a117265cda05b6ae46b2153280de6a4ece70dec467bcd29d01c93e44"
+          "result_sha256": "4bb8d7edc7e15079b1b06ee6b9086a8ec3bd93a6a785a55acb21fbba54696b27"
         }
       },
       {
@@ -6031,7 +6060,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "257254645bc781e45e5c78b7892eb53fc116eddc693eb711a2d4e8133d633046"
+          "result_sha256": "427c040ebde0d633ed5fb2f0df53572a43e9463809c5d569fe2c8ead478e9c7e"
         }
       },
       {
@@ -6066,7 +6095,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "11e676ba2e5d30aadd37419e2c6ddd3facafd7573e70ecc0a86ae6a980475386"
+          "result_sha256": "9483cc0e937c94b504565f6ef0b0794891bf08691168685dceaa31f276a56676"
         }
       },
       {
@@ -6101,7 +6130,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "1859b06340dfacf19f2fd133f134a7487f037ef2cdb70837a274de1a14c3f44f"
+          "result_sha256": "b646f58ee300ce28b400610e98e8722134a33a14913a1772b42a4b0a39a99c90"
         }
       },
       {
@@ -6136,7 +6165,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "7053699bc3907448c21be8e3fc1cb5aa8229253b49a5fbf36952519bc0969669"
+          "result_sha256": "3cd028a9836c43d14df8857ef0a1078532e47d12470a67a6bfacde1a910b2a87"
         }
       },
       {
@@ -6170,7 +6199,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "3f741fe45cfa812d7cd63b5e8ea33dcc8c0d7e580b4d035d3b1fda3d198e797f"
+          "result_sha256": "9dcafad69502e7c6a145f64ffa260f89dec119bb653a4653584c55cc9df78204"
         }
       },
       {
@@ -6205,7 +6234,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "ea65deca1e3942f747dee5065bfe4f95f0e5bdc9a7dcf91dfee945115006a5e9"
+          "result_sha256": "74e2371996878055496d0737fc199f262f9f991afdbb69c73d30072c3ab76523"
         }
       },
       {
@@ -6239,7 +6268,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "5eb00446b39a169def3ee4fdf4ee648d12573e95b8d4f723f389941b2efc6c7e"
+          "result_sha256": "496d22f70537d29c431047ed6a13ff23df1f303780afc5ff245934d0e528fa1c"
         }
       },
       {
@@ -6273,7 +6302,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "8cd616324325f3f604339f3d8d06eac3ac33fa16d8fc05585102313ba228489e"
+          "result_sha256": "0998083e8917fb1c7b4bb8c981c264448e58a3f5a1298a1dd90ab82eaba9562a"
         }
       },
       {
@@ -6307,7 +6336,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "52c33f761402772c8bb8b60845982db9de58df7c2b9840865face7b87494b900"
+          "result_sha256": "82389e273aa24afdd8211930bea9638a0456cc5888c245779ff53b15e2c406b2"
         }
       },
       {
@@ -6342,7 +6371,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "7c94d2f0a56557e00253082e0339c021a410cefe94e56009874c93e373f213c0"
+          "result_sha256": "3df1b28940441c2764248bfd5842d806fd847f656e0d9c99bf0a28f771663f57"
         }
       },
       {
@@ -6375,7 +6404,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "a4ebe83fc41348b93a7bf0bdce1b0835b7ae73643a0a231acbb6fc03e5e68025"
+          "result_sha256": "443cb2f0926a4912ee173ebaeb7add94fc14e7036a6e09e009cc896e0566d8fc"
         }
       },
       {
@@ -6409,7 +6438,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "b5b4c73ed7881bdb24ddb38f6b96aac49da7663d8e15523d338014e62e86bbbd"
+          "result_sha256": "04c1cd4e6912b7cca42f80a20f42337b22982d509e41f3c2932e62b05034b2b5"
         }
       },
       {
@@ -6445,7 +6474,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "4f36bc94fce3dafd0b89e8df1869b642939fadbd856bd0ac01e1757483e3abbb"
+          "result_sha256": "b8e47d7ba137157f750c374b53564369ab404f6ef4144c66e41650f822d3a83d"
         }
       },
       {
@@ -6483,7 +6512,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "14b346458c2b3b1f308d386c64586ee91b0062aece8b7b71395e4026676ca30a"
+          "result_sha256": "85fd81208b05fab79f36bc320744288840c671aa9c18c1f80393ce5fde8c566e"
         }
       },
       {
@@ -6516,7 +6545,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "851759c0369713e56fab27657ac46666bf24818eb51002b6013a66f2346a3642"
+          "result_sha256": "164848704cf18f47153cf1da8c690d0563eeb60adfaba54e51222876b34d2a85"
         }
       },
       {
@@ -6549,7 +6578,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "d092d64f8f09269b160244bc3a2ebf6695eccd386c8247bb5ec163cfa033f047"
+          "result_sha256": "8a2f33528360938207f28569601d2b9154f32930c16a6f32a602f70aca0e03f6"
         }
       },
       {
@@ -6583,7 +6612,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "4a2018a9a70d083271a2ca32a51803fd9f24cba04e1876fca3911cd88e6f4516"
+          "result_sha256": "d1840be299f0ddee06057dd72e55ce8b02e91617c4d98e55d27665adb9102e51"
         }
       },
       {
@@ -6616,7 +6645,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "ec6846682ab8cb0cbbcb14cad764f8746c6fb0ac7d61ccdf08fd068324c9f5fd"
+          "result_sha256": "c7d8f236f98f1fcba1526fb991e0e6e856db4f305e22d85c5d763ff6b00da541"
         }
       },
       {
@@ -6651,7 +6680,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "f6d46fdcd2094fc688ba7945176e1c419bb355ff480ac5747af0c074c7a992f5"
+          "result_sha256": "cb02880be9f8cca2f5264f86e090a3497cdcda189a586c8221f6812c73a19002"
         }
       },
       {
@@ -6686,7 +6715,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "ab3d373ffc709e21fcc46a22f8abab4002be8f15ea3b72e6ae79c259eed0906a"
+          "result_sha256": "f0adbe1dfac7747eb1a1ed36e3311044b9b2dfd787db765e1f633f8012406234"
         }
       },
       {
@@ -6722,7 +6751,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "3026cfd3377c5c9840c982f68629ae0c76b6723a65046026432390aa40fa923c"
+          "result_sha256": "ec6c0efc57503477e43cf32ab9f76c375328542a1f977c8e8f678c2345e27fb9"
         }
       },
       {
@@ -6760,7 +6789,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "2c95c4a8df25425b953633994c366fb47af211f6b2281437bd2c1a05e0341d49"
+          "result_sha256": "996a76bf24e5b713e4da057c981ee9572bec211fa3a21eb11c2781892a21d08a"
         }
       },
       {
@@ -6793,7 +6822,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "1ac3f617b6971d7ecddc4126ff036216bcb1dab335ce5445bd8c9870a2314712"
+          "result_sha256": "e9a608e5ed3d9baccb13b761b3a23df25013e92434f828b8759d473a32c325c7"
         }
       },
       {
@@ -6828,7 +6857,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "d011ef998916e266fa33d278fb3010cc48e404988b1311328aa5f6b7d2cf8d5a"
+          "result_sha256": "876eb6d53c79f1195d46fe24a917e5b4dc715899b8d0d4d3702df14b3a0673a7"
         }
       },
       {
@@ -6865,7 +6894,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "5e7539beabe3653042ce92d8ce751702b429ef009deedb74c4718825cb201128"
+          "result_sha256": "daee9ac6d6bd1136f54f6884b30baac816f77afdfe091d9384f493defa69f67b"
         }
       },
       {
@@ -6932,7 +6961,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "62e6b5b8f20507bbe5a9daa8824273e9e6a7075826fd04c8bc1ea8aa5f1e5221"
+          "result_sha256": "6e83b3cdaa28fdc9140943e5e9b3ba646e0c9ce34bffeef976758fecfd11f2ff"
         }
       },
       {
@@ -6969,7 +6998,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "19e4a7f6f553c36ecb1d519b4891791c31f94d7e3f475d43a6266a7391118d1d"
+          "result_sha256": "e76c65783631c11715670f6b5b568c3667f65f90f836ca64212fe8968b8efbc4"
         }
       },
       {
@@ -7004,7 +7033,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "deedbe2288364068d31e3bf55b4379afad797c6b0081af89d008deaac12d5ded"
+          "result_sha256": "16cbaa172d573054487aa8f7206b4ae3124ef84e85fa15a15c2cf504ebc0d44f"
         }
       },
       {
@@ -7040,7 +7069,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "51e844515963fc12ff1e24016bfdde3adc2e98684a3df40fa2b4676ba982e299"
+          "result_sha256": "cc2854b85273f8ed29bee66dd95f4755a898c5be22030777a7f6b57bfe33a0e7"
         }
       },
       {
@@ -7075,7 +7104,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "f737d67b1b3b3f7a87a4b6539783856243daf831ccaa1d9c4aafb707a68b0702"
+          "result_sha256": "179054f276f3158ff996e5f87d2bec89f35543845a48f7569ef205a5d96da363"
         }
       },
       {
@@ -7109,7 +7138,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "e673ff6a79124a022f95d74ccaf71f5eb7a592a0f2c221caf2230ebf1ea6fe07"
+          "result_sha256": "a98b61b9e2d2a719965ba58365ef89deef651f204c5e4b0b22c93db29eabc585"
         }
       },
       {
@@ -7145,7 +7174,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "3afb1f3b8e142206b7c6228891b83d7cb8b55abce7aaaf38de2e4f806f8e1f85"
+          "result_sha256": "2999f429a171fe1abd60f8c5ea59df183439650e6b4ffc037108c8fef42f3d3d"
         }
       },
       {
@@ -7182,7 +7211,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "b78692f1d64f534e6a10d91621be476f4573f1312e1019672c94b9c1bb76e478"
+          "result_sha256": "367b163722d02f45cc7fb4b78651f246aa1b8a29c68a5a1e1dbfff2497eea534"
         }
       },
       {
@@ -7220,7 +7249,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "522452ed7dc98c30b173573d60a34b7095e1fd75515166074d48800e1ad44f0b"
+          "result_sha256": "d864fd3ec7ab295fe957a0cdf15b9a9060f8d7739061ce7e9e72204e41403930"
         }
       },
       {
@@ -7258,7 +7287,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "3f57959257d68d43589a28861f3607164f9cbc3841227f7527980972c9511a93"
+          "result_sha256": "57b39102d0adf4f9006631f7b5193a68066da95e6b47678c0e5db27f5e9bff0b"
         }
       },
       {
@@ -7298,7 +7327,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "da581b6f4daec9a958479df15fc05b1c3eb2424e01935d336fb3c99b105ca929"
+          "result_sha256": "ab8dfab6ec0136081dbc0311ec71d0fde42b60636d022752cf21468cc0b90903"
         }
       },
       {
@@ -7336,7 +7365,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "27a0b02a87d3852bba43bff7cd95986cd71dfc2890deb46dd3c4dc722f4bb792"
+          "result_sha256": "a75458fcff79b9197c83fdbc6c35f9e7e4557289bd1830e6283e6780d26a7728"
         }
       },
       {
@@ -7374,7 +7403,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "0c36187037792a35c6efdbd77351bc9b6f463cae20efc163d8bf4a0bc85dffc5"
+          "result_sha256": "4890b4c37463b66d1c03ae5b74b7b4f8922dd075c933ce5861d90373658071f5"
         }
       },
       {
@@ -7410,7 +7439,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "e76c711cac4175e8f6179da52ade8b3e48a4ed1d61eafd3e1d05ed0aa454dbda"
+          "result_sha256": "df61009139162e82db97cd5e13fd74a803cb018d95294e73c253725ec4163555"
         }
       },
       {
@@ -7444,7 +7473,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "ef2bc621f052f10b16308b839e73a8c3d60409b38d1eb04a809cdc72c9884e14"
+          "result_sha256": "66c426ee23dcf60b69cc48a170d83a5dad29c1c7b807b463dfaaee812bbae852"
         }
       },
       {
@@ -7479,7 +7508,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "79c0c479682bc81289393a585f6f7ff0b6cd24e2bdaa0684851b4bf288fca39d"
+          "result_sha256": "c060a49533d619030d1a5e11cbde8fedf1742140adbd362a1b8dfa6a8dd6b7b3"
         }
       },
       {
@@ -7514,7 +7543,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "568f74134f9177842a13ff0e628a219577579327292e687d73c41b01af5adb2e"
+          "result_sha256": "9942fab3da238e93af4f7636323615e6aee464bb740005a8648d128bd5d450ee"
         }
       },
       {
@@ -7548,7 +7577,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "19322f889135bdc19dd92f4cf5439401003b272cdea32fb4c1558c6052ebff70"
+          "result_sha256": "0cb044745f0890076985d2261c5570099f07d7231e8a0b91f292c70a39a57ce2"
         }
       },
       {
@@ -7582,7 +7611,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "cb49c6bad5298e760b26b6143ed8d56789f327bb12b9867c57f7872e1312c700"
+          "result_sha256": "68d385e93f7aef5a2767dea648a76c02250822a243795ffa833a8fe4263dbf43"
         }
       },
       {
@@ -7617,7 +7646,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "79e3a1a0136bd32e3f19fc27a726a7bdd90fb1e5b1a951a9c8f6d81cc0277f74"
+          "result_sha256": "a4827f8e4b29fa9a2aafbee1138fb18011563fde5a70cf682b7a90818617088f"
         }
       },
       {
@@ -7652,7 +7681,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "9d49be1d4d4e3cee8e5d2af4bb92ae58dbb27e41c6307909bc1bfe2e41e8c76f"
+          "result_sha256": "3ec7302b0eb697e9c705c24525772bdd463f2b9d7e032d95886b11fec81d33cb"
         }
       },
       {
@@ -7686,7 +7715,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "c95107d75fbb8a71ddda26659effb0f1e84bc07cdc988dfa94c94ab4d113dcb2"
+          "result_sha256": "6b7ac8a7bf10cf8b95bbf25ce7beb264a67f667defb47630aaa319492c3c9d21"
         }
       },
       {
@@ -7722,7 +7751,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "352480a4cc2292eb58ab63d82d149630b627ba6f79c3cc2d3ce0d20d0d8c8a95"
+          "result_sha256": "b77b8964b135b97e89f0a7d9437a3558b69021cf9173662b3502d09d74c86b4c"
         }
       },
       {
@@ -7756,7 +7785,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "4d1c567ad2a78387c399a8d99c3618c2b7128f32ac0ec6534b5429ebb28b6bee"
+          "result_sha256": "77f7ce4ead9aae6d6c8f14263a9d91acbd75ba18d5ad54f0fa39111d8b273efe"
         }
       },
       {
@@ -7792,7 +7821,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "6d3253f5c0f7c411a30e7d0de1fc1391ef3c47a92a9ef9d386bd901745e307cf"
+          "result_sha256": "25219e9ff6b4f2479aa005397197e42b9c1f502d349f0d21fee5d7418b558170"
         }
       },
       {
@@ -7827,7 +7856,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "80e41ef853cfe2fd2aa7d66ee5dbaf42bc2f1522b29969d4af0048adf483d0c8"
+          "result_sha256": "d4d9c6d683b0b4b3b902007be6a0f39f1c91a6ca496615d1cfdcaa777cf5f1a3"
         }
       },
       {
@@ -7861,7 +7890,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "3754d44e748a7ec0679b18131c44151aee56069a7fc43552364ed4e5431fe3ca"
+          "result_sha256": "a09c13c8e18714ed0623a3828071b4448622c54ee37612509cedda75b1a44bc7"
         }
       },
       {
@@ -7897,7 +7926,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "c9881277d65b9b9a3119eaa78fc92754aeaad4e94fd8b2700256265e29208213"
+          "result_sha256": "d63f069c1dee17db8bb6e4e4e0bd2dbed3e66d829620c401a7be03bb307d0899"
         }
       },
       {
@@ -7931,7 +7960,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "542989c141ea29bd43a8d74cb5540852eb78087d4b19b9ba2dc98f250a1edafd"
+          "result_sha256": "c421b43d777623312c5a10f07fedb266e12e64a17f23632a851f45d2378cd247"
         }
       },
       {
@@ -7968,7 +7997,7 @@
           "modelHTTP": 0,
           "caseHTTP": 36,
           "caseLoopbackConnections": 0,
-          "result_sha256": "a0fbcc09d94e1af267e276c2bb4ba17843993fd73259ca7c61cd45a683e4d9ef"
+          "result_sha256": "88379f76f300eb68790b95ce691888dff81a3a4b4e8568fd6a297c8bbd4c225c"
         }
       },
       {
@@ -8007,7 +8036,7 @@
           "modelHTTP": 0,
           "caseHTTP": 17,
           "caseLoopbackConnections": 0,
-          "result_sha256": "8fe9d81055de1e8349852f8db21bc195d177561f4c0a2294f6c6551f8eb6392f"
+          "result_sha256": "e5aa939631336f09c2e4861b64a65e35201cef7c4885014d010ae83298708dbf"
         }
       },
       {
@@ -8043,7 +8072,7 @@
           "modelHTTP": 0,
           "caseHTTP": 12,
           "caseLoopbackConnections": 0,
-          "result_sha256": "2e2ba45552b58083bd38a733bc0bbbc18359c3bfe307d9c3653186a45894c330"
+          "result_sha256": "dd62389633e4ea8ed197c644fd9d50fb5da4c25b148a55f600863f12ee7119cc"
         }
       },
       {
@@ -8079,7 +8108,7 @@
           "modelHTTP": 0,
           "caseHTTP": 15,
           "caseLoopbackConnections": 0,
-          "result_sha256": "25734eb50e0b3bda1de36c591dbc95e523600a388c219a99cd86807d4d8cd0a8"
+          "result_sha256": "c71c130a12fe3f768121cb88459e9ccd18fd41b027c2ab13b72e9cebd3fe4104"
         }
       },
       {
@@ -8119,7 +8148,7 @@
           "modelHTTP": 0,
           "caseHTTP": 26,
           "caseLoopbackConnections": 0,
-          "result_sha256": "a2925d9c0eb8b3b6070f72fbc16e06bfdb7050fd61449126735470403002d4fb"
+          "result_sha256": "985ace4211cab05949b580e3dd09a16d80a26206a2c2526317b550cf83c9f373"
         }
       },
       {
@@ -8157,7 +8186,7 @@
           "modelHTTP": 0,
           "caseHTTP": 6,
           "caseLoopbackConnections": 0,
-          "result_sha256": "c5ad5be8e2f2b17213f22acec05da6731255cbc369ce0db93570966bba8f23f7"
+          "result_sha256": "f5cefcc5b3e2715d1f4e7dab556717e856b4724625f39610011bcf647c81311d"
         }
       },
       {
@@ -8193,7 +8222,7 @@
           "modelHTTP": 0,
           "caseHTTP": 10,
           "caseLoopbackConnections": 0,
-          "result_sha256": "d5852b7c3fcd6d8116c4d8e8dba33ecb1ece66f5e3ea75a3d7406096f95ddf45"
+          "result_sha256": "4af80c12d4ed9fee4870b9985954d874980d72385f8992a398f14d96b3179297"
         }
       },
       {
@@ -8266,7 +8295,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "db370eeb721dd535b08908bcb24c7a24258df14a3fbfc30f1ce8785bfca3f790"
+          "result_sha256": "9446f31e8a95eb38c110da7fb14d35da9fc249dec15254a2efcadf4366875f7b"
         }
       },
       {
@@ -8301,7 +8330,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "f3d500f5c98e3d9e7e5839a517a25005cee9a4debcbdc96d95edb65af253e4f6"
+          "result_sha256": "a1deb3a9f85055dd7b051c85e267a7fe694c370b156d61f070a3d4d23b7b8a4d"
         }
       },
       {
@@ -8334,7 +8363,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "c4919512ce1752d43c88eeaed20c49bb10224d00a3cc0bd36788b60e2b871ee5"
+          "result_sha256": "b9f0cf8aaa1b7b3776b3d7422351a95fba5b88769f94a4e6d0ae685884c9a886"
         }
       },
       {
@@ -8369,7 +8398,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "e7befc7841c4bb1542c061d5aa5b2c3a334e6c5a613ca0c163d1d1eaa08a2e67"
+          "result_sha256": "5d77bb2949e69b858b3227cab7d9f2979ebf936c43c4f8272e3a977efa947322"
         }
       },
       {
@@ -8405,7 +8434,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "c518d94a62717be1a5e6587ef3f5eb862b5289654e2f70c8aa83e74e75fbb9f3"
+          "result_sha256": "50f6cbbb9fb5149a31ed96ebb31df76d7d3e485283dc07c12c9ba840164858a7"
         }
       },
       {
@@ -8441,7 +8470,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "5fe09d9847a62f9316ff08fc484def6b686c356dc621c1349446e4524629006d"
+          "result_sha256": "6cc6f8634fb9852660dc4fc413cc3d8803e25d0308e4f5f40f9066e5e3d8930b"
         }
       },
       {
@@ -8474,7 +8503,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "97a6217220dacf3cfbe5e6e7eb73209c0726d70d6ce4a762586a49b3128352f2"
+          "result_sha256": "19452c10ce015d9d49a04a3f6edf6737a7c7710354c814aa53c2def064e96ae4"
         }
       },
       {
@@ -8508,7 +8537,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "2cf595fa361ad065502daa3b35ced99c1ddf0009d91ebe18285fb5eb5a4a541a"
+          "result_sha256": "853e80819f0428115c8fc354049abb7b8acf764f5eec7b6ca3c01f259f7b0b58"
         }
       },
       {
@@ -8542,7 +8571,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "406deb837e37e39885b407f79e2f6dc8a3091fc1461a74192c296ba5d726b9a4"
+          "result_sha256": "edd9d5366e27fae4c9d1e17d99813fc6c1132afb9582f3a0f0f1f58b90e059d2"
         }
       },
       {
@@ -8575,7 +8604,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "d356eba91192fcf26b8003cb84734be8795bdd13cd75bc19335feb3fcf1d941d"
+          "result_sha256": "f79f0c0499dfb89ff8034b80a94760168b564b5827e4ed5d4a12a62e4fb8498d"
         }
       },
       {
@@ -8609,7 +8638,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "636a55b8aad980b7d227021eb2ba4eba34dc2c13d3bdf55983e576ddc85e131f"
+          "result_sha256": "fe8e0f0df3de547ae84c2ffa072be2650768e354542a4ac63064b33fa1b0e716"
         }
       },
       {
@@ -8647,7 +8676,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "31de15063c25f8a1658c44c6bdacb181ba555cf2936d74f1ce44afff5bfd7e24"
+          "result_sha256": "32b6c5c6b880e873ea374dc3560a3b89c62b8a9efe599036b7075351322bb41c"
         }
       },
       {
@@ -8682,7 +8711,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "72ad414a02a10d402b31f483f76dd1af4b8eb4d0dbef213083700c8d427a7d51"
+          "result_sha256": "d0928ef2792f001f6c997fa26a451be09e5ad8bbd357f251396c3e202e608622"
         }
       },
       {
@@ -8717,7 +8746,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "419f2a091d6010f727e995d108cedaeb68110d33dfacb7cde33e4edc301e6fd2"
+          "result_sha256": "550a51379a0f5421e7a202fc8ced2627469fc65bfb3a8af06500209602a569da"
         }
       },
       {
@@ -8751,7 +8780,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "10d061d6b664d613e12c7a901ce5b9a8fad500cdfedb158229dbf8ebb097d46c"
+          "result_sha256": "87a04b37d11747793f33be5b9a61e736cbed2a4c7a5ad01072ed9ec7bb9efc6e"
         }
       },
       {
@@ -8786,7 +8815,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "054541f68ecccc62b1ebbfe5c799777a41a2e23dcf2adcd67ef1cd9b86d2b63e"
+          "result_sha256": "f40f64a3940e76208aa7c01c6b61a38ada4d941f306e914d56a8f84470a25aa2"
         }
       },
       {
@@ -8820,7 +8849,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "eb82e2ee5e49dd48415dcc86ee5a542189d19ae5d49d422fc966184f50221442"
+          "result_sha256": "72f709f3fb838a93d0e094dcfad6cce6f555846c8f05710de9f6e7608aad471d"
         }
       },
       {
@@ -8854,7 +8883,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "7cf7c796c5e8d79440244dfb05c799f67d954b6911999a3036f1342ad7b1e78e"
+          "result_sha256": "46374c26876f2158150dc8714c687b45343726970fcd5538b95022bfa5b1d042"
         }
       },
       {
@@ -8890,7 +8919,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "256ea3bba547b5b95470cb25147445ed1ea743bd3335370088e4aa46d3cb4605"
+          "result_sha256": "596c148b3da6fa96eb3ce6a6a3a8fbb903abe31ad6c54d25cc99881926146b9e"
         }
       },
       {
@@ -8924,7 +8953,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "de1a3ff810045ad16be9cbb9d29eef8f78ec875f5f087a90a5d0b46adb0fdb54"
+          "result_sha256": "a1f10274ef71946cb0a66a4199e54d014bc5eb8bf63848649c04f6fa37d6e3af"
         }
       },
       {
@@ -8958,7 +8987,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "a64c2f2a8b8f59b9fcb3b0c8ec0833c03885fe63130e84a8bea7f52c621c2581"
+          "result_sha256": "002f378add83eeab324e1de07fd56d59f94a526eefda0536a40c64b7d9ebc7b9"
         }
       },
       {
@@ -8993,7 +9022,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "73035b0196faea0bc5c3e3c45cb7db452da983604231b3b141b044f6a321eac0"
+          "result_sha256": "67573b2e797718a4caccd599dc9849ad9a392d9872a91eb6032ba3a103b554d9"
         }
       },
       {
@@ -9028,7 +9057,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "88a7dd516fc6fff4347dd7ddf4b66fc6da8d0091bd01252c0cb4d745b6202729"
+          "result_sha256": "5c3b2947bf86e40c808e226cbf4baa15692485a02da964bb221b7b5a80aedda2"
         }
       },
       {
@@ -9064,7 +9093,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "4f0c193a56a37a43509d4e659af7d2e0d5d8a7de61a23d89d494849d0aeec876"
+          "result_sha256": "b4bf189ad0b3384d928f765ada581cb17302d0f3e37eae844ade8acc1179fd14"
         }
       },
       {
@@ -9137,7 +9166,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "b39f4de0e7f03d9eace3eb80ef1ff6858ba389eb792d2ed4f01a98670e53c3a4"
+          "result_sha256": "2c0f21bc90f5e1d77ef51327a7ced924b0f25518e7ef30b86e647db91f341011"
         }
       },
       {
@@ -9172,7 +9201,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "ee5f00f02d44d7b1ac4fa4c6601964f11abc6f75e36268d2c75795457b869d1f"
+          "result_sha256": "bbdf1e18d95969a1243241664934102c96a5653dd3b5d34d3c21916c457dd30a"
         }
       },
       {
@@ -9205,7 +9234,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "8eb3546a39d272169fb2817f7b6e14a5974f8dd6c3422e90dff4e8614fcf6827"
+          "result_sha256": "117a4e8d83fdb14f958cb03ea72b2f50d8dac811e71454c27298f25fdf3624c1"
         }
       },
       {
@@ -9240,7 +9269,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "27ee65bb064488c49e6f1bb869269fdbb55f79b31df12b1cedacd673e0927603"
+          "result_sha256": "c3519f634e7c13f55bc59e2a7864fe25b354506e6dc8e0e4c0ee6ed4ba59ae40"
         }
       },
       {
@@ -9280,7 +9309,7 @@
           "modelHTTP": 0,
           "caseHTTP": 12,
           "caseLoopbackConnections": 0,
-          "result_sha256": "5dc5b9d05047fd1065ef8ee20c13d2e24fdba6ac2ac77d3ef8aea6c1b3de2bbd"
+          "result_sha256": "371f5e0b1232505657f18c9b3cccc8d979c57c0a708090cda12a8cb95fd84f1d"
         }
       },
       {
@@ -9315,7 +9344,7 @@
           "modelHTTP": 0,
           "caseHTTP": 7,
           "caseLoopbackConnections": 0,
-          "result_sha256": "edc85b4886a427b506976bcd9286c770219df41cc90afd86230384524cde9322"
+          "result_sha256": "465e3deca6f670cf1361a3f3b6cf0672292c82709a733d087d0c69131f08a383"
         }
       },
       {
@@ -9353,7 +9382,7 @@
           "modelHTTP": 0,
           "caseHTTP": 8,
           "caseLoopbackConnections": 0,
-          "result_sha256": "27ead2d38e384f54e4d52219a0d739814d7647b74f8274dad886888b577d5359"
+          "result_sha256": "0e6807d09957d8472265dd6d9bdd322bab729010d7f3049e8820161f42d38521"
         }
       },
       {
@@ -9393,7 +9422,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "c84589fffaad7eff35bffa16a7f3967f94cc618b11e225bd73b239dbc57860e4"
+          "result_sha256": "37f89f339cd640a71de686aa264653a91418483c9d0dc95a15aa1d06ae3a67ce"
         }
       },
       {
@@ -9432,7 +9461,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "ea9ec66fe4c764e119eaf03b77ed8e7604737d3b4b03d0479659c2c46a54ace3"
+          "result_sha256": "90fb63a546b62bba5658dd59b57e5da484395d2d266a8be05ad1906611f89b22"
         }
       },
       {
@@ -9466,7 +9495,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "ddce158c6a1e0e0c9790d25ca51bf07e7fa5e8e5b3bde703cd2d50ee9c8fba10"
+          "result_sha256": "cc5ec3a4a69f8c5b8154afa497f719d3a15b97de2610a1de2d5b8168cfaeb834"
         }
       },
       {
@@ -9500,7 +9529,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "3f2105983c5eade13852caa3a8d0762a890fb48db34e3f454e6cf54c9b400d36"
+          "result_sha256": "dfdf6d824845306a462b8eebdfc841d45d34267c3ab0e9dee4e45bddfb290150"
         }
       },
       {
@@ -9535,7 +9564,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "8beb618b96004d5b982b0841490a818c91e4740b9803a9f9bbe6e13c1a2010b9"
+          "result_sha256": "087bdfc994a13cf0314231c96eee41e40a0d7a12116bc30f53a1de8a6f20c082"
         }
       },
       {
@@ -9570,7 +9599,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "2d2db54da47b1dd721277613628062d87a67e076311966331beab19ead3fb8c1"
+          "result_sha256": "fb438160001c4bd604dc2ea4cff637f456fafecb0b5650a0e46d03845bf1d08a"
         }
       },
       {
@@ -9604,7 +9633,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "1375f47185ef324e4c624210f64bef31494410f92e1f13a05a76b9e8d8826ef5"
+          "result_sha256": "aaa65d1f7a3264cc670d3cb01db32e5bcaa9a6feb77549927f0f3626d6b77c17"
         }
       },
       {
@@ -9641,7 +9670,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "d782cd262bd3c91ec1411f4fcbce1cc45ba059e8d2c57849f1d551a0e2af18b1"
+          "result_sha256": "5f8de21fcab3176b49a398bc17b76b4f23bd2d0a47b8f2b8d3c48b4294e67fc6"
         }
       },
       {
@@ -9679,7 +9708,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "a2119dd64ebcb923c37eca21d1408eeeb6874f90a7a9afd8a368991fb6595d08"
+          "result_sha256": "663946def746e868692d267c520ecb1655b0fc54bf9e4547fe947d1a403b0bbf"
         }
       },
       {
@@ -9714,7 +9743,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "55d176bf01c46224cde58829895e254dd5a56b3c0ee131cb25950163aabb48fc"
+          "result_sha256": "76b22bc1f5459bcda93744da65f0bbd8e72cdb1bb9c82faefb5209986141d3ed"
         }
       },
       {
@@ -9748,7 +9777,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "fc6840068947f5a6d1355ffd0585529744bbf97b6eb5487a8b1ce1e60495b5c3"
+          "result_sha256": "933614e58db7133b8db10db73c1bc713a2d8bcdb2864b959991def03b2a9a31f"
         }
       },
       {
@@ -9782,7 +9811,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "5045d1c579201f0cf7d02be6fd23c7f2c6f54bc8896714164a4ab992e0fe3018"
+          "result_sha256": "1c4b22d7c5e9008630cc0b16b9acd42da02eb4208da75c1defd387ea0e473914"
         }
       },
       {
@@ -9816,7 +9845,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "3325b9f43a46575580c6081683afc28e2d7d63d29f33edb19ad4e2eb0157d063"
+          "result_sha256": "8f5e5054c79b9a2b861052966eeb2b4767c4e4ac49b5fd19e1c7122069a50011"
         }
       },
       {
@@ -9851,7 +9880,7 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "07ba8b65a7e4e1204222ecbfe96dcede85a94adf8017334ac6b38f4e463441cf"
+          "result_sha256": "b309f3596a003f03abbf477e9dcb3124e24221ee3c1963d6c3cd1b08276994db"
         }
       },
       {
@@ -9884,14 +9913,46 @@
           "modelHTTP": 0,
           "caseHTTP": 0,
           "caseLoopbackConnections": 0,
-          "result_sha256": "9034f6f8e940959995d8680605a487c2fd8472fb7281bb6675869ca9f5c98582"
+          "result_sha256": "f9165fff6bb585eaabc7944d4617e61adaace75ab8b559fbfe2c116795ea54b8"
+        }
+      },
+      {
+        "module": "41-docker-session",
+        "id": "41-docker-session/framed-output",
+        "title": "Decode Docker command output and logs in frame order",
+        "features": [
+          "AxDockerSession.executeCommand",
+          "AxDockerSession.getContainerLogs"
+        ],
+        "modes": [
+          "offline"
+        ],
+        "runtimes": {
+          "offline": "bun"
+        },
+        "source": {
+          "path": "41-docker-session.ts",
+          "lines": [
+            16,
+            88
+          ],
+          "sha256": "cd62110b06f59dcff2b59523aa90380abfc10a2f0b987ea293c485c009b9f195"
+        },
+        "observed": {
+          "mode": "offline",
+          "runtime": "bun",
+          "status": "passed",
+          "modelHTTP": 0,
+          "caseHTTP": 9,
+          "caseLoopbackConnections": 0,
+          "result_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
         }
       }
     ],
     "limits": [
-      "Reported network counters cover the example runner guards, not all OS egress.",
-      "No live provider, trainer, Docker, or generated-language execution is part of these TypeScript acceptance results.",
-      "Browser bundling passed; no browser inference ran."
+      "Both offline lanes passed. No live providers, Docker daemon, browser model, trainers, or generated-language runtime tests were run.",
+      "Fixture HTTP includes injected transports and local loopback HTTP handled by the guarded fetch path. Zero model HTTP does not establish zero network activity or proof of general egress isolation.",
+      "The browser gate builds the browser entry; it does not qualify real Chrome model inference."
     ]
   }
 }
