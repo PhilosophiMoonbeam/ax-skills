@@ -204,18 +204,19 @@ Two source conflicts remain explicit:
 
 ## Routine synchronization and integration
 
-Track work in Beads: run `bd prime` and `bd ready`, then create or claim the relevant issue. Read `SKILLS_SPEC.md` and affected source/reference sections before editing. From the repository root:
+Track work in Beads: run `bd prime` and `bd ready`, then create or claim the relevant issue. Read `SKILLS_SPEC.md` and affected source and reference sections before editing. Maintainer tools use Bun 1.4.5. From the repository root:
 
 Maintainer source checks require the tracked `upstream/ax-llm` progressive fixtures. If missing, restore the exact archive pinned by the source manifest before synchronization or structural validation; the helper does not bootstrap a missing root. Preserve the other supplied specialist/nested inputs separately. Installed-skill users need none of these repository inputs.
 
 ```sh
-python3 scripts/sync_ax_sources.py --check
-python3 scripts/sync_ax_sources.py --update
+bun install --no-env-file --cwd scripts --frozen-lockfile
+bun run --no-env-file --cwd scripts sources:check
+bun run --no-env-file --cwd scripts sources:update
 ```
 
-No argument means `--check`. Check mode is read-only and reports drift or invalid publication with a nonzero exit status. Explicit `--update` validates the official publication and updates only `upstream/ax-llm` and the schema-2 manifest; it does not update the 18 sibling specialist wrappers, three nested copies or historical supplement. It refuses unexpected local files, symlinks and managed source bytes modified relative to the manifest; preserve and resolve local changes rather than overwriting them. Neither mode installs skills, recreates deleted installer bookkeeping, rewrites the examples `bun.lock`, integrates curated references or refreshes semantic evidence. Treat supplied inputs as preserved evidence; a deliberate future source refresh needs its own reviewed scope.
+Check mode is read-only. Update mode validates the official publication and writes only `upstream/ax-llm` and the schema-2 manifest. It refuses unexpected local files, symlinks and unreviewed changes to pinned bytes. It leaves the 18 specialist wrappers, three nested copies, historical supplement, curated guides, examples lockfile and audit receipts unchanged.
 
-Optional CLI arguments are `--repo PATH`, `--collection PATH`, `--index-url URL` and `--npm-url URL`. Publication URL overrides are explicitly trusted inputs, including local test fixtures; do not substitute untrusted endpoints. Exact snapshot/manifest agreement returns exit status 0; drift, invalid metadata/archive, unsafe paths and network/write errors return 1. Update returns 0 after a validated import or no-op; it is mutually exclusive with `--check`.
+Both scripts accept `--repo PATH` and `--collection PATH` and resolve relative collection paths from the repository root. Run `bun --no-env-file scripts/sync-ax-sources.ts` without arguments for a read-only check. It accepts `--index-url URL` and `--npm-url URL` for trusted publications or fixtures; `{version}` expands to the published master version in the npm URL. Check returns 0 for exact agreement and 1 for drift or errors. `--update` returns 0 after a validated import or no-op and cannot be combined with `--check`.
 
 A successful download or source update is not acceptance. After each update:
 
@@ -228,15 +229,16 @@ Keep one `SKILL.md`, with frontmatter name `ax-skills`, description within 1024 
 
 ## Acceptance and evidence
 
-Structural validation and semantic/design review answer different questions. The integration owner runs the following after integration, with Python 3 and `skills-ref` available:
+Structural validation and semantic review answer different questions. After the frozen maintenance install, run:
 
 ```sh
-python3 -m unittest discover -s scripts -p 'test_*.py'
-python3 scripts/sync_ax_sources.py --check
-python3 scripts/validate_ax_skills.py
-skills-ref validate skills/ax-skills
-skills-ref to-prompt skills/ax-skills
+bun run --no-env-file --cwd scripts check
+bun run --no-env-file --cwd scripts test:maintenance
+bun run --no-env-file --cwd scripts sources:check
+bun run --no-env-file --cwd scripts validate
 ```
+
+These maintenance gates do not require Python. The structural validator checks the one master, its metadata and routes, and the preserved source manifest. To check installer discovery separately, run `bunx --no-env-file --bun skills@latest add ./skills/ax-skills --list` and confirm it lists only `ax-skills`. Python remains relevant to optional upstream model training or building native SQLite without a prebuilt binary, not to these maintenance gates.
 
 Run `check`, `list`, `offline`, `setup:sqlite` followed by `offline:node`, and `build:browser` with the examples cwd above. The offline gate targets the declared 269 cases (266 Bun, three Node); no live call is part of this gate. Inspect host discovery and the actual master and selected guide routes, not just labels.
 

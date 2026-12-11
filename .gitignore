@@ -1,5 +1,6 @@
 # Cache
 **/__pycache__/
+/scripts/node_modules/
 
 # Beads / Dolt files (added by bd init)
 .dolt/

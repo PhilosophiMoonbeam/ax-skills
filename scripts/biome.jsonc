@@ -1,0 +1,7 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
+  "extends": ["../skills/ax-skills/examples/biome.jsonc"],
+  "files": {
+    "includes": ["*.ts", "package.json", "tsconfig.json", "biome.jsonc"]
+  }
+}

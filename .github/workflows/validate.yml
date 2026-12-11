@@ -27,6 +27,13 @@ jobs:
         with:
           bun-version: '1.4.5'
           no-cache: true
+      - name: Check repository maintenance
+        working-directory: scripts
+        run: |
+          bun install --no-env-file --frozen-lockfile
+          bun run --no-env-file check
+          bun run --no-env-file test:maintenance
+          bun run --no-env-file validate
       - name: Install frozen dependencies
         run: bun install --no-env-file --frozen-lockfile
       - name: Check formatting, lint and types
@@ -37,12 +44,6 @@ jobs:
         run: bun run --no-env-file offline
       - name: Build the browser example
         run: bun run --no-env-file build:browser
-      - name: Run Python regression tests
-        working-directory: .
-        run: python3 -m unittest discover -s scripts -p 'test_*.py'
-      - name: Validate repository structure
-        working-directory: .
-        run: python3 scripts/validate_ax_skills.py
 
   node-compatibility:
     name: Node compatibility

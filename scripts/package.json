@@ -1,0 +1,29 @@
+{
+  "name": "ax-skills-maintenance",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "bun --bun --no-env-file --no-install ./node_modules/@biomejs/biome/bin/biome ci --error-on-warnings && bun run --no-env-file typecheck",
+    "format": "bun --bun --no-env-file --no-install ./node_modules/@biomejs/biome/bin/biome check --write",
+    "sources:check": "bun --no-env-file sync-ax-sources.ts --check",
+    "sources:update": "bun --no-env-file sync-ax-sources.ts --update",
+    "test:maintenance": "bun --no-env-file test",
+    "typecheck": "bun --bun --no-env-file --no-install ./node_modules/typescript/bin/tsc --noEmit",
+    "validate": "bun --no-env-file validate-ax-skills.ts"
+  },
+  "dependencies": {
+    "entities": "9.0.0",
+    "jsonc-parser": "3.3.1",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@types/bun": "1.4.5",
+    "typescript": "7.0.2"
+  },
+  "packageManager": "bun@1.4.5",
+  "engines": {
+    "bun": "1.4.5"
+  },
+  "trustedDependencies": []
+}
