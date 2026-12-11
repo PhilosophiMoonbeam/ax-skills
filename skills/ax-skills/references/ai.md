@@ -1,6 +1,6 @@
 # AI providers, models, and runtime configuration
 
-Use for `ai()`, deployment profiles, model catalogs/presets, routing and balancing, embeddings, thinking, service tiers, caching, cancellation, and provider-specific request contracts. Prefer short copyable code, not tutorial prose unless requested. Source API snapshot: 25.4.20. Audio task-specific detail belongs in [audio](audio.md); signature design in [signatures](signature.md); agent/runtime design is outside this reference.
+Use for `ai()`, deployment profiles, model catalogs/presets, routing and balancing, embeddings, thinking, service tiers, caching, cancellation, and provider-specific request contracts. Prefer short copyable code, not tutorial prose unless requested. Source API snapshot: 25.6.2. Audio task-specific detail belongs in [audio](audio.md); signature design in [signatures](signature.md); agent/runtime design is outside this reference.
 
 ## Factory and deployment profiles
 
@@ -368,8 +368,16 @@ Providers without the requested audio endpoint throw `AxMediaNotSupportedError`.
 - `showThoughts`: include thoughts in output
 - `functionCallMode`: `'auto'` | `'native'` | `'prompt'`
 - `debug`, `logger`, `tracer`, `rateLimiter`, `timeout`
-- `timeout`, `fetch` and `corsProxy` given to one `chat()` or `embed()` call override the service's own
-- `timeout` is in milliseconds and bounds the wait for the response headers: a request whose response has not started in time fails with `AxAIServiceTimeoutError`, and a stream that has started runs on
+- Per-call `timeout`, `fetch`, and `corsProxy` override service options for `chat()` and `embed()`.
+- `timeout` (milliseconds) bounds the wait for response headers per attempt. A request that exceeds it fails with `AxAIServiceTimeoutError`. It does not limit a stream after headers arrive.
+
+### Caller cancellation during retry
+
+Pass `abortSignal` to TypeScript `chat()` or `embed()` to cancel the call. If the retry policy permits a retry after a retryable HTTP status or network error, caller abort interrupts the backoff, including an accepted `Retry-After` on a 429. The call rejects with `AxAIServiceAbortedError` without another fetch.
+
+The per-request `timeout` does not end backoff. Use a caller deadline such as `AbortSignal.timeout(...)` to include retry waits. The provider may continue work. Cancellation does not undo effects from an earlier attempt.
+
+See [PR #987](https://github.com/ax-llm/ax/pull/987) and [`04-providers/abort-during-retry-backoff`](../examples/04-providers.ts).
 
 ## Sampling Parameters
 
@@ -864,7 +872,7 @@ Responses uses string `tool_choice` values (`'auto'`, `'none'`, `'required'`) or
 
 ### Native AWS Converse
 
-Install the optional [`@ax-llm/ax-ai-aws-bedrock@25.4.20`](https://www.npmjs.com/package/@ax-llm/ax-ai-aws-bedrock/v/25.4.20) package when native AWS SDK authentication, regional fallback, or non-Mantle Bedrock behavior is required:
+Install the optional [`@ax-llm/ax-ai-aws-bedrock@25.6.2`](https://www.npmjs.com/package/@ax-llm/ax-ai-aws-bedrock/v/25.6.2) package when native AWS SDK authentication, regional fallback, or non-Mantle Bedrock behavior is required:
 
 ```typescript
 import { AxAIBedrock, AxAIBedrockModel } from '@ax-llm/ax-ai-aws-bedrock';

@@ -109,15 +109,17 @@ class ArchiveIntegrityTests(unittest.TestCase):
                     sync.read_archive(archive, sync.sha256(archive))
 
     def test_missing_and_non_utf8_sources_are_rejected(self):
-        for replacement in (None, b'\xff'):
-            members = source_members()
-            if replacement is None:
-                del members['references/quickstart.md']
-            else:
-                members['references/quickstart.md'] = replacement
-            archive = archive_bytes(members)
-            with self.assertRaises(sync.SyncError):
-                sync.read_archive(archive, sync.sha256(archive))
+        for source in ('references/quickstart.md', 'references/ax-train.md'):
+            for replacement in (None, b'\xff'):
+                with self.subTest(source=source, replacement=replacement):
+                    members = source_members()
+                    if replacement is None:
+                        del members[source]
+                    else:
+                        members[source] = replacement
+                    archive = archive_bytes(members)
+                    with self.assertRaises(sync.SyncError):
+                        sync.read_archive(archive, sync.sha256(archive))
 
     def test_bounded_decompression_and_member_payload(self):
         archive = archive_bytes(source_members())
@@ -215,6 +217,27 @@ class SnapshotTests(unittest.TestCase):
         before = self.files()
         members, upstream = self.next_publication()
         with self.assertRaises(sync.SyncError):
+            sync.update_snapshot(self.repo, self.manifest_path, members, upstream)
+        self.assertEqual(self.files(), before)
+
+    def test_missing_training_pin_or_source_refuses_update(self):
+        source = 'references/ax-train.md'
+        members, upstream = self.next_publication()
+        manifest_bytes = self.manifest_path.read_bytes()
+        incomplete_manifest = dict(self.manifest, sources=[
+            entry for entry in self.manifest['sources']
+            if entry['source'] != f'{sync.SOURCE_ROOT}/{source}'
+        ])
+        self.manifest_path.write_text(json.dumps(incomplete_manifest), encoding='utf-8')
+        before = self.files()
+        with self.assertRaisesRegex(sync.SyncError, r'source manifest .*missing .*references/ax-train\.md'):
+            sync.update_snapshot(self.repo, self.manifest_path, members, upstream)
+        self.assertEqual(self.files(), before)
+
+        self.manifest_path.write_bytes(manifest_bytes)
+        (self.source_root / source).unlink()
+        before = self.files()
+        with self.assertRaisesRegex(sync.SyncError, r'managed source tree .*missing .*references/ax-train\.md'):
             sync.update_snapshot(self.repo, self.manifest_path, members, upstream)
         self.assertEqual(self.files(), before)
 

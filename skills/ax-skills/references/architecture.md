@@ -2,7 +2,7 @@
 
 Use this guide to choose an architecture, justify rejected alternatives and produce an implementation reading plan before writing code. For a narrow API change, use the owning reference directly.
 
-This is **authored synthesis** grounded in official Ax guidance and scoped TypeScript SDK evidence for `@ax-llm/ax` **25.4.20**, not an additional upstream API contract. “Recommend” identifies application design guidance; statements about Ax behavior have specialist destinations below. Check the installed version and declarations before implementation. These TypeScript contracts do not establish universal generated-language parity.
+This is **authored synthesis** grounded in official Ax guidance and scoped TypeScript SDK evidence through `@ax-llm/ax` **25.6.2**, not an additional upstream API contract. “Recommend” identifies application design guidance; statements about Ax behavior have specialist destinations below. Check the installed version and declarations before implementation. These TypeScript contracts do not establish generated-language parity.
 
 ## 1. Define the Design Deliverable
 
@@ -15,7 +15,7 @@ Produce a compact design with the following fields. Mark unresolved facts and th
 | Data and provider contracts | Signature inputs/outputs, invariants, media/evidence semantics, chosen providers/models and acceptable fallback substitutes. |
 | Context and state ownership | Corpus orientation, run history, retrieval, runtime skills, continuation state and durable business records; tenant scope, persistence and freshness owners. |
 | Trust and lifecycle | Authenticated identity, tool authorization/approval, clarification, wake/resume correlation, cancellation, retry safety, uncertain outcomes and output delivery. |
-| Operations and improvement | Usage attribution, observability/privacy, pricing, evaluation criteria, improvement mechanism and spending bounds. |
+| Operations and improvement | Usage attribution, observability/privacy, pricing, baseline, acceptance metric, improvement mechanism, spending bounds and artifact promotion owner. |
 | Implementation and verification plan | Ordered specialist sections to read, interfaces to implement, staged checks and authorization required for billed/live/state-changing work. |
 
 For each material choice, state **requirement → selected mechanism → rejected alternative → consequence → specialist section**. A list of Ax APIs without these reasons is not a design.
@@ -31,6 +31,8 @@ For each material choice, state **requirement → selected mechanism → rejecte
 7. Write the reading plan and staged verification plan. Load only the specialist sections needed by the selected design or an unresolved boundary.
 
 ## 3. Choose Execution Topology
+
+Generation, Flow, agent and event routing define what runs and who decides what runs next. Select telemetry, memory/context/playbooks and improvement mechanisms separately. A need to measure or improve quality does not justify a different topology by itself.
 
 | Need | Choose | Reject or qualify | Implementation destination |
 | --- | --- | --- | --- |
@@ -173,18 +175,29 @@ Recommend budgets that include distiller/executor/responder turns, semantic quer
 
 ## 9. Choose Evaluation and Improvement Deliberately
 
+Route callbacks, progress, traces, logs and usage to [Agent observability](agent-observability.md). Route runtime evidence narrowing, replay and context pressure to [RLM](agent-rlm.md) and persistent guidance to the context mechanisms in §5. Neither telemetry nor runtime adaptation changes model weights. Use the table to select the improvement mechanism; load the training guide only for weight training or its recording, reply-contract or step-server interfaces.
+
 | Need | Mechanism | Acceptance / rejection criterion | Destination |
 | --- | --- | --- | --- |
 | Establish quality before tuning | Representative tasks, deterministic metrics for exact contracts/actions, qualitative judge for open-ended behavior | Include direct-answer, tool-required, clarification, failure and delegation/no-delegation cases. A polished reply cannot compensate for a forbidden action. | [Agent optimization: Metric versus judge](agent-optimize.md#metric-versus-judge); [GEPA: Metrics and judge boundaries](gepa.md#metrics-and-judge-boundaries) |
 | Offline instruction/demo tuning | `optimize(...)`/GEPA for generators/flows/trees; `agent.optimize(...)` for agent targets | Separate training and held-out validation; bound metric calls. Save, restore and apply the artifact against the matching program tree. Preserve stage ownership in component keys; qualify the target binding before moving an artifact across languages. | [GEPA: Execution and selection contract](gepa.md#execution-and-selection-contract); [Agent optimization: Stage-specific actor components](agent-optimize.md#stage-specific-actor-components) |
 | Reusable task knowledge from failures/feedback | `playbook().evolve(...)` offline, `update(...)` online | Persist/load knowledge explicitly. Verified agent evolution gates bullets against held-in improvement and held-out regression; online update is trusted feedback, not equivalent verification or permission to change policy. | [Playbooks: Agent-owned playbooks](playbook.md#agent-owned-playbooks) and [Program-bound lifecycle](playbook.md#program-bound-lifecycle); [Decision feedback data flywheel](typesafe.md#feedback-data-flywheel) |
 | Better complete candidate for this call | `bestOfN()` for independent scoring; `refine()` for feedback-informed attempts | Reward is not a hard invariant or durable learning. Serial attempts isolate sessions, not external side effects. Do not use refinement for streaming. | [Refine: Validation and Assertions](refine.md#validation-and-assertions), Strategies and Streaming Safety |
+| Change the weights behind a generator, Flow node or agent stage | SFT or RL in a supported Python backend; TypeScript records turns and can serve agent rollouts | Require a trainable model, permissioned data, a scoreable task and isolated effects. The TypeScript step server is agent-only; use Python for generator/Flow training. | [Training](train.md) |
 
 For novelty-sensitive text evaluation, [Generators: Novel F1 evaluation](gen.md#novel-f1-evaluation) documents `AxEvalUtil.novelF1ScoreOptimized` and native counterparts. This metric measures normalized novel-word multiset overlap after excluding history and stopwords; it is not factual correctness, calibrated decision confidence or a substitute for hard invariants. Select decision metrics against the task's labels/actions separately; see [Agent optimization: Metric versus judge](agent-optimize.md#metric-versus-judge).
 
 **Compare the original program, not a bootstrapped substitute.** For `optimize(...)` and direct GEPA, compare `baselineScore` / `baselineScores` with the final result under the same capped validation subset, student model, sample count, scoring and scalarization. The baseline includes caller demos and precedes bootstrap; retain it separately beside serialized artifacts even if the original candidate leaves the Pareto front. Other optimizers may omit these fields. Reserve GEPA validation calls for both original and demo-augmented seeds when bootstrap adds demos; budget bootstrap generation separately. An implicit budget may grow above 100 to fit required passes, but an explicit limit remains binding. Prevent held-out traces from entering training demos. Read [GEPA: Execution and selection contract](gepa.md#execution-and-selection-contract) and [Artifacts and persistence](gepa.md#artifacts-and-persistence).
 
 Recommend isolated eval-safe tools or recording/replay for repeated runs, never production messaging/writes by default. Authorize billed/live work explicitly, cap evaluation calls/trials/attempts and opt in explicitly to expensive teachers where required. See [Agent optimization: Make tasks and agents optimizable](agent-optimize.md#make-tasks-and-agents-optimizable), [GEPA: Options and teacher permissions](gepa.md#options-and-teacher-permissions) and [MCP: Apps, replay, evaluation, and testing](mcp.md#apps-replay-evaluation-and-testing).
+
+**Before weight training**, identify the owner and version of the base model, the stages/nodes the training policy answers, who supplies untrained stages, and who may collect, retain and send each dataset to the backend. Keep hosted inference access distinct from permission or ability to modify weights. Use append prompt layout only when the selected backend needs a contiguous executor sequence; verify actual turn coverage and context capacity. It is not a general RLM default. Use the tagged TypeScript source and the exact Python/backend versions for those interfaces; do not infer generated API or behavior parity.
+
+Keep three boundaries distinct: an Ax-accepted reply passed that call's handling, recorded execution is evidence of what ran, and application acceptance requires the task's verified evidence and hard invariants. A recorded attempt, clean execution or passing metric is not proof of an external effect or permission to dispatch one. Verify exact facts and effects against authoritative records; authorize the specific action and resource for the authenticated principal in the host. Do not let a label, trace, reward or learned rule grant authority.
+
+Fix the metric, pass criteria and side-effect isolation before collecting rollouts. Compare the current baseline and candidate on the same untouched held-out examples with comparable settings and support routing. Report pass counts and rates with 95% Wilson intervals when scoring pass/fail. Inspect a labeled error set for regressions and unresolved cases, including refusals, forbidden actions, failures and important slices; an aggregate gain is not sufficient. Keep tuning cases out of the release holdout.
+
+Stage candidate validation from offline contract checks to isolated held-out replay, then separately authorized bounded integration and controlled rollout. Record the program, model/checkpoint, dataset and metric versions, acceptance evidence and rollback target. Promote only an explicitly approved artifact; producing a checkpoint or applying an optimizer result to an evaluation instance does not promote it.
 
 ## 10. Preserve Audio, Multimodal and Portability Boundaries
 

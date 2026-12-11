@@ -1,6 +1,8 @@
 # GEPA and Pareto optimization
 
-Source API snapshot: `@ax-llm/ax` 25.4.20. Use for `AxGEPA`, global `optimize(...)`, reflective prompt evolution, validationExamples, maxMetricCalls, and generator/flow/agent-tree optimization. Prefer global `optimize(...)`; use direct `AxGEPA` or `AxBootstrapFewShot` only for low-level control. Agent wrapper tuning belongs in [agent optimization](agent-optimize.md), not this agent workflow. Inference-time `bestOfN`/`refine` belongs in [refinement](refine.md); evolving context knowledge belongs in [playbooks](playbook.md).
+Source API snapshot: `@ax-llm/ax` 25.6.2. Use for `AxGEPA`, global `optimize(...)`, reflective prompt evolution, validationExamples, maxMetricCalls, and generator/flow/agent-tree optimization. Prefer global `optimize(...)`; use direct `AxGEPA` or `AxBootstrapFewShot` only for low-level control. Agent wrapper tuning belongs in [agent optimization](agent-optimize.md), not this agent workflow. Inference-time `bestOfN`/`refine` belongs in [refinement](refine.md); evolving context knowledge belongs in [playbooks](playbook.md).
+
+GEPA and bootstrap change exposed prompt components and inference demos, not model weights. For backend SFT or RL, use [Training](train.md). An Ax optimization artifact is not a model checkpoint.
 
 ## Execution and selection contract
 
@@ -8,7 +10,7 @@ Source API snapshot: `@ax-llm/ax` 25.4.20. Use for `AxGEPA`, global `optimize(..
 - Both `optimize(...)` and `AxGEPA.compile()` support a single generator or a tree-aware root (flow/agent) with registered optimizable descendants. There is no flow-only GEPA optimizer.
 - GEPA edits generic string components from `getOptimizableComponents()`; a tree exposing none fails. Register child programs under the root. Selection uses measured component accept/reject history, not LLM-generated numeric scores: the teacher proposes text, metrics decide acceptance.
 - With at most eight training examples, global `optimize(...)` defaults to `AxBootstrapFewShot -> AxGEPA`, retaining demos in `result.optimizedProgram.demos`; override with `bootstrap: false` or explicit bootstrap options. Direct `AxGEPA` has its own `bootstrap` option instead.
-- Always keep `train` and held-out `validationExamples` distinct; do not reuse training examples for selection. Pass a holdout when available.
+- Keep `train` and selection `validationExamples` distinct. Reserve a separate final holdout for promotion; neither `bestScore` nor an improvement on selection validation is release evidence.
 - Set `maxMetricCalls` to bound GEPA evaluations, not total provider calls. Global `optimize(...)` uses at least `100` implicitly, increasing it only to fit mandatory validation passes; it never raises an explicit limit. Direct `AxGEPA.compile()` requires a positive limit. Reserve validation plus evolution rounds; for expensive trees start with `auto: 'light'` or fewer `numTrials`, then scale up.
 - `result.optimizedProgram` is the best easy-to-apply candidate; `result.paretoFront` is the complete multi-objective trade-off set. Apply with `program.applyOptimization(result.optimizedProgram!)`, not only `setInstruction(...)`.
 - Function/tool trace reflection uses stable component IDs where available; function renames do not break saved candidate maps.

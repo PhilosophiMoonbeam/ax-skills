@@ -10,8 +10,11 @@ import {
 } from '@ax-llm/ax';
 import { type Example, options, scriptedAI } from './support.ts';
 
-const answer = (content: string): AxChatResponse => ({
-  results: [{ index: 0, content, finishReason: 'stop' }],
+const answer = (
+  content: string,
+  finishReason: AxChatResponse['results'][number]['finishReason'] = 'stop',
+): AxChatResponse => ({
+  results: [{ index: 0, content, finishReason }],
 });
 
 export const examples: readonly Example[] = [
@@ -390,6 +393,83 @@ export const examples: readonly Example[] = [
     },
   },
   {
+    id: '02-generation/length-before-validation',
+    title: 'Report token cutoff instead of correcting a malformed reply',
+    features: [
+      'finishReason',
+      'forward',
+      'streamingForward',
+      'AxGenerateError',
+      'correction retries',
+    ],
+    modes: ['offline'],
+    async run(ctx) {
+      const input = { question: 'What is six times seven?' };
+      const opts = options(ctx);
+      const malformed = 'Answer: 4';
+      const complete = 'Answer: 42\nConfidence: 0.9';
+
+      for (const streaming of [false, true]) {
+        const run = (first: AxChatResponse, expectCorrection: boolean) => {
+          let calls = 0;
+          const model = scriptedAI((request, index) => {
+            calls++;
+            if (index === 1 && expectCorrection) {
+              const correction = request.chatPrompt.at(-1);
+              assert(correction?.role === 'user');
+              assert.match(
+                JSON.stringify(correction.content),
+                /Required field not found: 'Confidence'/,
+              );
+            }
+            const response = index === 0 ? first : answer(complete);
+            if (!streaming) return response;
+            return new ReadableStream<AxChatResponse>({
+              start(controller) {
+                controller.enqueue(response);
+                controller.close();
+              },
+            });
+          });
+          const gen = ax('question:string -> answer:string, confidence:number');
+          return {
+            get calls() {
+              return calls;
+            },
+            async confidence() {
+              if (!streaming) return (await gen.forward(model, input, opts)).confidence;
+              let confidence: number | undefined;
+              for await (const { delta } of gen.streamingForward(model, input, opts)) {
+                if (delta.confidence !== undefined) confidence = delta.confidence;
+              }
+              return confidence;
+            },
+          };
+        };
+
+        for (const content of [malformed, complete, '']) {
+          const cutoff = run(answer(content, 'length'), false);
+          await assert.rejects(cutoff.confidence, (error: unknown) => {
+            assert(error instanceof AxGenerateError);
+            assert(error.cause instanceof Error);
+            assert.match(error.cause.message, /^Max tokens reached before completion/);
+            return true;
+          });
+          assert.equal(cutoff.calls, 1);
+        }
+
+        const stopped = run(answer(malformed), true);
+        assert.equal(await stopped.confidence(), 0.9);
+        assert.equal(stopped.calls, 2);
+      }
+      return {
+        cutoffAttempts: 1,
+        correctedStopAttempts: 2,
+        modes: ['forward', 'streamingForward'],
+      };
+    },
+  },
+  {
     id: '02-generation/structured-extraction',
     title: 'Explicit structured JSON with nested and optional fields',
     features: ['useStructured', 'nested outputs', 'native schema', 'optional nullability'],
@@ -451,12 +531,22 @@ export const examples: readonly Example[] = [
       'function',
       'json_object',
       '__axOutput',
+      'outputContract',
+      'onTurnRecord',
       'numeric coercion',
       'capability failures',
     ],
     modes: ['offline'],
     async run(ctx) {
       const outputs: Record<string, unknown> = {};
+      let applicationCalls = 0;
+      const lookupOrder = fn('lookupOrder')
+        .description('Look up an order status')
+        .handler(async () => {
+          applicationCalls++;
+          return 'paid';
+        })
+        .build();
       for (const rung of ['native', 'function', 'json_object'] as const) {
         const signature = f()
           .input('orderText', f.string())
@@ -464,10 +554,23 @@ export const examples: readonly Example[] = [
           .output('paid', f.boolean())
           .useStructured()
           .build();
+        const expectedContract = rung === 'native' ? 'json_schema' : rung;
+        const turnContracts: string[] = [];
+        const gen = ax(signature, rung === 'function' ? { functions: [lookupOrder] } : undefined);
         const ai = scriptedAI(
           (request) => {
             if (rung === 'function') {
-              assert(request.functions?.some((tool) => tool.name === '__axOutput'));
+              assert.deepEqual(
+                request.functions?.map(({ name }) => name),
+                ['lookupOrder', '__axOutput'],
+                'Function mode must offer the application tool and __axOutput',
+              );
+              assert.equal(
+                request.functionCall,
+                undefined,
+                '__axOutput must be offered, not forced',
+              );
+              assert.equal(request.responseFormat, undefined);
               return {
                 results: [
                   {
@@ -484,10 +587,7 @@ export const examples: readonly Example[] = [
                 ],
               };
             }
-            assert.equal(
-              request.responseFormat?.type,
-              rung === 'native' ? 'json_schema' : 'json_object',
-            );
+            assert.equal(request.responseFormat?.type, expectedContract);
             assert.equal(
               request.functions?.some((tool) => tool.name === '__axOutput') ?? false,
               false,
@@ -496,15 +596,32 @@ export const examples: readonly Example[] = [
           },
           { structuredOutputs: rung === 'native', structuredOutputModes: [rung], functions: true },
         );
-        const result = await ax(signature).forward(
+        const result = await gen.forward(
           ai,
           { orderText: 'Two paid items' },
-          { ...options(ctx), structuredOutputMode: rung },
+          {
+            ...options(ctx),
+            structuredOutputMode: rung,
+            onTurnRecord(record) {
+              turnContracts.push(record.outputContract);
+            },
+          },
         );
         assert.equal(result.itemCount, 2);
         assert.equal(result.paid, true);
+        assert.deepEqual(
+          turnContracts,
+          [expectedContract],
+          `${rung}: onTurnRecord must report ${expectedContract}`,
+        );
+        assert.equal(
+          gen.getChatLog()[0]?.outputContract,
+          expectedContract,
+          `${rung}: getChatLog() must report ${expectedContract}`,
+        );
         outputs[rung] = result;
       }
+      assert.equal(applicationCalls, 0, 'Choosing __axOutput must not execute lookupOrder');
       for (const mode of ['native', 'function', 'json_object'] as const) {
         let requests = 0;
         const unavailable = scriptedAI(

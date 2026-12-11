@@ -1,6 +1,6 @@
 # Core AxAgent Construction and Runtime Contracts
 
-Use for `agent(...)`, ordinary tool-using assistants, identity, child delegation, namespaced functions, discovery, `bubbleErrors`, host-side completion, clarification, and public run/state APIs. Generate the smallest correct factory-based shape and copyable code; do not add tutorial prose unless requested. Source API snapshot: `@ax-llm/ax` 25.4.20.
+Use for `agent(...)`, ordinary tool-using assistants, identity, child delegation, namespaced functions, discovery, `bubbleErrors`, host-side completion, clarification, and public run/state APIs. Generate the smallest correct factory-based shape and copyable code; do not add tutorial prose unless requested. Source API snapshot: `@ax-llm/ax` 25.6.2.
 
 ## Choose the Agent Shape
 
@@ -14,7 +14,9 @@ Use for `agent(...)`, ordinary tool-using assistants, identity, child delegation
 | Callbacks, debugging, logs, traces, progress, tool/chat logs, or usage | [Agent observability](agent-observability.md) |
 | Admit or deny execution centrally; attach trusted usage attribution | [Global execution guard](agent-observability.md#global-execution-guard) |
 | Recall, dynamic memory/skill guides, `discover({ skills })`, loaded/used tracking | [Memory and runtime skills](agent-memory-skills.md) |
-| `agent.optimize(...)`, tuning, evaluation, judge setup, datasets, saved artifacts | [Agent optimization](agent-optimize.md) |
+| `agent.optimize(...)`, prompt/demo tuning, evaluation, judge setup, task datasets, saved optimization artifacts | [Agent optimization](agent-optimize.md) |
+| Scripted code-stage replies | [Code-stage reply contracts](#code-stage-reply-contracts) |
+| Weight training, SFT rows, training turn records or agent step serving | [Training](train.md) |
 | MCP clients, native modules, transports, authentication, catalogs, subscriptions, tasks, Apps, server handlers, recording/replay, or event-driven wake/resume | [MCP](mcp.md); [event runtime](event-runtime.md) covers wake/resume orchestration |
 
 For Typesafe/Jev decisions, keep a generative model for the actor's tools, code, and prose; invoke Typesafe as a separate decision step. Jev cannot supply a general tool-using actor's output contract. See [Typesafe](typesafe.md) for supported signatures/native questions. Original remote guidance remains at [ax-typesafe.md](https://github.com/ax-llm/ax/blob/main/src/ax/skills/ax-typesafe.md); local guidance is the companion reference, not a separately required skill.
@@ -248,7 +250,7 @@ const parent = agent('query:string -> answer:string', {
 
 ### Agent authoring option boundaries
 
-Use the [25.4.20 TypeScript declarations](https://unpkg.com/@ax-llm/ax@25.4.20/index.d.ts) for new code: `AxAgentFunctionGroup` requires `namespace` and `title`, `AxAgentFunctionExample` requires `code`, and `functionDiscovery` takes a boolean. Do not use JavaScript tolerance to omit required fields or pass truthy strings.
+Use the [25.6.2 TypeScript declarations](https://unpkg.com/@ax-llm/ax@25.6.2/index.d.ts) for new code: `AxAgentFunctionGroup` requires `namespace` and `title`, `AxAgentFunctionExample` requires `code`, and `functionDiscovery` takes a boolean. Do not use JavaScript tolerance to omit required fields or pass truthy strings.
 
 - A missing or nullish group `title` in an untyped call falls back to the trimmed namespace in discovery docs. An explicitly blank title is rejected: `Agent function group "<namespace>" must define a non-empty title`.
 - A missing or blank group namespace is rejected: `Agent function group namespace must be a non-empty string`. The flat tool default `utils` does not apply.
@@ -575,6 +577,12 @@ The generated-language spellings below are upstream-reported navigation, not ver
 | Rust | `set_citations_observer(...)` | `playbook.evolve_agent(&mut agent, client, dataset, options)` |
 
 Upstream reports `set_playbook_observer(...)` for C++/Rust learning updates and native `playbook.onUpdate` callbacks for Python/Java/Go.
+
+### Code-stage reply contracts
+
+Use `assistant.getReplyContract(stage)` to author scripted replies for `'executor'` (default) or `'distiller'`. It describes the code language, code-field name/title and output fields. Use `AxAgent.replyContractFor(signature, config, stage)` with the same signature and configuration when constructing the contract outside an episode. It constructs an agent but runs no model turn. Use the contract rather than copying rendered prompt text. Neither method selects a responder contract or grants code/tool authority. See the [tagged TypeScript implementation](https://github.com/ax-llm/ax/blob/25.6.2/src/ax/agent/agentInternal/coordinator.ts#L660-L688).
+
+For targeted training, `AxStepServer` uses `stages` (default `['executor']`); train only selected stages and route other calls separately. This selector is not `agent.optimize(...)`'s `target` or the reply-contract method's code-stage argument. Confirm that the selected stage actually runs: `directResponse: 'auto'` can skip executor calls. Use [Training](train.md) for rollout routing, `onTurnRecord` and backend-driven prompt layout selection. For ordinary instrumentation, use [Agent observability](agent-observability.md) instead.
 
 ## Public Surface and Tuning Boundary
 

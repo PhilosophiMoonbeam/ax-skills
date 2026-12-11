@@ -594,4 +594,116 @@ console.log({ reviews, merged, overBudget });`,
       };
     },
   },
+  {
+    id: '12-runtime/append-prompt-layout',
+    title: 'Extend the executor prompt without replaying an authorized invoice read',
+    features: ['promptLayout', 'multi-turn prompt prefix', 'host effect ledger'],
+    modes: ['offline'],
+    async run(ctx) {
+      const stages = [
+        'fixture-distiller',
+        'fixture-executor',
+        'fixture-executor',
+        'fixture-executor',
+        'fixture-responder',
+      ];
+      const responses = [
+        code('await final("Read invoice fixture-17 once and report its doubled amount.", {})'),
+        code('const amount = await billing.read({ id: "fixture-17" });'),
+        code('const reportedTotal = amount * 2; console.log(reportedTotal);'),
+        code('await final("Report the doubled invoice amount.", { reportedTotal })'),
+        answer('34'),
+      ];
+      const layouts = [];
+      for (const layout of ['default', 'append'] as const) {
+        const reads: string[] = [];
+        const executorPrompts: { role: string; content: unknown }[][] = [];
+        const worker = agent('task:string -> answer:string', {
+          runtime: new AxJSRuntime(),
+          directResponse: 'off',
+          functionDiscovery: false,
+          maxTurns: 3,
+          ...(layout === 'append' ? { promptLayout: 'append' as const } : {}),
+          contextOptions: { model: 'fixture-distiller' },
+          executorOptions: { model: 'fixture-executor' },
+          responderOptions: { model: 'fixture-responder' },
+          functions: [
+            fn('read')
+              .namespace('billing')
+              .description('Read one authorized invoice from the in-memory fixture')
+              .arg('id', f.string())
+              .returns(f.number())
+              .handler(({ id }) => {
+                assert.equal(id, 'fixture-17');
+                reads.push(id);
+                return 17;
+              })
+              .build(),
+          ],
+        });
+        const model = scriptedAI(
+          (request, index) => {
+            assert.equal(request.model, stages[index]);
+            const response = responses[index];
+            assert.ok(response, 'unexpected extra model request');
+            const messages = request.chatPrompt.map((message) => ({
+              role: message.role,
+              content: 'content' in message ? message.content : undefined,
+            }));
+            if (request.model === 'fixture-executor') {
+              const previous = executorPrompts.at(-1);
+              if (previous && layout === 'append') {
+                assert.deepEqual(messages.slice(0, -1), [
+                  ...previous,
+                  { role: 'assistant', content: responses[index - 1]?.results[0]?.content },
+                ]);
+                assert.equal(messages.at(-1)?.role, 'user');
+                assert.doesNotMatch(
+                  String(messages.at(-1)?.content),
+                  /Action Log:|Context Pressure:/,
+                );
+              } else {
+                assert.deepEqual(
+                  messages.map(({ role }) => role),
+                  ['system', 'user'],
+                );
+              }
+              if (index === 2) assert.match(String(messages.at(-1)?.content), /billing\.read: 17/);
+              if (index === 3)
+                assert.match(String(messages.at(-1)?.content), /Result:\n34(?:\n|$)/);
+              executorPrompts.push(messages);
+            } else {
+              assert.deepEqual(
+                messages.map(({ role }) => role),
+                ['system', 'user'],
+              );
+              if (request.model === 'fixture-responder') {
+                assert.match(JSON.stringify(messages), /reportedTotal[^0-9]*34/);
+              }
+            }
+            return response;
+          },
+          { structuredOutputs: true, streaming: false, functions: false },
+        );
+        try {
+          const result = await worker.forward(
+            model,
+            { task: 'Read invoice fixture-17 once and report its doubled amount.' },
+            options(ctx),
+          );
+          assert.equal(result.answer, '34');
+          assert.equal(executorPrompts.length, 3);
+          assert.deepEqual(reads, ['fixture-17']);
+          layouts.push({
+            layout,
+            executorMessages: executorPrompts.map((messages) => messages.map(({ role }) => role)),
+            invoiceReads: reads.length,
+          });
+        } finally {
+          worker.stop();
+        }
+      }
+      return { layouts };
+    },
+  },
 ];

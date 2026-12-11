@@ -1,6 +1,6 @@
 # Executable Ax Examples
 
-Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25.4.20**. The declared inventory is **39 flat modules** and **261 cases**; see the [current release routes](#25420-release-and-runtime-boundaries) and the separate [acceptance boundary](#observed-acceptance-boundary). This is an executable layer beside the guides, not another skill or a replacement for API contracts. Links resolve relative to this file; run the commands below from the installed skill root.
+Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25.6.2**. The declared inventory is **40 flat modules** and **269 cases**; see the [current release routes](#2562-release-and-runtime-boundaries) and the separate [acceptance boundary](#observed-acceptance-boundary). This is an executable layer beside the guides, not another skill or a replacement for API contracts. Links resolve relative to this file; run the commands below from the installed skill root.
 
 ## Select, then run
 
@@ -25,7 +25,7 @@ The frozen install downloads packages and writes `examples/node_modules` with li
 
 ### Complete offline acceptance
 
-The default `offline` script selects **258** trusted/scripted cases on Bun. The three Node-only cases below complete the **261-case** inventory. Use **Node 24.15.0** (the previously verified exception version) on `PATH`; `offline:node` and `live:node` use Node's native TypeScript type stripping.
+The default `offline` script selects **266** trusted/scripted cases on Bun. The three Node-only cases below complete the **269-case** inventory. Use **Node 24.15.0** (the previously verified exception version) on `PATH`; `offline:node` and `live:node` use Node's native TypeScript type stripping.
 
 ```sh
 bun run --no-env-file --cwd examples setup:sqlite
@@ -111,6 +111,7 @@ For bounded semantic judgments, start with [Native decisions](../references/type
 | [31-audio-streams.ts](31-audio-streams.ts) | Streaming audio and turn lifecycle fixtures | [Audio](../references/audio.md) |
 | [23-optimize.ts](23-optimize.ts) | Global optimization, full Flow-tree artifacts and original-demo baseline/bootstrap freshness | [GEPA](../references/gepa.md) |
 | [24-agent-optimize.ts](24-agent-optimize.ts) | Agent optimization, stage-specific actor components, isolated clarification rollouts and required/forbidden delegation policy | [Agent optimization](../references/agent-optimize.md) |
+| [40-training.ts](40-training.ts) | Step episodes and early results; no trainer or backend calls | [Training](../references/train.md) |
 | [25-playbooks.ts](25-playbooks.ts) | Program/agent evolution, automatic failure harvesting, persisted lessons and separately owned teacher permissions | [Playbooks](../references/playbook.md#selected-executable-contracts) |
 
 ### 3. Compose after choosing boundaries
@@ -136,6 +137,23 @@ For provider/API/threshold contracts retain `06-decisions`; for image/Box use `0
 These cases use injected I/O, not live services or model-quality evidence. Follow the same `list MODULE_BASENAME` → inspect `run(ctx)` → `offline CASE_ID` procedure above. For Flow and optimization boundaries, read [Ax composition and optimization](../references/typesafe.md#ax-composition-and-optimization), not the whole corpus.
 
 For the browser surface, run `bun run --no-env-file --cwd examples build:browser` to bundle with Bun, serve `examples/browser/` with a local static HTTP server and open `chrome-ai.html`. `check` includes this entry. Only a compatible Chrome profile can run its local model; scripted adapter fixtures and an unavailable-state rendering do not establish Gemini Nano inference. No model session or download starts on import.
+
+## 25.6.2 release and runtime boundaries
+
+Select one Bun offline-only case and its owning guide. See the [25.6.2 release notes](https://github.com/ax-llm/ax/releases/tag/25.6.2) for upstream scope.
+
+| Exact case ID / module | Contract to inspect |
+| --- | --- |
+| [`02-generation/length-before-validation`](02-generation.ts) | [Generators](../references/gen.md): handle a length cutoff before validating incomplete output. |
+| [`04-providers/abort-during-retry-backoff`](04-providers.ts) | [Providers](../references/ai.md): abort during retry backoff without another request. |
+| [`12-runtime/append-prompt-layout`](12-runtime.ts) | [RLM](../references/agent-rlm.md): inspect the append prompt layout in actor requests. |
+| [`15-observability/stage-turn-records`](15-observability.ts) | [Observability](../references/agent-observability.md): inspect records for individual agent stages. |
+| [`16-flow/node-turn-contracts`](16-flow.ts) | [Flows](../references/flow.md): inspect node turn records and their Flow attribution. |
+| [`19-mcp/streamable-http-retry-cancels-body`](19-mcp.ts) | [MCP](../references/mcp.md): cancel the discarded response body before retrying; the server fixture invokes `handle()` directly. |
+| [`40-training/step-episode`](40-training.ts) | [Training](../references/train.md): inspect the step episode contract with scripted rollouts. |
+| [`40-training/step-early-result`](40-training.ts) | [Training](../references/train.md): inspect an episode that returns an early result. |
+
+For actor cutoff recovery and exhaustion, use the existing [`32-executor-context/actor-cutoff-recovery`](32-executor-context.ts) and [`32-executor-context/actor-cutoff-no-execution`](32-executor-context.ts) routes. These are scripted or injected fixtures. The training cases make no trainer or backend calls. None of these routes qualifies live execution.
 
 ## 25.4.20 release and runtime boundaries
 
@@ -250,7 +268,7 @@ The protocol/playbook rows need only the pinned SDK, scripted AI and owned local
 
 ## Observed acceptance boundary
 
-See the in-tree [examples audit](../assets/examples-audit.json) and [coverage audit](../assets/coverage-audit.json) for exact 25.4.20 evidence, including recorded commands, revisions, runtime scope and results. The declared inventory above is not an execution receipt.
+Use the in-tree [examples audit](../assets/examples-audit.json) and [coverage audit](../assets/coverage-audit.json) to check recorded commands, revisions, runtime scope and results. The declared inventory above is not an execution receipt.
 
 The [25.4.19 receipt commit](https://github.com/PhilosophiMoonbeam/ax-skills/commit/566321249c8b26ff6a8de31756a19b65a9792b3c) and [25.4.18 receipt commit](https://github.com/PhilosophiMoonbeam/ax-skills/commit/9bce963b32764e3fd21328971aa28bb8b9039f17) remain historical, not 25.4.20 acceptance.
 

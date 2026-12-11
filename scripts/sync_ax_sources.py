@@ -29,7 +29,7 @@ NPM_URL = 'https://registry.npmjs.org/@ax-llm/ax/{version}'
 TOPICS = (
     'agent', 'agent-context', 'agent-memory-skills', 'agent-observability',
     'agent-optimize', 'agent-rlm', 'ai', 'audio', 'event-runtime', 'flow',
-    'gen', 'gepa', 'mcp', 'playbook', 'refine', 'signature', 'typesafe',
+    'gen', 'gepa', 'mcp', 'playbook', 'refine', 'signature', 'train', 'typesafe',
 )
 DESTINATIONS = {
     'SKILL.md': ['SKILL.md', 'references/llm.md'],
@@ -265,8 +265,8 @@ def validate_manifest(data):
         for field in ('original_bytes', 'original_lines'):
             if type(entry[field]) is not int or entry[field] < 0:
                 raise SyncError(f'source manifest has invalid {field}: {source}')
-    if seen != {f'{SOURCE_ROOT}/{name}' for name in DESTINATIONS}:
-        raise SyncError('source manifest does not pin the complete 19-source inventory')
+    if seen != expected.keys():
+        raise SyncError(f'source manifest does not pin the complete {len(expected)}-source inventory: missing {sorted(expected.keys() - seen)}')
 
 
 def safe_path(repo, path):
@@ -305,8 +305,8 @@ def local_snapshot(repo, manifest_path):
         if path.stat().st_size > MAX_MEMBER_BYTES:
             raise SyncError(f'managed source exceeds size limit: {name}')
         members[name] = path.read_bytes()
-    if set(members) != set(DESTINATIONS):
-        raise SyncError('managed source tree does not contain the exact 19-source inventory')
+    if members.keys() != DESTINATIONS.keys():
+        raise SyncError(f'managed source tree does not contain the exact {len(DESTINATIONS)}-source inventory: missing {sorted(DESTINATIONS.keys() - members.keys())}')
     return members, data, manifest_bytes
 
 
@@ -419,7 +419,7 @@ def main(argv=None):
                 print(f'DRIFT: {message}', file=sys.stderr)
             print(REVIEW_REQUIRED, file=sys.stderr)
             return 1
-        print(f'Source check passed: 19 exact members; @ax-llm/ax {upstream["version"]}, revision {upstream["git_commit"]}; archive SHA-256 and member bytes match the manifest.')
+        print(f'Source check passed: {len(members)} exact members; @ax-llm/ax {upstream["version"]}, revision {upstream["git_commit"]}; archive SHA-256 and member bytes match the manifest.')
         print('This read-only check does not validate curated implementation, architecture, or semantic audit freshness.')
         return 0
     except (OSError, ValueError, EOFError, tarfile.TarError) as exc:

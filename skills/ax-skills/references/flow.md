@@ -1,6 +1,6 @@
 # AxFlow workflows, DAGs, and execution contracts
 
-Use `flow()` and `AxFlow` for workflows, DAG orchestration, parallel execution, conditional routing, and array/map-reduce processing. Source API snapshot: **25.4.20**. Prefer short, copyable patterns; provide tutorial prose only when requested. Provider setup belongs in [AI services](ai.md); generic generation in [Generators](gen.md); event ingestion, persistence, and safe routing in [Event runtime](event-runtime.md).
+Use `flow()` and `AxFlow` for workflows, DAG orchestration, parallel execution, conditional routing, and array/map-reduce processing. Source API snapshot: **25.6.2**. Prefer short, copyable patterns; provide tutorial prose only when requested. Provider setup belongs in [AI services](ai.md); generic generation in [Generators](gen.md); event ingestion, persistence, and safe routing in [Event runtime](event-runtime.md).
 
 ## Builder rules and boundaries
 
@@ -387,6 +387,18 @@ Rules:
 
 For a real tracer provider, exporter and shutdown lifecycle, select [`16-flow/opentelemetry-lifecycle`](../examples/16-flow.ts). It uses `@opentelemetry/api` 1.9.0 and `@opentelemetry/sdk-trace-base` 2.0.1; that SDK release is registry-deprecated but tested compatible with this pinned collection.
 
+## Node turn records and reply contracts
+
+Pass `onTurnRecord(record)` to `wf.forward(llm, input, options)` to receive model-call records from child programs that support recording. Flow passes the callback to the node program; it does not synthesize a record for each `.execute()` or `.map()` step. For direct AxGen nodes, Flow supplies `identity.stage` as the node name and `identity.componentId` as `flow.node.<name>`, rather than using the enclosing Flow's stage override. Nested flows label their own nodes; agent children can emit their own stage identities.
+
+`identity.turn` is the zero-based count of forwards for that node within the current Flow run. Repeated execution advances only that node's count. Multiple model calls in a single AxGen forward, including validation retries, share the same node turn. AxGen awaits record delivery when its forward ends. Parallel children can deliver records in completion order, not definition, plan, or state-merge order. This callback is separate from Flow logging, execution guards, and usage telemetry. Records include prompts and replies; apply content handling rules before storing them.
+
+- `wf.getNodeNames()` lists all defined names in definition order, including nodes not taken on a particular run.
+- `wf.getReplyContract(node)` calls that child's `getReplyContract()` and returns `unknown`. An unknown node throws `Node '<name>' not found`; a node without a callable contract method throws `Node '<name>' has no reply contract`. This is not a recursive contract lookup or the Flow's `.returns()` contract.
+- For a known AxGen child, narrow the result to `AxGenReplyContract`. Its `outputFields` list contains `name`, `title`, and `isOptional`. Use names for JSON or function output keys and titles for text field labels. The actual request format is `record.outputContract`; field metadata alone does not determine it.
+
+See [Training](train.md) for selecting stages and [Turn records](agent-observability.md#turn-records) for record contents. The [`16-flow/node-turn-contracts`](../examples/16-flow.ts) case binds node contracts and turn identities to sequential model calls.
+
 ## Program IDs and Demos
 
 ```typescript
@@ -659,7 +671,7 @@ flowchart TD
 
 ## Examples
 
-Local executable contracts: [`16-flow`](../examples/16-flow.ts), cases `typesafe-rubric-score`, `serial-contracts`, `branch-boundaries`, `parallel-merge`, `map-reduce`, `async-parallel-map`, `bounded-state-loops`, `program-cache`, `execution-guard-before-cache`, `automatic-session-control`, `mermaid-roundtrip`, `automatic-planning`, and `opentelemetry-lifecycle`.
+Local executable contracts: [`16-flow`](../examples/16-flow.ts), cases `typesafe-rubric-score`, `serial-contracts`, `node-turn-contracts`, `branch-boundaries`, `parallel-merge`, `map-reduce`, `async-parallel-map`, `bounded-state-loops`, `program-cache`, `execution-guard-before-cache`, `automatic-session-control`, `mermaid-roundtrip`, `automatic-planning`, and `opentelemetry-lifecycle`.
 
 Fetch these for full working code:
 

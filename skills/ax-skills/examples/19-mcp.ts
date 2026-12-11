@@ -8,6 +8,7 @@ import {
   type AxMCPJSONRPCResponse,
   AxMCPProtocolError,
   type AxMCPRequestOptions,
+  AxMCPStreamableHTTPTransport,
   type AxMCPTask,
   type AxMCPTool,
   type AxMCPTransport,
@@ -405,6 +406,90 @@ export const examples: readonly Example[] = [
         unsubscribe();
         await client.close();
         assert(peer.closed);
+      }
+    },
+  },
+  {
+    id: '19-mcp/streamable-http-retry-cancels-body',
+    title: 'Retry a catalog request without waiting for abandoned body cancellation',
+    features: ['MCP', 'Streamable HTTP', 'retry', 'response body cancellation'],
+    modes: ['offline'],
+    async run(ctx) {
+      const endpoint = 'https://mcp-retry-fixture.invalid/mcp';
+      const methods = ['initialize', 'notifications/initialized', 'tools/list', 'tools/list'];
+      const release = Promise.withResolvers<void>();
+      const releaseCancellation = () => release.resolve();
+      let requests = 0;
+      let abandoned: ReadableStream<Uint8Array> | undefined;
+      let cancellation: Promise<void> | undefined;
+      let cancellationFinished = false;
+      const toolName = 'lookup_inventory';
+      const fetch: typeof globalThis.fetch = async (input, init) => {
+        ctx.signal.throwIfAborted();
+        init?.signal?.throwIfAborted();
+        assert.equal(String(input), endpoint);
+        assert.equal(init?.method, 'POST');
+        assert(typeof init?.body === 'string', 'Expected a JSON-RPC POST body');
+        const request = object(JSON.parse(init.body));
+        assert(requests < methods.length, 'HTTP fixture exhausted');
+        assert.equal(request.method, methods[requests++]);
+        if (request.method === 'notifications/initialized')
+          return new Response(null, { status: 202 });
+
+        let result: unknown;
+        if (request.method === 'initialize') {
+          result = {
+            protocolVersion: '2025-11-25',
+            serverInfo: { name: 'retry-fixture', version: '1' },
+            capabilities: { tools: {} },
+          };
+        } else if (requests === 3) {
+          const signal = init.signal;
+          assert(signal, 'Catalog request must carry the transport deadline');
+          abandoned = new ReadableStream<Uint8Array>({
+            cancel() {
+              // The request deadline releases the gate on a stall regression.
+              if (signal.aborted) releaseCancellation();
+              else signal.addEventListener('abort', releaseCancellation, { once: true });
+              cancellation = release.promise.then(() => {
+                signal.removeEventListener('abort', releaseCancellation);
+                cancellationFinished = true;
+              });
+              return cancellation;
+            },
+          });
+          return new Response(abandoned, { status: 503 });
+        } else {
+          assert(
+            cancellation && !cancellationFinished,
+            'Retry must start while cancellation is pending',
+          );
+          result = { tools: [{ name: toolName, inputSchema: { type: 'object' } }] };
+        }
+        return Response.json({ jsonrpc: '2.0', id: request.id, result });
+      };
+      const transport = new AxMCPStreamableHTTPTransport(endpoint, {
+        fetch,
+        timeoutMs: 2_000,
+        retry: { maxAttempts: 2, baseDelayMs: 0 },
+      });
+      const client = new AxMCPClient(transport, { namespace: 'retry_fixture', era: 'legacy' });
+      ctx.signal.addEventListener('abort', releaseCancellation, { once: true });
+      try {
+        const catalog = await client.inspectCatalog();
+        assert(!cancellationFinished, 'Catalog must be usable before cancellation settles');
+        const tools = catalog.tools.map(({ name }) => name);
+        assert.deepEqual(tools, [toolName]);
+        return { tools };
+      } finally {
+        ctx.signal.removeEventListener('abort', releaseCancellation);
+        releaseCancellation();
+        try {
+          if (!cancellation) await abandoned?.cancel();
+          await cancellation;
+        } finally {
+          await client.close();
+        }
       }
     },
   },

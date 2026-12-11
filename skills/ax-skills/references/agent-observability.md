@@ -1,6 +1,6 @@
 # AxAgent Observability
 
-Use for execution admission, runtime visibility, usage accounting, progress, callbacks, logs, and traces in `@ax-llm/ax`. Source API snapshot: 25.4.20. For setup see [agent authoring](agent.md); for context policy see [RLM presets](agent-rlm.md#context-policy-presets); for memories and dynamic skills see [memory and skills](agent-memory-skills.md). This is not general application logging.
+Use for execution admission, runtime visibility, usage accounting, progress, callbacks, logs, and traces in `@ax-llm/ax`. Source API snapshot: 25.6.2. See [agent authoring](agent.md), [RLM execution and replay](agent-rlm.md), and [memory and skills](agent-memory-skills.md).
 
 ## Choose the smallest hook
 
@@ -13,6 +13,8 @@ Use for execution admission, runtime visibility, usage accounting, progress, cal
 | Actor-emitted real-time task progress | `agentStatusCallback` |
 | Calls that reach a host runtime binding, before handler execution | `onFunctionCall` |
 | Model prompts/responses after a run | `getChatLog()` |
+| Route or label an individual model call by stage | [`AxAIServiceOptions.stageIdentity`](#stage-identity) |
+| Capture a stage model reply, its prompt, and its verdict | [`onTurnRecord`](#turn-records) |
 | Centralized chat/embedding usage across APIs, users, agents, services | `axGlobals.onUsage` with `usageContext` |
 | Actor/responder token usage | `getUsage()`, `resetUsage()` |
 | Context/task stage usage | `getStagedUsage()` |
@@ -124,6 +126,54 @@ await supportAgent.forward(
 - Multi-process/serverless accounting requires a shared durable pipeline, not an in-memory application-wide total. The best-effort observer is not itself a durable ledger or provider billing reconciliation; missing events do not prove zero provider cost.
 - Keep identifiers opaque and attributes low-cardinality; exclude prompts, responses, secrets, and sensitive payloads.
 - Token events do not estimate currency cost; apply a versioned provider/model pricing table downstream.
+
+## Stage identity
+
+Read `options.stageIdentity` in an `AxAIService.chat(request, options)` wrapper. The complete `AxStageIdentity` is available on the call before any reply or execution. Use it to route to a model or training policy, label metrics, or correlate requests with records without inspecting prompts. Pass the call options through when delegating.
+
+| Field | Meaning |
+| --- | --- |
+| `agentId` | Agent execution path, normally `root` at top level. A composed path can include a Flow node or child invocation. Ax removes the stage's final path segment. |
+| `stage` | Pipeline role: `distiller`, `executor`, `responder`, or `summarizer`. This is not a chat message role. |
+| `componentId` | Trace component, `agent.stage.<stage>`. It is shared by agents running that stage. |
+| `turn` | Zero-based stage turn. Model retries within a turn share the identity; a new actor iteration advances it. `summarizer` counts summary invocations across the agent run. |
+| `runId` | `usageContext.runId`, if set for the run. Ax does not generate it here. |
+
+Ax sets the identity per call. A child agent derives its own identity from its own path; it does not inherit the parent's stage. An agent inside a Flow likewise keeps its own stages rather than taking the Flow node name. Treat identity as a grouping key, not as a unique request or attempt ID.
+
+The `summarizer` stage covers model calls for trajectory compression and resolved-error tombstones. This includes the model-backed trajectory portion of checkpoint generation, not deterministic checkpoint assembly, fallback text, or checkpoint lifecycle events. Built-in `llmQuery`, context-map upkeep, and playbook learning are unstaged helpers; host tool dispatch is not a stage model call.
+
+`stageIdentity` is per-call options metadata, not a provider request field or an `AxUsageEvent` field. A chat wrapper sees dispatch even when no reply or usage follows. Use [`axGlobals.onUsage`](#centralized-usage-observer) for normalized completed-call usage and `usageContext` for application attribution. `getStagedUsage()` instead groups instance usage into `ctx` and `task`.
+
+## Turn records
+
+Pass `onTurnRecord` to `forward()` or `streamingForward()`. Within each stage invocation, Ax emits `AxTurnRecord`s in model-call order once it knows the verdict and any execution. Retry requests can precede delivery of their records. Ax awaits the callback; a throw or rejection stops the foreground run without undoing earlier work. Model-backed tombstones run in the background: their records can arrive out of order relative to other stages, and a callback failure there is non-fatal. Register a callback on a child forward to capture that child's records; the parent hook does not automatically record tool-invoked children.
+
+```typescript
+import type { AxTurnRecord } from '@ax-llm/ax';
+
+const records: Readonly<AxTurnRecord>[] = [];
+await analyst.forward(llm, input, {
+  usageContext: { runId },
+  onTurnRecord: (record) => {
+    records.push(record);
+  },
+});
+```
+
+- **Request and reply.** `identity` is the call's stage identity. `messages` captures the prompt at the Ax chat boundary, before provider serialization and without Ax's remembered assistant `finishReason`. `functions`, `responseFormat`, and `outputContract` describe the request. `reply` is the first sample's text, with native `functionCalls` separate. `usage` is optional reported token usage.
+- **Refusal and retry.** `accepted: false` means Ax did not take the reply as valid for that step. For a validation retry, `correction` contains the feedback added to the retry prompt. A terminal validation refusal still has a record, but no `correction`. Actor code-policy refusals, such as multiple fenced blocks, record the policy feedback without `execution`; another actor iteration can follow. A request that fails before the recorder receives a chat response produces no record. An opened stream can leave a partial or empty reply. Covered replies can still be reported on a failed run; unstaged helper calls are not recorded.
+- **Execution.** The accepted code-stage reply can carry `execution: { code, output, isError }`. `output` is shaped replay feedback, not raw stdout or a full tool trace. A runtime error is still an accepted reply with `execution.isError: true`. Do not infer task success from acceptance or replay output.
+- **Native calls, UI, and cutoff.** An accepted native function step can have no actor `execution`; `functionCalls` describes what the model requested, not handler outcomes or UI events. A cutoff can be recorded as unaccepted without validation `correction` or actor execution, and a reask can keep the same identity. Non-streaming native function dispatch can precede the cutoff check. Neither refusal nor a missing execution field proves that nothing happened. Use [runtime function observation](#runtime-function-calls) or the [event runtime](event-runtime.md) for their respective events. See [RLM cutoff recovery](agent-rlm.md#actor-output-cutoff-versus-runtime-replay-truncation).
+- **Privacy.** Raw prompts, replies, tool arguments, and replay feedback can expose private inputs, retrieved material, and prior outputs. `excludeContentFromTrace` does not redact records. Restrict access and retention; redact or exclude sensitive data before export. These records describe Ax request provenance, not a complete provider wire, transport, or billing ledger.
+
+### Reply contracts
+
+`agent.getReplyContract('executor' | 'distiller')` returns `language`, `codeFieldName`, `codeFieldTitle`, and `outputFields`; the default stage is `executor`. `AxAgent.replyContractFor(signature, config, stage)` reads the same contract from the supplied signature and config before a run. Use field names for JSON or function-argument replies and field titles for text replies. Do not hard-code a JavaScript field name for other runtimes. Permissive parsing can treat unlabelled text as code and report a runtime error rather than a format refusal.
+
+[AxGen](gen.md) and [AxFlow](flow.md) also accept `onTurnRecord`. AxGen uses its `stage` label (default `gen` with recording), `gen.<stage>` as its component, and turn `0`; `gen.getReplyContract()` returns its output fields. AxFlow labels generator calls by node (`flow.node.<name>`), with a zero-based turn per node invocation. Use `flow.getNodeNames()` and `flow.getReplyContract(node)` for node contracts. Agent nodes retain agent identities.
+
+See [training](train.md) for rollout and replay requirements, including when to use an append-only executor prompt. See [the offline stage and turn-record example](../examples/15-observability.ts), `15-observability/stage-turn-records`.
 
 ## Actor turn callback
 
@@ -266,6 +316,8 @@ This returns a flat `AxChatLogEntry[]` instance view, not a guaranteed full hist
 
 Each available entry represents a normalized model round trip and can contain sensitive prompts and responses. Optional `name` identifies its producing program; `stage`, when present, distinguishes `ctx` from `task`. Correlate `remoteRequestId` and `remoteId` with actual completed provider requests, then explicitly report requests missing from this view. A normal run can omit completed requests, including distiller requests; do not infer all-stage coverage from a nonempty log or require a fixed entry count. There is no public `getStagedChatLog()` in this SDK.
 
+`outputContract` describes how the request was rendered, not how the model actually replied. Turn records and AxGen chat log entries use the same detection: `function` if the request forced or offered `__axOutput`, including alongside user tools; otherwise `json_schema` or `json_object` when requested; otherwise `text`. Match this contract when collecting training data.
+
 The [observability example](../examples/15-observability.ts), `accounting-and-runtime-events`, checks actual request ownership for global usage events, compares staged token totals, and exports visible versus omitted log request IDs without exporting log payloads. This fixture demonstrates correlation, not a durable accounting guarantee. `excludeContentFromTrace` does not redact chat logs: the example verifies that a real private marker reaches the provider prompt but is absent from normalized usage events, and checks the marker in the distiller log only when that request is visible.
 
 ```typescript
@@ -288,6 +340,7 @@ type AxChatLogEntry = {
   model: string;
   messages: AxChatLogMessage[];
   remoteRequestId?: string;
+  outputContract?: 'json_schema' | 'json_object' | 'function' | 'text';
   remoteId?: string;
   modelUsage?: AxProgramUsage;
   stage?: 'ctx' | 'task';

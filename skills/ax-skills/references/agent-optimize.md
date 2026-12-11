@@ -1,6 +1,8 @@
 # AxAgent Optimization and Evaluation
 
-Use for `agent.optimize(...)`, task datasets, judge options, optimization targets, evaluation semantics, delegation tuning, and saved `optimizedProgram` artifacts in `@ax-llm/ax`. Source API snapshot: 25.4.20. Configure a runnable agent first; see [agent authoring](agent.md). Generic `ax(...)`/`flow(...)` tuning with top-level `optimize(program, train, metric, options)` belongs in [GEPA](gepa.md), not this agent workflow. Keep examples short and copyable; repeat general agent guidance only when needed.
+Use for `agent.optimize(...)`, task datasets, judge options, optimization targets, evaluation semantics, delegation tuning, and saved `optimizedProgram` artifacts in `@ax-llm/ax`. Source API snapshot: 25.6.2. Configure a runnable agent first; see [agent authoring](agent.md). Generic `ax(...)`/`flow(...)` tuning with top-level `optimize(program, train, metric, options)` belongs in [GEPA](gepa.md), not this agent workflow. Keep examples short and copyable; repeat general agent guidance only when needed.
+
+`agent.optimize(...)` changes exposed program components and can supply inference demos; it does not update weights. For backend SFT or RL, use [Training](train.md). A training `stages` selector routes model calls; the optimization `target` selects program components. For recurring feedback that should become reusable guidance rather than a model update, use [Playbooks](playbook.md).
 
 ## Defaults and target selection
 
@@ -261,7 +263,8 @@ Tell the actor child-input fields and local-only tasks. For synthesis, state the
 - Bootstrap's implementation saves eligible successful fresh traces in `result.optimizedProgram.demos`, with a metric budget separate from regular evaluation. In this pipeline version, the trace filtering and context-demo routing defects below prevent a working end-to-end training recipe for this shape. Raw failed traces are not saved.
 - Auto-promoted undeclared inputs made runtime-only by `autoUpgrade` appear in captured traces/demos as truncated preview strings, not full values, just like declared truncate-style `contextFields`. This is expected, not corrupted saved demos; see [context handling](agent-context.md).
 - Serialized JSON can be stored in localStorage, IndexedDB, or a backend for browser-safe persistence.
-- Use fresh eval-safe tool state separately for baseline, optimize, and restored replay to prevent side-effect leakage. To demonstrate improvement, run a held-out task before tuning and replay it on a freshly restored optimized agent.
+- Use fresh eval-safe tool state separately for baseline, optimize, and restored replay to prevent side-effect leakage. Compare the original and restored candidate under the same metric and settings on representative held-out tasks excluded from candidate selection. Inspect failed cases and enforce hard action invariants separately from the score.
+- Use `apply: false` when the candidate must remain unapplied during review. Version the artifact with its program, model, dataset, metric and evaluation results; promote it explicitly and retain the previous version.
 
 ### TypeScript bootstrap trace-ID boundary
 

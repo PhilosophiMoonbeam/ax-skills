@@ -1,6 +1,6 @@
 # Typed decisions: Typesafe / Jev, OpenAI and Gemini
 
-Use for TypeScript decision signatures, native questions, probabilities, rubric scores, evidence and explicit hybrid generation. Source API snapshot: Ax 25.4.20. Jev-specific details include structured criteria and experimental images/Box. Select `name: 'typesafe'` for Jev (`jev-latest` by default); neither Jev nor the dedicated OpenAI/Gemini Decisions endpoints is a freeform generation or tool-use provider. Official Jev adapter/native clients also cover Python, Java, C++, Go and Rust; use each package's syntax and qualify target behavior rather than assuming universal parity.
+Use for TypeScript decision signatures, native questions, probabilities, rubric scores, evidence and explicit hybrid generation. Source API snapshot: Ax 25.6.2. Jev-specific details include structured criteria and experimental images/Box. Select `name: 'typesafe'` for Jev (`jev-latest` by default); neither Jev nor the dedicated OpenAI/Gemini Decisions endpoints is a freeform generation or tool-use provider. Official Jev adapter/native clients also cover Python, Java, C++, Go and Rust; use each package's syntax and qualify target behavior rather than assuming universal parity.
 
 Jev supplies observable semantic judgments → host facts/policy/effects, not direct decision authority. Compute exact arithmetic, counts, dates and lookups in code first; ask only questions whose answers feed an explicit host rule.
 
@@ -257,7 +257,7 @@ Decision models can participate in feedback-driven improvement without generatin
 | Few-shot demonstrations | Curate labeled examples or use compatible bootstrap output | Inference context, not weight training; do not manufacture probabilities/confidence for label-only examples. |
 | Reusable task guidance | Playbook reflection/curation proposes lessons from feedback | Lessons change context/instructions, not authoritative facts, permissions or policy. |
 | Host interpretation | Evaluate thresholds, abstention, ranking weights and escalation rules | Application-owned tuning, not an automatic GEPA update or proof of calibrated probabilities. |
-| Underlying Jev weights | Requires a separately supported model-training mechanism | Ax prompt/demo/playbook optimization does not retrain the hosted model. Do not assume provider fine-tuning exists. |
+| Underlying model weights | [Training](train.md) for a separately supported trainable model and backend | Ax recordings and feedback do not retrain hosted Jev. Do not assume the trainability of a decision endpoint or that an inference credential authorizes training. |
 
 **Compatible optimizer path.** Use an Ax decision program as the GEPA student and an explicitly generative `teacherAI` for reflection/proposals. Failures can be scored from input, bounded prediction, reference label and verified feedback; no student rationale or chain-of-thought output is required. Keep Jev outputs supported and `sampleCount: 1`. A plain native `systemOne` request object is not itself an optimizable program. Check `getOptimizableComponents()` and the actual generated request: only exposed changes that reach inference can affect behavior. Confirm bootstrap demonstrations fit the signature, or disable bootstrap rather than adding unsupported freeform outputs. See [GEPA contracts and budgets](gepa.md).
 

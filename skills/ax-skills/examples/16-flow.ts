@@ -12,9 +12,11 @@ import {
   type AxEventIngress,
   AxExecutionDeniedError,
   type AxGenOut,
+  type AxGenReplyContract,
   AxInMemoryEventStore,
   AxMockAIService,
   type AxRunControlEvent,
+  type AxTurnRecord,
   type AxUsageEvent,
   ai,
   ax,
@@ -165,6 +167,108 @@ export const examples: readonly Example[] = [
         ownership:
           'Application owns the DAG; no agent chooses the next step and no business write occurs.',
       };
+    },
+  },
+  {
+    id: '16-flow/node-turn-contracts',
+    title: 'Bind Flow node contracts and turn identities to model calls',
+    features: ['flow', 'onTurnRecord', 'getNodeNames', 'getReplyContract', 'node turns'],
+    modes: ['offline'],
+    async run(ctx) {
+      const workflow = flow<{ ticketText: string }>({ autoParallel: false })
+        .node('classifyTicket', 'ticketText:string -> ticketCategory:string')
+        .node('draftReply', 'replyBrief:string -> replyText:string')
+        .execute('classifyTicket', ({ ticketText }) => ({ ticketText }))
+        .execute('draftReply', ({ classifyTicketResult }) => ({
+          replyBrief: classifyTicketResult.ticketCategory,
+        }))
+        .execute('draftReply', ({ draftReplyResult }) => ({
+          replyBrief: draftReplyResult.replyText,
+        }))
+        .returns(({ draftReplyResult }) => ({ replyText: draftReplyResult.replyText }));
+
+      assert.deepEqual(workflow.getNodeNames(), ['classifyTicket', 'draftReply']);
+      // Both children are AxGen instances created from string signatures.
+      const classification = workflow.getReplyContract('classifyTicket') as AxGenReplyContract;
+      const drafting = workflow.getReplyContract('draftReply') as AxGenReplyContract;
+      assert.deepEqual(classification.outputFields, [
+        { name: 'ticketCategory', title: 'Ticket Category', isOptional: false },
+      ]);
+      assert.deepEqual(drafting.outputFields, [
+        { name: 'replyText', title: 'Reply Text', isOptional: false },
+      ]);
+
+      const classificationField = classification.outputFields[0];
+      const draftingField = drafting.outputFields[0];
+      assert.ok(classificationField);
+      assert.ok(draftingField);
+
+      const calls = [
+        {
+          stage: 'classifyTicket',
+          turn: 0,
+          input: 'Ticket Text: I was charged twice.',
+          output: `${classificationField.title}: billing`,
+        },
+        {
+          stage: 'draftReply',
+          turn: 0,
+          input: 'Reply Brief: billing',
+          output: `${draftingField.title}: Check for a duplicate charge.`,
+        },
+        {
+          stage: 'draftReply',
+          turn: 1,
+          input: 'Reply Brief: Check for a duplicate charge.',
+          output: `${draftingField.title}: We will review the duplicate charge.`,
+        },
+      ];
+      const model = scriptedAI((request, index) => {
+        const call = calls[index];
+        assert.ok(call, 'Unexpected model call');
+        assert.ok(
+          request.chatPrompt.some(
+            (message) =>
+              message.role === 'user' &&
+              typeof message.content === 'string' &&
+              message.content.includes(call.input),
+          ),
+        );
+        return reply(call.output);
+      });
+      const records: Readonly<AxTurnRecord>[] = [];
+      const result = await workflow.forward(
+        model,
+        { ticketText: 'I was charged twice.' },
+        {
+          ...options(ctx),
+          onTurnRecord(record) {
+            records.push(record);
+          },
+        },
+      );
+
+      assert.equal(result.replyText, 'We will review the duplicate charge.');
+      const observed = records.map(({ identity, accepted, outputContract, reply }) => ({
+        stage: identity.stage,
+        componentId: identity.componentId,
+        turn: identity.turn,
+        accepted,
+        outputContract,
+        reply,
+      }));
+      assert.deepEqual(
+        observed,
+        calls.map(({ stage, turn, output }) => ({
+          stage,
+          componentId: `flow.node.${stage}`,
+          turn,
+          accepted: true,
+          outputContract: 'text',
+          reply: output,
+        })),
+      );
+      return { result, records: observed };
     },
   },
   {

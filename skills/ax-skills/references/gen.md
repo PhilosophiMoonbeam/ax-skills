@@ -1,6 +1,6 @@
 # AxGen execution, streaming, and validation
 
-Use for `ax()`, `AxGen`, `forward()`, `streamingForward()`, structured outputs, assertions, processors, hooks, and self-tuning. Source snapshot: Ax 25.4.20. Prefer short, modern, copyable code; add tutorial prose only when requested. Use [signature reference](signature.md) for field contracts, [AI reference](ai.md) for providers, [refine reference](refine.md) for reward-scored selection, [MCP reference](mcp.md) for MCP construction/transports/prompts/resources/tools/tasks/subscriptions/authentication/events, and [event runtime reference](event-runtime.md) for wake/resume routing.
+Use for `ax()`, `AxGen`, `forward()`, `streamingForward()`, structured outputs, assertions, processors, hooks, and self-tuning. Source snapshot: Ax 25.6.2. Prefer short, modern, copyable code; add tutorial prose only when requested. Use [signature reference](signature.md) for field contracts, [AI reference](ai.md) for providers, [refine reference](refine.md) for reward-scored selection, [MCP reference](mcp.md) for MCP construction/transports/prompts/resources/tools/tasks/subscriptions/authentication/events, and [event runtime reference](event-runtime.md) for wake/resume routing.
 
 ## Construction and execution defaults
 
@@ -140,6 +140,12 @@ Constructor forward options default every call, including:
 
 Set `usageContext` in `ax(signature, { usageContext })` for generator defaults and in `forward()` or `streamingForward()` for request attribution. Run fields override constructor fields, which override AI service defaults at guard and standard provider boundaries; `attributes` merges by key. AxGen's built-in tool dispatcher does not pass this context to handlers in 25.4.14. See [Global execution guard](agent-observability.md#global-execution-guard) for boundary details.
 
+### Stage identity and reply contracts
+
+- A standalone AxGen is one stage. Set `stage` in the constructor or on a forward; the call option overrides the constructor. When AxGen supplies an identity, it uses `{ agentId: 'root', stage, componentId: 'gen.<stage>', turn: 0 }` with optional `runId` from `usageContext`. Without a stage name, `onTurnRecord` enables the default identity (`stage: 'gen'`, `componentId: 'gen.gen'`). Setting `stage` alone labels calls without recording them.
+- `gen.getReplyContract()` requires no run. It returns `{ outputFields: [{ name, title, isOptional }] }` in signature order. `name` is the field key, `title` is its display label, and `isOptional` is a boolean. This describes the signature fields, not the request's output transport.
+- For a standalone run, `onTurnRecord` receives one record per model call, including correction attempts, in call order at the end of `forward()` or `streamingForward()`. Records distinguish accepted replies from rejected attempts and include any correction sent. An enclosing recorder owns nested calls. See [observability](agent-observability.md) for record fields and [training](train.md) for using the records.
+
 ## Streaming output and replacement versions
 
 ```typescript
@@ -212,6 +218,13 @@ gen.addStreamingAssert(
 - `bestOfN()` scores complete candidates; returns highest reward or first threshold hit.
 - `refine()` runs rounds and can inject reward-derived advice into instruction components between rounds; see [refine reference](refine.md).
 - `addStreamingAssert()` targets string/code output, receives partial text so far, and fails the current attempt with `AxStreamingAssertionError`; AxGen retries with correction feedback.
+
+### Token-limit failures
+
+- In `forward()`, `finishReason: 'length'` on a malformed text or JSON reply reports a token cutoff instead of its extraction error. AxGen does not send parser correction for that reply. An empty `length` reply also fails. The same malformed content tagged `stop` follows normal validation and can receive a correction when retries remain.
+- A parseable `length` reply is not a successful result. The non-streaming cutoff check still follows field processors and whole-output assertions on a parsed answer. Those callbacks can run first, and their failures can still take precedence.
+- Streaming already rejects a `length` chunk before parsing that chunk or finalizing the reply. Earlier chunks may have emitted deltas or run streaming assertions and processors before the cutoff arrives. Do not treat those deltas as a completed answer.
+- The cutoff surfaces as `AxGenerateError`. Its `cause` reports `Max tokens reached before completion` and includes the reply content seen so far. See [PR #978](https://github.com/ax-llm/ax/pull/978) and [`02-generation/length-before-validation`](../examples/02-generation.ts).
 
 ## Field processors
 
@@ -340,6 +353,7 @@ const sig = f()
 - Direct `json_schema` / `json_object` chat requests validate their respective capabilities independently. `structuredOutputs` aliases native JSON Schema only.
 - Chat-log provenance records `providerMetadata.ax.structured_output_rung`: `native`, `function`, `json_object`.
 - Native schemas mark every object property required, set `additionalProperties: false`, and represent optional fields with nullable types.
+- `AxChatLogEntry.outputContract` from `gen.getChatLog()` and `onTurnRecord`'s `outputContract` describe the request, not which reply the model produced. The value is `'function'` if the request forces or offers `__axOutput`, including alongside user tools. Otherwise it is `'json_schema'` or `'json_object'` from `responseFormat.type`, or `'text'` if neither applies. Ordinary user tools do not imply `'function'`. Use the per-call contract to match training and serving formats; see [training](train.md).
 - Flexible `json` / unshaped `object` values become JSON-encoded native-schema strings, parsed back to JavaScript values.
 - Values must match declared types. Numeric strings become numbers; `"true"` / `"false"` become booleans as in text contracts. Other mismatches (number for string, string for array, invalid class value) fail validation and retry with correction.
 - Streaming rejects error/token-limit terminal results even when prior chunks form valid output and the last chunk has no content.

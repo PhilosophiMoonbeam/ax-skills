@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { setImmediate } from 'node:timers/promises';
 import {
   AxAIAnthropicModel,
   AxAIDeepSeekModel,
@@ -1077,6 +1078,74 @@ export const examples: readonly Example[] = [
       assert.doesNotMatch(caught.message, /private-customer-fixture-42/);
       assert.ok(caught.requestBody, 'Privacy controls serialization, not privileged direct access');
       return { cancelledBeforeTransport: true, error: caught.name, serializedPromptOmitted: true };
+    },
+  },
+  {
+    id: '04-providers/abort-during-retry-backoff',
+    title: 'Cancel chat and embedding retries without another fetch',
+    features: ['abort-signal', 'retry-backoff', 'retry-after', 'request-timeout'],
+    modes: ['offline'],
+    async run(ctx) {
+      const timeout = 25;
+      for (const failure of ['rate-limit', 'network-error'] as const) {
+        const rateLimited = failure === 'rate-limit';
+        const controller = new AbortController();
+        const abortSignal = AbortSignal.any([ctx.signal, controller.signal]);
+        const checkpoint = Promise.withResolvers<void>();
+        let checkpointTimer: NodeJS.Timeout | undefined;
+        let attemptSignal: AbortSignal | null | undefined;
+        let fetches = 0;
+        const service = ai({
+          name: 'openai',
+          apiKey: 'fixture-only',
+          config: {
+            model: AxAIOpenAIModel.GPT4OMini,
+            embedModel: AxAIOpenAIEmbedModel.TextEmbedding3Small,
+          },
+          options: {
+            // A 429 without Retry-After would retry before the checkpoint.
+            retry: { maxRetries: 1, initialDelayMs: rateLimited ? 0 : 1_000 },
+            fetch: async (_url, init) => {
+              if (++fetches !== 1) throw new Error('Unexpected retry fetch');
+              attemptSignal = init?.signal;
+              // This timer follows the request timer. The immediate fetch result
+              // enters backoff before this checkpoint runs.
+              checkpointTimer = setTimeout(checkpoint.resolve, timeout);
+              if (!rateLimited) throw new TypeError('Scripted network failure');
+              return new Response(null, { status: 429, headers: { 'Retry-After': '1' } });
+            },
+          },
+        });
+        const request = rateLimited
+          ? service.chat({ chatPrompt: prompt }, { stream: false, timeout, abortSignal })
+          : service.embed({ texts: ['refund policy'] }, { timeout, abortSignal });
+        const outcome = request.then(
+          () => null,
+          (error: unknown) => ({ error }),
+        );
+        try {
+          assert.equal(
+            await Promise.race([outcome, checkpoint.promise]),
+            undefined,
+            `${failure}: the call must remain in backoff before caller abort`,
+          );
+          assert.equal(attemptSignal?.aborted, false, `${failure}: timeout must not end backoff`);
+          assert.equal(fetches, 1);
+
+          controller.abort('Cancelled during retry backoff');
+          // Observe cancellation on the next turn without waiting out the retry timer.
+          const stopped = await Promise.race([outcome, setImmediate(null)]);
+          assert.ok(
+            stopped?.error instanceof AxAIServiceAbortedError,
+            `${failure}: caller abort must interrupt backoff`,
+          );
+          assert.equal(fetches, 1);
+        } finally {
+          clearTimeout(checkpointTimer);
+          controller.abort();
+        }
+      }
+      return { chat: '429 Retry-After', embed: 'network error', fetchesPerCall: 1 };
     },
   },
   {

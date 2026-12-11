@@ -899,7 +899,14 @@ export const examples: readonly Example[] = [
                   : 'const rejectedExecutor = await billing.read({ origin: "must not run" }); await final("Rejected completion", {})';
               return {
                 results: [
-                  { index: 0, content: JSON.stringify({ javascriptCode }), finishReason: 'length' },
+                  {
+                    index: 0,
+                    content:
+                      cutoffs === 2 && prompts.length === 1
+                        ? JSON.stringify({ javascriptCode }).slice(0, -2)
+                        : JSON.stringify({ javascriptCode }),
+                    finishReason: 'length',
+                  },
                 ],
               };
             }
@@ -912,7 +919,8 @@ export const examples: readonly Example[] = [
           { structuredOutputs: true },
         );
         try {
-          const result = await worker.forward(model, input, forwardOptions);
+          // Leave ordinary validation retries enabled: neither cutoff should send a correction.
+          const result = await worker.forward(model, input, options(ctx));
           assert.equal(result.answer, '17');
           assert.equal(responderCalls, 1);
           assert.equal(steps.length, 2, 'only accepted executor code consumes actor turns');

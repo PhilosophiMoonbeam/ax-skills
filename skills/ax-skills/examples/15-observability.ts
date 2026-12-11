@@ -6,7 +6,9 @@ import {
   type AxBeforeExecutionEvent,
   AxExecutionDeniedError,
   AxJSRuntime,
+  AxMockAIService,
   type AxProgramUsage,
+  type AxTurnRecord,
   type AxUsageContext,
   type AxUsageEvent,
   agent,
@@ -1019,6 +1021,103 @@ export const examples: readonly Example[] = [
         cancellation.abort('fixture cleanup');
         axGlobals.onUsage = undefined;
       }
+    },
+  },
+  {
+    id: '15-observability/stage-turn-records',
+    title: 'Correlate agent stage calls with execution and validation verdicts',
+    features: ['stageIdentity', 'onTurnRecord', 'validation retries', 'runtime errors'],
+    modes: ['offline'],
+    async run(ctx) {
+      const runId = 'parcel-total';
+      const errorCode = 'throw new Error("parcel count unavailable")';
+      const frames = [
+        ['distiller', 0, 'Javascript Code: await final("Count the parcels", {})'],
+        ['executor', 0, `Javascript Code: ${errorCode}`],
+        ['executor', 1, 'Javascript Code: await final("Report the count", { count: 2 })'],
+        ['responder', 0, 'Answer: two'],
+        ['responder', 0, 'Answer: 2'],
+      ] as const;
+      const records: Readonly<AxTurnRecord>[] = [];
+      const order: string[] = [];
+      let calls = 0;
+      const model = new AxMockAIService<string>({
+        name: 'offline-script',
+        features: { functions: false, streaming: false },
+        chatResponse: async (_request, chatOptions) => {
+          const frame = frames[calls++];
+          assert.ok(frame, 'unexpected model call');
+          const [stage, turn, content] = frame;
+          assert.deepEqual(chatOptions?.stageIdentity, {
+            agentId: 'root',
+            stage,
+            componentId: `agent.stage.${stage}`,
+            turn,
+            runId,
+          });
+          order.push(`call:${stage}:${turn}`);
+          return { results: [{ index: 0, content, finishReason: 'stop' }] };
+        },
+      });
+      const worker = agent('task:string -> answer:number', {
+        runtime: new AxJSRuntime(),
+        directResponse: 'off',
+        functionDiscovery: false,
+        maxTurns: 3,
+      });
+      const result = await worker.forward(
+        model,
+        { task: 'Count the parcels.' },
+        {
+          ...options(ctx),
+          stream: false,
+          usageContext: { runId },
+          onTurnRecord(record) {
+            records.push(record);
+            order.push(`record:${record.identity.stage}:${record.identity.turn}`);
+          },
+        },
+      );
+
+      assert.equal(result.answer, 2);
+      assert.deepEqual(order, [
+        'call:distiller:0',
+        'record:distiller:0',
+        'call:executor:0',
+        'record:executor:0',
+        'call:executor:1',
+        'record:executor:1',
+        'call:responder:0',
+        'call:responder:0',
+        'record:responder:0',
+        'record:responder:0',
+      ]);
+      assert.deepEqual(
+        records.map(({ reply, accepted }) => [reply, accepted]),
+        frames.map(([, , reply], index) => [reply, index !== 3]),
+      );
+      const [, runtimeError, , refused, retry] = records;
+      assert.ok(runtimeError?.execution);
+      assert.equal(runtimeError.execution.code, errorCode);
+      assert.equal(runtimeError.execution.isError, true);
+      assert.match(runtimeError.execution.output, /parcel count unavailable/);
+      const correction = refused?.correction;
+      assert.ok(correction && refused && retry);
+      assert.deepEqual(refused.identity, retry.identity);
+      assert.equal(refused.execution, undefined);
+      assert.equal(retry.correction, undefined);
+      assert.ok(
+        retry.messages.some(({ role, content }) => {
+          if (role !== 'user') return false;
+          const text =
+            typeof content === 'string'
+              ? content
+              : content.map((part) => (part.type === 'text' ? part.text : '')).join('');
+          return text.includes(correction);
+        }),
+        'the retry prompt contains the recorded validation feedback',
+      );
+      return { answer: result.answer, order };
     },
   },
 ];

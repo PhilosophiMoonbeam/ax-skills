@@ -1,6 +1,6 @@
 # AxAgent RLM Runtime, Context Policy, and Semantic Queries
 
-Source API snapshot: `@ax-llm/ax` 25.4.20. Use for RLM code execution, `AxJSRuntime`, `contextFields`, `contextPolicy`, `liveRuntimeState`, `promptLevel`, stage prompts, `executorModelPolicy`, `maxRuntimeChars`, `agent.test(...)`, `llmQuery(...)`, `recursionOptions`, and long-running runtime behavior. See [agent setup](agent.md) for child agents, tools, clarification, and `bubbleErrors`; [observability](agent-observability.md) for callbacks/logs; [memory and skills](agent-memory-skills.md) for persistent orientation, retrieval, and skill loading.
+Source API snapshot: `@ax-llm/ax` 25.6.2. Use for RLM code execution, `AxJSRuntime`, `contextFields`, `contextPolicy`, `promptLayout`, `liveRuntimeState`, `promptLevel`, stage prompts, `executorModelPolicy`, `maxRuntimeChars`, `agent.test(...)`, `llmQuery(...)`, `recursionOptions`, and long-running runtime behavior. See [agent setup](agent.md) for child agents, tools, clarification, and `bubbleErrors`; [observability](agent-observability.md) for callbacks and records; [memory and skills](agent-memory-skills.md) for persistent orientation, retrieval, and skill loading.
 
 ## Use These Defaults
 
@@ -29,15 +29,15 @@ distiller (RLM actor) -> executor (RLM actor) -> responder (synthesizer)
 
 ### Actor output cutoff versus runtime replay truncation
 
-**Actor:** the same distiller or executor turn reasks up to three times: the first retry keeps the prompt unchanged; the second and third append a shorter-step note to that request's action log. Reasks do not consume extra `maxTurns` iterations.
+**Actor:** since 25.5.0, nonempty text or truncated JSON that fails non-streaming extraction with `finishReason: 'length'` surfaces as `Max tokens reached before completion`, not as a validation error. Ax does not send a validation correction or run the rejected code. A malformed reply without `length` still takes ordinary validation and correction. The same distiller or executor turn reasks up to three times: the first retry keeps the prompt unchanged; the second and third add one shorter-step note to the action log or, for an appended turn, to the new user message. Reasks do not consume extra `maxTurns` iterations. See [PR #978](https://github.com/ax-llm/ax/pull/978) and [tagged response extraction](https://github.com/ax-llm/ax/blob/25.6.2/src/ax/dsp/response/nonStreaming.ts).
 
-**Responder:** a cut-off final reply gets up to three retries with the same prompt, streamed or not. Ax does not rerun the distiller, executor, or their host calls. On exhaustion (four attempts), it throws the last error. When consuming `streamingForward(...)`, assemble deltas within a `version`; discard the old draft when a newer version arrives, rather than appending the replacement.
+**Responder:** a cut-off final reply gets up to three retries with the same prompt, streamed or not. Ax does not rerun the distiller, executor, or their host calls. On exhaustion (four attempts), Ax throws the last error. In `streamingForward(...)`, accumulate deltas within one `version`. Clear the old draft on a newer version before applying its deltas; a replacement is not a continuation of the partial answer.
 
-Both retry paths use the [tagged cutoff helper](https://github.com/ax-llm/ax/blob/25.4.17/src/ax/agent/agentInternal/cutOffReply.ts): it matches `Max tokens reached before completion` or `Invalid function arguments` case-sensitively across at most six nodes, following `.cause` only on `Error` objects. A matching invalid-arguments error can trigger recovery without a `length` finish reason. Nonmatching errors escape the cutoff loop immediately. There is no separate cutoff option: reasks use the same effective abort signal, are separate from `maxRetries` and generic generation/transport handling, and cost model requests. See [PR #934](https://github.com/ax-llm/ax/pull/934).
+Both retry paths use the [tagged cutoff helper](https://github.com/ax-llm/ax/blob/25.6.2/src/ax/agent/agentInternal/cutOffReply.ts): it matches `Max tokens reached before completion` or `Invalid function arguments` case-sensitively across at most six nodes, following `.cause` only on `Error` objects. A matching invalid-arguments error can trigger recovery without a `length` finish reason. Nonmatching errors escape the cutoff loop immediately. There is no separate cutoff option: reasks use the same effective abort signal, are separate from `maxRetries` and generic generation/transport handling, and cost model requests. See [PR #934](https://github.com/ax-llm/ax/pull/934).
 
-Rejected ordinary actor code does not execute, even if a length-tagged reply contains syntactically valid code. This does not undo prior effects, reclaim a fresh continuation snapshot, or authorize replay. Provider-native function dispatch can precede the length failure (`../dsp/response/nonStreaming.ts:125–157,243–247`); reconcile uncertain effects in the application. In contrast, [runtime output truncation](#dynamic-output-truncation) happens after execution and only bounds visible feedback.
+Rejected ordinary actor code does not execute, even if a length-tagged reply contains syntactically valid code. This does not undo prior effects, reclaim a fresh continuation snapshot, or authorize replay. Provider-native function dispatch can precede the length failure; reconcile uncertain effects in the application. In contrast, [runtime output truncation](#dynamic-output-truncation) happens after execution and only bounds visible feedback.
 
-See the offline TypeScript [executor/context cases](../examples/32-executor-context.ts): `32-executor-context/actor-cutoff-recovery` checks retry prompt order; `32-executor-context/actor-cutoff-no-execution` checks exhaustion, rejected code, and prior effects; `32-executor-context/responder-cutoff-retry` checks unchanged reasks, no actor or tool replay, and streaming replacement.
+See the offline TypeScript [executor/context cases](../examples/32-executor-context.ts): `32-executor-context/actor-cutoff-recovery` checks malformed and parseable cutoffs and retry prompt order; `32-executor-context/actor-cutoff-no-execution` checks exhaustion, rejected code, and prior effects; `32-executor-context/responder-cutoff-retry` checks unchanged reasks, no actor or tool replay, and streaming replacement.
 
 ### Direct respond (executor skip)
 
@@ -135,6 +135,17 @@ Important:
 - Prompt compaction is separate from the raw exported action state. The `paused` action entry retains submitted source and bounded feedback, but prompt replay and checkpoint inputs omit its source. Use the saved result and recorded call/binding evidence, not the raw submitted code, to infer what actually ran.
 - Checkpointed replay can render an older paused result as a head/tail excerpt even before a checkpoint exists: eligible outputs are non-error, non-policy and longer than 768 characters; the first 480 and last 260 characters are used only when the excerpt is shorter. This can emit `action_compacted` with `reason: 'older_observation'`. The newest observation stays visible; old checkpoints are historical evidence, not grounds to skip a live read. See `../agent/contextManager.ts:764–823,1195–1196,1759–1767,1828–1853` in the [source map](https://unpkg.com/@ax-llm/ax@25.4.13/index.js.map).
 
+### Executor prompt layout
+
+Set top-level `promptLayout: 'append'` to keep an extend-only executor prompt sequence. The default, `'fresh'`, renders each executor prompt from current state and action history. Neither layout changes the distiller, responder, runtime persistence, or tool authority.
+
+- The first executor prompt renders normally. Each appended prompt retains the previous prompt's message content, adds the reply Ax used as an assistant message, then adds one user message with the turn results and changed input fields. For a nonempty field that extends its prior text, Ax sends only the suffix; otherwise it sends the new nonempty value.
+- The appended tail carries each new action-log result instead of re-rendering or compacting older entries. Executor checkpoints are off. The initial system prompt stays in the prefix. The summarized actor log (including any restore notice) and context-pressure hint are not refreshed in appended turns.
+- A function-call reply, including the function-based output contract, or a turn with no used model call breaks the sequence. If the executor continues, the next prompt renders afresh. A cutoff retry stays in the same turn; a later successful turn extends the request that obtained the used reply, not a rejected attempt. A parsed text reply that fails the runtime code policy can still appear in the prefix with policy feedback; it did not execute.
+- The sequence grows without a layout cap. `contextPolicy.budget` is not a context-window limit for append mode; per-turn feedback limits still apply. Budget turns and use a model with enough context. A stable prefix permits provider cache reuse but does not guarantee a hit. With context caching enabled, Ax places the appended-sequence breakpoint on the latest assistant message without piling up assistant breakpoints.
+
+See [PR #980](https://github.com/ax-llm/ax/pull/980), [tagged append logic](https://github.com/ax-llm/ax/blob/25.6.2/src/ax/agent/agentInternal/appendPrompt.ts), [training](train.md), and [turn observability](agent-observability.md). The offline [runtime case](../examples/12-runtime.ts) `12-runtime/append-prompt-layout` compares the sequence with default replay and checks one host read per run.
+
 ## Prompt Level and Model Selection
 
 `contextPolicy.preset` controls raw-history replay; `executorModelPolicy` upgrades only the executor. Leaner replay usually requires a stronger model; `full` gives smaller models more raw prior evidence.
@@ -163,6 +174,7 @@ Top-level controls:
 - `maxRuntimeChars`: interpreter and observation feedback ceiling, default `12000`. Set `maxRuntimeChars: 3000` explicitly if you need the old ceiling. `full` uses the ceiling unchanged; other presets can reduce it as action history grows. See [dynamic output truncation](#dynamic-output-truncation).
 - `summarizerOptions`: default model/options for the internal checkpoint summarizer.
 - `contextPolicy`: replay/checkpointing/compression policy.
+- `promptLayout`: executor-only `'fresh'` (default) or `'append'`; see [executor prompt layout](#executor-prompt-layout).
 - `contextMap`: optional persistent orientation cache injected into the distiller and updated once after each successful run. `AxAgentContextMap` evolves indefinitely by default; use `{ infiniteEvolve: false, evolveSteps: N }` on the map object for finite warmup followed by reuse.
 - `contextOptions`: distiller-stage forward options plus a construction-time `description` addendum.
 - `autoUpgrade`: smart defaults, ON by default. Auto-enables `functionDiscovery` for large tool catalogs and keeps oversized undeclared input values runtime-only with a truncated prompt preview. Set `false` to opt out, or tune per side: `{ functionDiscovery?: boolean | { aboveFunctionDocChars }, contextFields?: boolean | { promoteAboveChars, previewChars } }`. Explicit `functionDiscovery` and declared `contextFields` always win.
@@ -286,7 +298,7 @@ Model guidance:
 
 Prompt/cache shape:
 
-- Each actor turn is executable code plus observed feedback, not a replay of the entire chat transcript.
+- With the default layout, each actor turn gets rendered fields and replayed evidence, not the full chat transcript. The [append layout](#executor-prompt-layout) instead extends the previous executor request.
 - Stable system prompt: role/stage rules, primitive descriptions, static module list, always-included callable signatures, output contract, and field definitions.
 - Cached working inputs: task inputs, inline context, `contextMetadata`, `contextMap`, `memories`, `executorRequest`, `distilledContextSummary`, `discoveredToolDocs`, `loadedSkills`, and `summarizedActorLog`.
 - Dynamic turn tail: `guidanceLog`, `actionLog`, `liveRuntimeState`, and `contextPressure`.

@@ -1,6 +1,6 @@
 # Native MCP integration with Ax
 
-Use for `AxMCPClient`, transports, catalogs, tools/prompts/resources, tasks, subscriptions, host requests, authentication/OAuth, MCP Apps, replay, and native integration with Gen, Agent, Flow, chat, optimization, and event runtimes. Source API snapshot: 25.4.20. MCP is a live protocol client, not a function-conversion utility: preserve client/session ownership, catalogs, raw content, tasks, notifications, identity policy, and cancellation context. Generated-language notes describe the supplied source's bounded scope, not executed cross-language qualification by this collection.
+Use for `AxMCPClient`, transports, catalogs, tools/prompts/resources, tasks, subscriptions, host requests, authentication/OAuth, MCP Apps, replay, and native integration with Gen, Agent, Flow, chat, optimization, and event runtimes. Source API snapshot: 25.6.2. MCP is a live protocol client, not a function-conversion utility: preserve client/session ownership, catalogs, raw content, tasks, notifications, identity policy, and cancellation context. Generated-language notes describe the supplied source's bounded scope, not executed cross-language qualification by this collection.
 
 ## Integration and safety rules
 
@@ -45,6 +45,12 @@ const docs = new AxMCPClient(transport, {
     tool.annotations?.destructiveHint !== true,
 });
 ```
+
+TypeScript Streamable HTTP retries HTTP `429`, `502`, `503`, and `504` for `initialize`, `ping`, methods ending in `/list`, `/get`, or `/read`, `completion/complete`, and `tasks/result`. A batch on MCP `2025-03-26` is eligible only when every request is eligible. `tools/call`, notifications, and listening streams do not use this status retry policy.
+
+The defaults are three total attempts, exponential backoff starting at 250 ms, and a 30 s delay cap. A valid `Retry-After` replaces the backoff, subject to the cap. Set `retry: false` to disable status retries. Override defaults with `retry.maxAttempts`, `retry.baseDelayMs`, `retry.maxDelayMs`, or `retry.statuses`.
+
+Before a retry, the transport starts cancelling the unread response body to release its connection without relying on garbage collection. The next attempt does not wait for cancellation to settle. The retry loop leaves final responses and responses that are not retried to normal handling. The generated Python, Java, C++, Go, and Rust transports in these tags do not retry these statuses, so [PR #971](https://github.com/ax-llm/ax/pull/971) required no port change.
 
 TypeScript supports two wire models through one API:
 
@@ -254,9 +260,10 @@ Read the [example index](../examples/INDEX.md#modes-prerequisites-and-effects) f
 | [`19-mcp/native-chat`](../examples/19-mcp.ts) | Native non-streaming `axMCPChat`, raw result retention and next-step catalog rebuild after a real list-change notification. |
 | [`19-mcp/native-flow`](../examples/19-mcp.ts) | External MCP inherited by nested Flow nodes, shared client initialization, raw results and cancellation context; no function conversion. |
 | [`19-mcp/live-evaluation-guard`](../examples/19-mcp.ts) | Deny `agent.optimize()` with live MCP before model/tool/protocol effects. A sandbox label does not satisfy the replay-only MCP guard. |
+| [`19-mcp/streamable-http-retry-cancels-body`](../examples/19-mcp.ts) | A client catalog request cancels its abandoned `503` body before retrying and uses the successful result while cancellation remains pending. |
 | [`38-mcp-events/managed-subscriptions`](../examples/38-mcp-events.ts) | Concrete-resource selectors, catalog diff/failure recovery, manual plus two-source ownership and reconnect; templates do not expand and notifications do not implicitly invoke a model. |
 | [`38-mcp-events/owned-task-resume`](../examples/38-mcp-events.ts) | Task notifications resume only the trusted owner and matching namespace/task continuation; working/progress observes, foreign ownership and consumed continuation cannot repeat effects. |
 
-All five are **offline-only**: scripted AI and owned local/injected peers run under Bun with the pinned Ax packages and need no external server, OAuth consent/credentials or live model. They change fixture catalogs, logical subscriptions and volatile continuation state only. Close sources/runtimes and listening handles before caller-owned clients, terminate workers and restore injected globals in `finally`; never remove unrelated data. Names and supported modes are contracts, not observed acceptance.
+All six are **offline-only**: scripted AI and owned local/injected peers run under Bun with the pinned Ax packages and need no external server, OAuth consent/credentials or live model. Effects stay inside fixture catalogs, synthetic HTTP responses, logical subscriptions, and volatile continuation state. Close sources/runtimes and listening handles before caller-owned clients, terminate workers and restore injected globals in `finally`; never remove unrelated data. Names and supported modes are contracts, not observed acceptance.
 
 Other selected examples: [native catalogs/tasks, stdio and WebSocket](../examples/19-mcp.ts), [host requests, Apps policy and record/replay](../examples/20-mcp-host.ts), and [HTTP authentication, OAuth and listener ownership](../examples/29-mcp-oauth.ts). OAuth fixtures do not create public revocation/introspection APIs: those remain helper-internal in this release. These bounded TypeScript fixtures do not establish cross-language parity, browser rendering, credential security, remote-server interoperability or live model quality.

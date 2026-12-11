@@ -51,7 +51,7 @@ def collection_files(root, directory_symlink=None):
 TOPICS = (
     "agent", "agent-context", "agent-memory-skills", "agent-observability",
     "agent-optimize", "agent-rlm", "ai", "audio", "event-runtime", "flow",
-    "gen", "gepa", "llm", "mcp", "playbook", "refine", "signature", "typesafe",
+    "gen", "gepa", "llm", "mcp", "playbook", "refine", "signature", "train", "typesafe",
 )
 SOURCE_ROOT = "upstream/ax-llm"
 EXPECTED = {

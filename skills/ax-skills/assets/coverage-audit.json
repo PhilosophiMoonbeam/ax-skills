@@ -1,821 +1,2055 @@
 {
   "schema_version": 7,
   "format": "ax-skills semantic coverage and exact release evidence",
-  "snapshot_version": "25.4.20",
+  "snapshot_version": "25.6.2",
   "historical_baseline": {
-    "commit": "566321249c8b26ff6a8de31756a19b65a9792b3c",
-    "path": "skills/ax-skills/assets/coverage-audit.json",
-    "sha256": "a03a7134efa439e8cac06d7c2b6289bcfa2d819c1e909ef57c227f705ee601b5",
-    "bytes": 430184,
-    "snapshot_version": "25.4.19",
+    "snapshot_version": "25.4.20",
     "schema_version": 7,
-    "url": "https://github.com/PhilosophiMoonbeam/ax-skills/blob/566321249c8b26ff6a8de31756a19b65a9792b3c/skills/ax-skills/assets/coverage-audit.json",
-    "scope": "Immutable 25.4.19 receipt; its judgments and observations remain historical."
+    "commit": "8fb3bf3b6b76f43d980a42f65c936031e6d64f67",
+    "path": "skills/ax-skills/assets/coverage-audit.json",
+    "url": "https://github.com/PhilosophiMoonbeam/ax-skills/blob/8fb3bf3b6b76f43d980a42f65c936031e6d64f67/skills/ax-skills/assets/coverage-audit.json",
+    "sha256": "b4848abd22463ef8b7fc862ab9c467296c46c8d40a3fdc789178aa2b10746a2a",
+    "bytes": 36696,
+    "scope": "Historical full semantic and design evidence as retained by the 25.4.20 receipt."
   },
   "current": {
-    "beads_epic": "ax-skills-56d",
-    "input_commit": "1b239af8065ac5b8552a4312f65ddef952504c30",
-    "source_manifest": "skills/ax-skills/assets/source-manifest.json",
-    "examples_audit": "skills/ax-skills/assets/examples-audit.json",
+    "recorded_utc": "2026-12-11T17:07:35+00:00",
+    "beads_epic": "ax-skills-t1b",
+    "input_commit": "06a602ad895ce5aabe1d6d6b88c47f6e7995ba14",
     "source_snapshot": {
       "package": "@ax-llm/ax",
-      "version": "25.4.20",
-      "git_commit": "6deafbbc777ba85250fda88ef318a0c77c5af6ae",
+      "version": "25.6.2",
+      "git_commit": "7f190f5a52fbed6657e7a0f16df4f75950a023f1",
       "index_url": "https://axllm.dev/typescript/.well-known/agent-skills/index.json",
       "archive_url": "https://axllm.dev/typescript/.well-known/agent-skills/ax-llm/skill.tar.gz",
-      "archive_sha256": "c543d9aefb31bdbfbdbdb3ca0cbe710161baf73b3bdf8224adbe7db4762f9b91"
+      "archive_sha256": "9eff219643853f52871b89a7fed8cd9e044942c96bc5850ec8baefdc3fd6d0c6"
     },
     "npm_identity": {
-      "@ax-llm/ax": {
-        "version": "25.4.20",
-        "git_head": "6deafbbc777ba85250fda88ef318a0c77c5af6ae",
-        "integrity": "sha512-E+H7tY2KXChnFwirYMV262dFK/VVmgc33ShhmQ2mknAbJVliVdjgRRUPkTCd5BsVQGZJ2Zaifrnn4aAns4x/1w==",
-        "purpose": "frozen example dependency",
-        "tarball_sha256": "aea13f05acf55ccc4b378b2a463bd416fd2a8efd2788ce06fc4d00f8f3e362d8"
+      "package_commits": {
+        "@ax-llm/ax": "7f190f5a52fbed6657e7a0f16df4f75950a023f1",
+        "@ax-llm/ax-ai-sdk-provider": "7f190f5a52fbed6657e7a0f16df4f75950a023f1",
+        "@ax-llm/ax-tools": "7f190f5a52fbed6657e7a0f16df4f75950a023f1"
       },
-      "@ax-llm/ax-tools": {
-        "version": "25.4.20",
-        "git_head": "6deafbbc777ba85250fda88ef318a0c77c5af6ae",
-        "integrity": "sha512-xASrv5cRjTgcWQQueD0iWNxFs0dngkK3dfiM9uAXkdwnBXh7vtJgFu269TXxPb+47SSMEi5IdyZ1AcOYSAhf6g==",
-        "purpose": "frozen example dependency"
+      "core_tarball_sha256": "fa4863fd45bab98d32dcbca1682322528473ec693516f20173c3622af7a3a29b",
+      "python_wheel_sha256": "a28e1751f69913453b00a4d2eaeff3853f373f839839067d10dc02ceb93dc696"
+    },
+    "source_manifest": "skills/ax-skills/assets/source-manifest.json",
+    "examples_audit": "skills/ax-skills/assets/examples-audit.json",
+    "file_fingerprints": {
+      ".github/workflows/validate.yml": {
+        "sha256": "5d217fe1e4fdb98b71aec6c3154a72d697b9f81740c2305ef5c5903b5026eeff",
+        "bytes": 2130,
+        "lines": 68
       },
-      "@ax-llm/ax-ai-sdk-provider": {
-        "version": "25.4.20",
-        "git_head": "6deafbbc777ba85250fda88ef318a0c77c5af6ae",
-        "integrity": "sha512-l3Yyv2T2OISKpXuJyX+mh66k98pSxI1uem2hB0si3ZlnNkUMHtISsiRB0UuzIx9tvvrArgNbocvhI5nzPkmWTQ==",
-        "purpose": "frozen example dependency"
+      "README.md": {
+        "sha256": "dbeb50faccee7d8a70c513c2cacf278eb57fcd8a3d9063a7b334d53d9cacc58d",
+        "bytes": 55374,
+        "lines": 316
       },
-      "@ax-llm/ax-ai-aws-bedrock": {
-        "version": "25.4.20",
-        "git_head": "6deafbbc777ba85250fda88ef318a0c77c5af6ae",
-        "integrity": "sha512-6sCuki7WQL9jK40HflYMMKFReHY2f5ZTEKvLH8Z6xFhjw/GyW7G0LOCwNYfOQIMBdt+2gIlL+MLDhxqMcrxLGg==",
-        "purpose": "optional native AWS reference pin; not installed in the examples"
+      "scripts/sync_ax_sources.py": {
+        "sha256": "a9d01443400ba3a75da07676f65f990983cb0dead59a12a412647617043ca11d",
+        "bytes": 22240,
+        "lines": 431
+      },
+      "scripts/test_sync_ax_sources.py": {
+        "sha256": "f64cb4902e19eab5f94ab18bc19a282c4baeb94ea9084a7190f0267588019c39",
+        "bytes": 14613,
+        "lines": 303
+      },
+      "scripts/test_validate_ax_skills.py": {
+        "sha256": "253824517dc87d3c91fc86547cef67d90b4c6a91b7fb382d166fccdc667ff63a",
+        "bytes": 17323,
+        "lines": 308
+      },
+      "scripts/validate_ax_skills.py": {
+        "sha256": "7ec84ab525ad674e7b1efb00d3e4bddfe5a8f0e5fd50eafb45e421f2781bf616",
+        "bytes": 32712,
+        "lines": 691
+      },
+      "skills/ax-skills/SKILL.md": {
+        "sha256": "7f11d3d3ba1c7983dc1940c549ba06326db73c8a1f60c92231ace3c3db2f20f6",
+        "bytes": 11818,
+        "lines": 53
+      },
+      "skills/ax-skills/assets/source-manifest.json": {
+        "sha256": "7c3192db0cc552e20b9a452cabfc891f8f243b6fc838dbe0cfc66ca57a3b40e2",
+        "bytes": 6207,
+        "lines": 198
+      },
+      "skills/ax-skills/examples/01-signatures.ts": {
+        "sha256": "44cfacd53a7ae6c77362c8636299d64b6c8717d010a21eb8d01d21fdcc744de7",
+        "bytes": 21946,
+        "lines": 588
+      },
+      "skills/ax-skills/examples/02-generation.ts": {
+        "sha256": "213b5fc280c4278089973f962b40cce4e830b5c23e5ab8fd1a5e6d8d5805fd45",
+        "bytes": 29842,
+        "lines": 821
+      },
+      "skills/ax-skills/examples/03-tools-streaming.ts": {
+        "sha256": "2bf611c7ca859ab6e125715a1f16a6a737b2b0145095635d382905c3b316184d",
+        "bytes": 47223,
+        "lines": 1219
+      },
+      "skills/ax-skills/examples/04-providers.ts": {
+        "sha256": "75cd01d4c4a050569223f8ed972024e6ee922f2ea14d2c5cd0930b17f6c6f603",
+        "bytes": 75234,
+        "lines": 2043
+      },
+      "skills/ax-skills/examples/05-provider-routing.ts": {
+        "sha256": "d84f4e2bf931c3350534ae03d2ed1883de04e83aacbba0427597f7e8152c5e2f",
+        "bytes": 20079,
+        "lines": 582
+      },
+      "skills/ax-skills/examples/06-decisions.ts": {
+        "sha256": "ce25f4f766ced93d7482a42adcbb9ab716c7137fb8d90b53e92930a247623f3e",
+        "bytes": 53306,
+        "lines": 1394
+      },
+      "skills/ax-skills/examples/07-images.ts": {
+        "sha256": "23ad69a0ac31cfa72b1894ee20bbbd8022d6b5056997d4e9a0e0e5d9e5de73df",
+        "bytes": 14038,
+        "lines": 379
+      },
+      "skills/ax-skills/examples/08-refinement.ts": {
+        "sha256": "477d6b74dd321d20b0e9665bc014c8ce1873a9cf050e4a1100184de7acd8e102",
+        "bytes": 16413,
+        "lines": 445
+      },
+      "skills/ax-skills/examples/09-agents.ts": {
+        "sha256": "af922f4adf21bbbab189251aff205dd3997a4b390c74c99db41d212d6df915bf",
+        "bytes": 24813,
+        "lines": 634
+      },
+      "skills/ax-skills/examples/10-agent-delegation.ts": {
+        "sha256": "bba4a98401f6226834796e2d084eddfde30daecdc050b8ffea7f48f7eeafb601",
+        "bytes": 10090,
+        "lines": 257
+      },
+      "skills/ax-skills/examples/11-clarification.ts": {
+        "sha256": "26cf8b253ed6b49f1f22c812693b498e0c0d5d0c6832421badbd37aafc5b5a01",
+        "bytes": 19519,
+        "lines": 468
+      },
+      "skills/ax-skills/examples/12-runtime.ts": {
+        "sha256": "23904202c55eeaa511503050fb14f0c104ecf92c1b46405e89ab6904224a94a0",
+        "bytes": 28788,
+        "lines": 709
+      },
+      "skills/ax-skills/examples/13-context.ts": {
+        "sha256": "ae152cf81591e24bae99e15f8590dae7e0ecd1a99727a8d51c55aa956d82b36a",
+        "bytes": 14321,
+        "lines": 360
+      },
+      "skills/ax-skills/examples/14-memory-skills.ts": {
+        "sha256": "e4790eb337bc4bfb224ee235e33f1d3b5c8262798e0b93bd9da092d8522fc570",
+        "bytes": 29396,
+        "lines": 710
+      },
+      "skills/ax-skills/examples/15-observability.ts": {
+        "sha256": "db52591edd676dee22884f0d31b4c06a882a132f7902e37079416e3fec9040c9",
+        "bytes": 43357,
+        "lines": 1123
+      },
+      "skills/ax-skills/examples/16-flow.ts": {
+        "sha256": "48790192afc4453312e2deb5a02ae7469174b536bd2dba23dd1ab2bd84f6049f",
+        "bytes": 74643,
+        "lines": 1879
+      },
+      "skills/ax-skills/examples/17-events.ts": {
+        "sha256": "188a2ab2473f66292b57a0ce4398d3594565b8325b07a1aa256fd5f3b1137d9a",
+        "bytes": 23949,
+        "lines": 667
+      },
+      "skills/ax-skills/examples/18-event-resume.ts": {
+        "sha256": "28356aecc2293c62b884c4f2891ee8886ee93a8a28331b12c5af4a0b5e4ad993",
+        "bytes": 17098,
+        "lines": 442
+      },
+      "skills/ax-skills/examples/19-mcp.ts": {
+        "sha256": "338ef7cf391f311724d38ce0c432a304a4d8eacb93bfe3b67bc5f8e8e3f65cd1",
+        "bytes": 57737,
+        "lines": 1492
+      },
+      "skills/ax-skills/examples/20-mcp-host.ts": {
+        "sha256": "e08ecbd3b49ea58d8efd85a3846218dc92dc96d2ab0fa43497a4ffaf67d9de1e",
+        "bytes": 16218,
+        "lines": 422
+      },
+      "skills/ax-skills/examples/21-audio.ts": {
+        "sha256": "c40950415ed45b4946b6bb258a8f5cc87d4e2dc4d1b6ddc5616f163c4896004d",
+        "bytes": 22138,
+        "lines": 570
+      },
+      "skills/ax-skills/examples/22-audio-live.ts": {
+        "sha256": "395f0f101fcc75074a9b160bb32024d8758be37a3e7485d56209df95b342d717",
+        "bytes": 13944,
+        "lines": 383
+      },
+      "skills/ax-skills/examples/23-optimize.ts": {
+        "sha256": "4316c3ae7d4bee1dd839a5d8bd23481d813d75d3c0b207bc2beb5fe1886e5a41",
+        "bytes": 23958,
+        "lines": 647
+      },
+      "skills/ax-skills/examples/24-agent-optimize.ts": {
+        "sha256": "3e46a348115338da4166ed7f71edfa3fd6aa5cd7fd41353bf0ea75627b674a83",
+        "bytes": 41584,
+        "lines": 1082
+      },
+      "skills/ax-skills/examples/25-playbooks.ts": {
+        "sha256": "28219babc07198f625881afa5701e46ed815cf10da2864d54718fdaeff8a39cc",
+        "bytes": 26778,
+        "lines": 724
+      },
+      "skills/ax-skills/examples/26-architecture.ts": {
+        "sha256": "e29cd133b4242916779de8ed85887290c27d4418af9e0a30cd8bb67bbf09e375",
+        "bytes": 60787,
+        "lines": 1456
+      },
+      "skills/ax-skills/examples/27-provider-replay.ts": {
+        "sha256": "b62b63a7bbaa2625ae69314119649d98f8310beeebbcb933acc7c92504e7994f",
+        "bytes": 34663,
+        "lines": 963
+      },
+      "skills/ax-skills/examples/28-advanced-generation.ts": {
+        "sha256": "f334a6f862f9ea3e09382dd4962a5cf952fc7f653cd12bfc37f239f6c2dcc27f",
+        "bytes": 28692,
+        "lines": 796
+      },
+      "skills/ax-skills/examples/29-mcp-oauth.ts": {
+        "sha256": "7b40cfe730b7ea508f4e434104c4d39607382fbe1b7dbcada1c371cc97bf9997",
+        "bytes": 47537,
+        "lines": 1271
+      },
+      "skills/ax-skills/examples/30-event-storage.ts": {
+        "sha256": "c7be2629200ccc00a3b7847b2ef652200fe2ce4bcc15ef404afd09babb0d8d1a",
+        "bytes": 14531,
+        "lines": 381
+      },
+      "skills/ax-skills/examples/31-audio-streams.ts": {
+        "sha256": "28516bda63dc6f6058743f51085b2b4a47b4cd7bac5ac1ba8380486e2692c575",
+        "bytes": 17704,
+        "lines": 494
+      },
+      "skills/ax-skills/examples/32-executor-context.ts": {
+        "sha256": "8a135f10483992a68015b92fbdfe7d0099308a2d3f9d887b04100bc357a6c6a5",
+        "bytes": 59705,
+        "lines": 1498
+      },
+      "skills/ax-skills/examples/33-browser-ai.ts": {
+        "sha256": "e3be3729008ce08a3ec79973ac31e2d26ed12e39510333973d2b9c2ce01b1de7",
+        "bytes": 15749,
+        "lines": 429
+      },
+      "skills/ax-skills/examples/34-vercel.ts": {
+        "sha256": "755d6a30e1f7945ac419051bf86fe9de1b7617c40c26163a0de4245d0e24df34",
+        "bytes": 10424,
+        "lines": 268
+      },
+      "skills/ax-skills/examples/35-ucp.ts": {
+        "sha256": "e40c4b9cd41c8f26456657f35f538b5d1eaff2dee2b886c7a124e062d3b9ddc6",
+        "bytes": 33429,
+        "lines": 914
+      },
+      "skills/ax-skills/examples/36-custom-runtime.ts": {
+        "sha256": "fb4ee44517cdac39395b824caff926dfa269649a8c42d50f1c2c05cc65a3681e",
+        "bytes": 21064,
+        "lines": 520
+      },
+      "skills/ax-skills/examples/37-document-citations.ts": {
+        "sha256": "1a96befd34bfaccabb38a720c0c019a833fbd7881f45861fac9e043266af06e6",
+        "bytes": 25955,
+        "lines": 763
+      },
+      "skills/ax-skills/examples/38-mcp-events.ts": {
+        "sha256": "6f2d0a601479cb770225fb7fd8d36282ab605267a51f3471a0c927a0b6d3303c",
+        "bytes": 32094,
+        "lines": 823
+      },
+      "skills/ax-skills/examples/39-decision-patterns.ts": {
+        "sha256": "52b92914d18729220b4429782dea21797ca112c5548f81c1a70082209727a002",
+        "bytes": 28275,
+        "lines": 723
+      },
+      "skills/ax-skills/examples/40-training.ts": {
+        "sha256": "668e1c88c4e524f9c71fee24d7609aa844d31c8d6eddf49ca11ede3b123509d9",
+        "bytes": 12353,
+        "lines": 323
+      },
+      "skills/ax-skills/examples/INDEX.md": {
+        "sha256": "009b20de4d8d872f7500edf90b4ac1652150e0bd5359d2d5eabe1b3325d245bd",
+        "bytes": 42132,
+        "lines": 277
+      },
+      "skills/ax-skills/examples/biome.jsonc": {
+        "sha256": "2990cfa710baacd21c56a45eb5c04c02815a3159adea18ebc300a54d548aa6bd",
+        "bytes": 1122,
+        "lines": 59
+      },
+      "skills/ax-skills/examples/browser/chrome-ai.html": {
+        "sha256": "33b941163c47a38d0c56cd028b2f8b023342ca1b8a471efda47dc0ebf4032beb",
+        "bytes": 7753,
+        "lines": 199
+      },
+      "skills/ax-skills/examples/browser/chrome-ai.ts": {
+        "sha256": "9aae555450058e6b3d78f3b94aa08061fdf1ed131b870e2d7bd2328a52e2f60c",
+        "bytes": 7723,
+        "lines": 189
+      },
+      "skills/ax-skills/examples/bun.lock": {
+        "sha256": "79924627aad7834597e225e3f3cdb5b28c3604653a460e2a1dd039c40dbc5535",
+        "bytes": 21169,
+        "lines": 212
+      },
+      "skills/ax-skills/examples/bunfig.toml": {
+        "sha256": "8d6f83a7b64349882d96b7d51ff609704807916dd0bc924abefb42fa1cc0cf4a",
+        "bytes": 44,
+        "lines": 4
+      },
+      "skills/ax-skills/examples/package.json": {
+        "sha256": "416581cc77a2de51e4d5c8130cb368a22565487ff5713792601064829d21e4f0",
+        "bytes": 1831,
+        "lines": 52
+      },
+      "skills/ax-skills/examples/run.ts": {
+        "sha256": "5b524aa584a1a0caf2b05d98985e86fd4b31f0508d1cd33e3d236d9250c31257",
+        "bytes": 17780,
+        "lines": 516
+      },
+      "skills/ax-skills/examples/support.ts": {
+        "sha256": "04a9e4d0b223adf727bd7a42ce6d3eaee326d5e9c25ef73189835f53692e1431",
+        "bytes": 2240,
+        "lines": 76
+      },
+      "skills/ax-skills/examples/tsconfig.json": {
+        "sha256": "7808743405932c4630449d9467ca66705dded6495a3325a1bccb40c69b31c732",
+        "bytes": 445,
+        "lines": 17
+      },
+      "skills/ax-skills/references/agent-context.md": {
+        "sha256": "ebae168334dd2ba57b9576ceb7f8b58df21bf17f2e9333ae1caab511433462fa",
+        "bytes": 4966,
+        "lines": 43
+      },
+      "skills/ax-skills/references/agent-memory-skills.md": {
+        "sha256": "5e0490745580de49d6b1568bf0a9ca61603b6e507d4fd65eea6fc897047df692",
+        "bytes": 25125,
+        "lines": 450
+      },
+      "skills/ax-skills/references/agent-observability.md": {
+        "sha256": "50c19a30f2a3c7058d4f30a94d08745c54c778bdc1d9886cc31a7d321ac5396f",
+        "bytes": 33902,
+        "lines": 377
+      },
+      "skills/ax-skills/references/agent-optimize.md": {
+        "sha256": "5da92dd686dcdcdc877a1e9908a9a74a5ebe8d8b45012bf1266a07bffca43b16",
+        "bytes": 25415,
+        "lines": 327
+      },
+      "skills/ax-skills/references/agent-rlm.md": {
+        "sha256": "60a9e2fa51005f119e4ec43e6282f8e4344369e60fbf61dd535dec575e912507",
+        "bytes": 56401,
+        "lines": 550
+      },
+      "skills/ax-skills/references/agent.md": {
+        "sha256": "13b154a1c989d961b60daeda9ac55bfb9b8baf2d25d867bbca82de8d64a2f33c",
+        "bytes": 45255,
+        "lines": 632
+      },
+      "skills/ax-skills/references/ai.md": {
+        "sha256": "a7e6d4933a2d04fab4c1d1c2b3dd8dddad2f32f668319f9a4f25168ab1fab8df",
+        "bytes": 91077,
+        "lines": 1059
+      },
+      "skills/ax-skills/references/architecture.md": {
+        "sha256": "7b7e6409c9e9c6229242b34977602bbed50cb72b7a3d7f0c85d77e49d4c37a40",
+        "bytes": 54820,
+        "lines": 251
+      },
+      "skills/ax-skills/references/audio.md": {
+        "sha256": "4857fd2ff4f29cff7ae4f0448494863e71021c8a3c81d8f503ab77d30eedad5f",
+        "bytes": 16779,
+        "lines": 448
+      },
+      "skills/ax-skills/references/event-runtime.md": {
+        "sha256": "a121c708b468d861ff6da7ae5787c7ca039da8fac734aa76a5ede18bcad4de8d",
+        "bytes": 13317,
+        "lines": 235
+      },
+      "skills/ax-skills/references/flow.md": {
+        "sha256": "e0e3da5c9523e7f03cd094791c3a748d0fa2440e1c324ab5302c6b8ea64ed24b",
+        "bytes": 36428,
+        "lines": 741
+      },
+      "skills/ax-skills/references/gen.md": {
+        "sha256": "67df3d1def172762008cdd1f1051219af53f3d113dd72142fc9ed91b1047cb48",
+        "bytes": 46502,
+        "lines": 564
+      },
+      "skills/ax-skills/references/gepa.md": {
+        "sha256": "36ea3983642f9d032abc07ae1861dc5ba06757c4eb15ff29ddee6760d9c1f30c",
+        "bytes": 13854,
+        "lines": 227
+      },
+      "skills/ax-skills/references/llm.md": {
+        "sha256": "88d33553272ebd637923bd873c26c18a7ae89668e0b047353de814422bb38811",
+        "bytes": 33468,
+        "lines": 414
+      },
+      "skills/ax-skills/references/mcp.md": {
+        "sha256": "a9aba3e814ac7e7ed52d1262e42c1bbb35a9ceff4acbea3eb97cfdb86ebc72df",
+        "bytes": 23840,
+        "lines": 269
+      },
+      "skills/ax-skills/references/playbook.md": {
+        "sha256": "bff51f5655a3e53772194b34b2b2ae0a1f49b9a9de72eb421a2b1febfc952c14",
+        "bytes": 10799,
+        "lines": 123
+      },
+      "skills/ax-skills/references/refine.md": {
+        "sha256": "ee5e3853f28984561765780aceb5a810b762a034ed6a106c4cf197d5601139e8",
+        "bytes": 5232,
+        "lines": 93
+      },
+      "skills/ax-skills/references/signature.md": {
+        "sha256": "f9ba7466b1af1030f4a17aab63ebcf58878dfe8f65fd551b5bfc676662643382",
+        "bytes": 23434,
+        "lines": 366
+      },
+      "skills/ax-skills/references/train.md": {
+        "sha256": "0bf54f8e4e7d994d6caf22b470ceb7bbe78df6a829a85bb132a4fe8d59002894",
+        "bytes": 21054,
+        "lines": 126
+      },
+      "skills/ax-skills/references/typesafe.md": {
+        "sha256": "489961f38f14213042997583f92bb09b6a42d27a0d5dd9b38e1fe3265e39b6b7",
+        "bytes": 53057,
+        "lines": 377
       }
     },
     "supplied_sources": {
-      "original_files": 39,
-      "progressive_files": 19,
-      "tracked_including_supplement": 40,
-      "original_occurrences": 691,
-      "original_unique": 353,
-      "original_exact_duplicates": 338,
-      "partition_method": "ATX headings outside Markdown fences; include preamble; strip outer whitespace and hash exact resulting UTF-8 text; preserve every occurrence.",
+      "original_files": 41,
+      "progressive_files": 20,
+      "tagged_exact_matches": 41,
+      "archive_exact_matches": 20,
+      "supplement_files": 1,
+      "tracked_including_supplement": 42,
+      "publication_git_commit": "7f190f5a52fbed6657e7a0f16df4f75950a023f1",
+      "original_occurrences": 710,
+      "original_unique": 363,
+      "original_exact_duplicates": 347,
+      "partition_method": "ATX headings outside fences; include preamble; trim outer whitespace; hash exact UTF-8 section text.",
       "inventories": {
         "upstream/ax-agent-context/SKILL.md": {
-          "sha256": "e4a6ca24cefb0bc9e042ba5d7d4db10e50b7886d97036842598b2a9b51afb99a",
-          "bytes": 3609,
+          "sha256": "666dc2cee58d51bd989539d63111cbd280f3d3d78f2eaa3fc9afba0af9311f4f",
+          "bytes": 3608,
           "lines": 43,
-          "tag_git_blob": "1ec61f51ac5beefe74e58e57e0f1ff1fb82e24e5"
+          "destinations": [
+            "references/agent-context.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-agent-memory-skills/SKILL.md": {
-          "sha256": "aca6e155307d1884a842608047575e1e4a39e6f5bb0de1946dc99fa3d9081d3f",
-          "bytes": 22792,
+          "sha256": "44b51d34b2d681da620e5fdc2103221030aca13c2cb28116ce4e8553830977bd",
+          "bytes": 22791,
           "lines": 455,
-          "tag_git_blob": "bf9bf5c815d52a0e349e2f2bef2b9c134292011e"
+          "destinations": [
+            "references/agent-memory-skills.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-agent-observability/SKILL.md": {
-          "sha256": "c9b90126fdb8478f05b3758878f04c6b7986a128c05ee594d3ef191ba7c4514c",
-          "bytes": 17490,
-          "lines": 408,
-          "tag_git_blob": "052996bbe62bebb794e3f733320a6085ffda56fd"
+          "sha256": "1976a1ccd64e66407d4b293763fbe8a410f63ee43be9d27f4eba3f09e5390ec2",
+          "bytes": 25437,
+          "lines": 475,
+          "destinations": [
+            "references/agent-observability.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-agent-optimize/SKILL.md": {
-          "sha256": "313c63e37bec8fcc465d47f74e6a323f3fe9a2d7df8c4705acc8c3fa5e1a4705",
-          "bytes": 20410,
+          "sha256": "ae4830c7a9e3637c6b4ebf7bb8de28ca521742befa757c09a6ae8e1830cfc176",
+          "bytes": 20409,
           "lines": 370,
-          "tag_git_blob": "20835c53e048580bbd1454b0829e4ed011051fc9"
+          "destinations": [
+            "references/agent-optimize.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-agent-rlm/SKILL.md": {
-          "sha256": "3667b6072aabb26a2c154008237699645933b264e4d5256c890566e784d0ca8b",
-          "bytes": 42599,
+          "sha256": "40b7d59858a52071addc71d0c85e6efd437d095544908ff51ea5e808832045bb",
+          "bytes": 42638,
           "lines": 542,
-          "tag_git_blob": "7aadda53f61701f61bdd9565c27d2e2a90f77e08"
+          "destinations": [
+            "references/agent-rlm.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-agent/SKILL.md": {
-          "sha256": "ac4012163f9a1bb1e88ff8161d373f802950a094f64c20861dcda0df00bddee4",
-          "bytes": 38786,
+          "sha256": "2e6d5a4703916f98a5fcacd7f4c6fb0db1ffbb0b45fbedc7389d05608ccb2f7e",
+          "bytes": 38785,
           "lines": 714,
-          "tag_git_blob": "8721e178e208fdf634f4748493bf967ad23df711"
+          "destinations": [
+            "references/agent.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-ai/SKILL.md": {
-          "sha256": "13ee103b230ab0872182931cb73ad63a406b5dcf10a256ad8e98e2937bb8c440",
-          "bytes": 73117,
+          "sha256": "debadbd8d1c5252cbb48fa08a76dd14e50cfeb4417fcfab4beaad74831a761d6",
+          "bytes": 73116,
           "lines": 1385,
-          "tag_git_blob": "9adc30491bc0fadef2a63cf8a5fd0eb8c1243fd1"
+          "destinations": [
+            "references/ai.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-ai/references/ax-typesafe.md": {
           "sha256": "fd2f36478c3ba863ee99130b9242534433f0f7acee2583d64afd308e016514a4",
           "bytes": 21004,
           "lines": 401,
-          "tag_git_blob": "0591e288b487fbc82153ef002003644a4a392790"
+          "destinations": [
+            "references/typesafe.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-audio/SKILL.md": {
-          "sha256": "cda7d9270054f319253bb7083b35e80cabe0af9ec2f37ded21f216c7cf73e3cf",
-          "bytes": 14510,
+          "sha256": "a432b3398f81721da04e93e5d0abc7044708612355eb806e365daae04afa1122",
+          "bytes": 14509,
           "lines": 466,
-          "tag_git_blob": "5af3bbe0f94e499afb1e6cae61dc280128939db3"
+          "destinations": [
+            "references/audio.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-event-runtime/SKILL.md": {
           "sha256": "f89ab4a12d96eff520d1d3e411645dfca328f6af9c51a6811ae27dab13a14f1c",
           "bytes": 7172,
           "lines": 155,
-          "tag_git_blob": "3a505509bff325e38ccac66fca8dcc1cda69fe5d"
+          "destinations": [
+            "references/event-runtime.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-flow/SKILL.md": {
-          "sha256": "71f7e049f98210330d52789cc78320ae4e04ded3c9abb9d177edcdfedb894485",
-          "bytes": 30598,
+          "sha256": "1ae4af212974f8aa6697e91b85dfa6996a6d6634c4bb51c298af92afb6eb05ad",
+          "bytes": 30597,
           "lines": 748,
-          "tag_git_blob": "aafce9ddf30810228b2cad147e064e267cee3c85"
+          "destinations": [
+            "references/flow.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-gen/SKILL.md": {
-          "sha256": "95b050d3a63b9b13fb73e5a8cdbc2e33a348d1323bec195e62caf77684f20bb4",
-          "bytes": 32926,
+          "sha256": "f567ac29bc6e01cdb16ddd037dd41ac0d8a07957360846c4197b5687332d1d3c",
+          "bytes": 33054,
           "lines": 689,
-          "tag_git_blob": "91b8f59cf138a351b02f8c97d4de9695b4fdb661"
+          "destinations": [
+            "references/gen.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-gen/references/ax-typesafe.md": {
           "sha256": "fd2f36478c3ba863ee99130b9242534433f0f7acee2583d64afd308e016514a4",
           "bytes": 21004,
           "lines": 401,
-          "tag_git_blob": "0591e288b487fbc82153ef002003644a4a392790"
+          "destinations": [
+            "references/typesafe.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-gepa/SKILL.md": {
-          "sha256": "aae3f88aa0b6d20cd74214c6980075d8fe69fa90766af6f4c788f24c37665fdc",
-          "bytes": 12715,
+          "sha256": "a1b6ee305a5401be7134a7958174f94e0fd8c714a60beacde8ce5dd43dca1000",
+          "bytes": 12714,
           "lines": 277,
-          "tag_git_blob": "281df843c2695b3a21ef81f407229180341ec1cf"
+          "destinations": [
+            "references/gepa.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-llm/SKILL.md": {
-          "sha256": "0b9954a4eced6b391db266f807088a85b78d39d74b5eac498a76a17120e3c4d9",
-          "bytes": 3360,
-          "lines": 54,
-          "tag_git_blob": "3c1be63bc85abc869ec7dcabdb0ab6724c9348e5"
+          "sha256": "3e8102bd4a699f1ae86b2cc2eb8f16fca2a716cc1dfcf32e0541bb715586ee69",
+          "bytes": 3484,
+          "lines": 55,
+          "destinations": [
+            "SKILL.md",
+            "references/llm.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-llm/references/ax-agent-context.md": {
           "sha256": "51b8e8450da05589657f12f7aa85a9821b2ee6aa4694d9f18bf134a89cd80ff3",
           "bytes": 2864,
           "lines": 37,
-          "tag_git_blob": "73d105d33078cd4a506edbe55e029b75fa596d86"
+          "destinations": [
+            "references/agent-context.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-llm/references/ax-agent-memory-skills.md": {
           "sha256": "f9b982c6d84443293ae6ecc578b962ae0965fde9721c299c20e780108d5b7cd3",
           "bytes": 22181,
           "lines": 449,
-          "tag_git_blob": "934af38ad8f15045a039426fc0859269e59b7f8f"
+          "destinations": [
+            "references/agent-memory-skills.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-llm/references/ax-agent-observability.md": {
-          "sha256": "16c56f782363a8d182aba184680d1021d106ccbfff509f62814820c6b0bd1d62",
-          "bytes": 17021,
-          "lines": 402,
-          "tag_git_blob": "24ca96c655f09c25747fb16e7846ab25c840c16d"
+          "sha256": "98c0eb3dd2494592228fdae34021d6b5c459b4b4adaa0e97dde3605da317fe5e",
+          "bytes": 24849,
+          "lines": 469,
+          "destinations": [
+            "references/agent-observability.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-llm/references/ax-agent-optimize.md": {
           "sha256": "f94a88c30d7f6064169bd9f50124b472b56e64209f8963e7e018bd5d59a82301",
           "bytes": 20084,
           "lines": 364,
-          "tag_git_blob": "da6bd2dc7a5af2ab000d215bc7391b036ba7ca17"
+          "destinations": [
+            "references/agent-optimize.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-llm/references/ax-agent-rlm.md": {
-          "sha256": "4ecfbccd93d8ee9831914c18c447590f9da523c6ff3902d2330eb21ce65af988",
-          "bytes": 42181,
+          "sha256": "577102b7ade240f09f5bf85ef5a63de11d7d7f419556793f43187bd2cf8bb3f9",
+          "bytes": 42221,
           "lines": 536,
-          "tag_git_blob": "5d3e7ddf47d56116069a67d5fbdbc266032c19fb"
+          "destinations": [
+            "references/agent-rlm.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-llm/references/ax-agent.md": {
           "sha256": "0dde017e96eb0e917408bfca2ef60aa142164533ed67643c5cbcf05d70f7ebcd",
           "bytes": 38137,
           "lines": 708,
-          "tag_git_blob": "206e571eb0bd6c395151ee9cab033713fc30f0da"
+          "destinations": [
+            "references/agent.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-llm/references/ax-ai.md": {
           "sha256": "6383be1a7c44b0dcee4d5ce1e4807ba3216711e082520c5a33130db99ae7cabc",
           "bytes": 72654,
           "lines": 1379,
-          "tag_git_blob": "02a07f1ef6c8d740d71552ed776635f623b9605d"
+          "destinations": [
+            "references/ai.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-llm/references/ax-audio.md": {
           "sha256": "bd491eb5e2b85473c43f5c36799a7e4866b1d293d31d7111222d91cb507c1773",
           "bytes": 14083,
           "lines": 460,
-          "tag_git_blob": "578d64415a017f21cec1ccd9a84c2896c7a90b87"
+          "destinations": [
+            "references/audio.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-llm/references/ax-event-runtime.md": {
           "sha256": "003d8e61b1b3b6264f829ed3e923ed383aaa4363b5b2d7bc3a73d0c6abb3cb14",
           "bytes": 6983,
           "lines": 150,
-          "tag_git_blob": "555d23a4641f5136013dfa444482d1585254e07e"
+          "destinations": [
+            "references/event-runtime.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-llm/references/ax-flow.md": {
           "sha256": "906d468410fa4c64b702e78aa399aca80c38d4960fe02032bd807173c26ae585",
           "bytes": 30289,
           "lines": 742,
-          "tag_git_blob": "4ecd1184af0f162bfb2278f69e4f2f5931c11f45"
+          "destinations": [
+            "references/flow.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-llm/references/ax-gen.md": {
-          "sha256": "e0f997093add9901e0e3e71fada10111d1b35b14cf9aa8c74e95e5a635b98c58",
-          "bytes": 32472,
+          "sha256": "ca6dc80ce875ca5229e5b5f96a046cc094a78d256c02d3036e674447ee21c67c",
+          "bytes": 32601,
           "lines": 683,
-          "tag_git_blob": "c0c6bb177862eaa12585021b06ca9bf4533172a7"
+          "destinations": [
+            "references/gen.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-llm/references/ax-gepa.md": {
           "sha256": "6894b7b572186f2e76784979940852903aaebffdb471648129f42d012d565440",
           "bytes": 12368,
           "lines": 271,
-          "tag_git_blob": "41972270bfccbd96f25c970fcc7647b48a584183"
+          "destinations": [
+            "references/gepa.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-llm/references/ax-mcp.md": {
           "sha256": "71a06154624d788318cfe0654a8d1a0148fc24803ac3738bd933c0868dd168a6",
           "bytes": 18546,
           "lines": 443,
-          "tag_git_blob": "d2c1104f3828c72fb7993b650d1bf646de754d0c"
+          "destinations": [
+            "references/mcp.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-llm/references/ax-playbook.md": {
           "sha256": "cdbd63b49b46ea1459c6362ae5609d1ac9172fe11211d177964e9171986f73a6",
           "bytes": 8399,
           "lines": 127,
-          "tag_git_blob": "b51ba0e7272433a897b4ea9d6837fff763fb90c5"
+          "destinations": [
+            "references/playbook.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-llm/references/ax-refine.md": {
           "sha256": "b3a58c5bc53d4475b3d430aad7e751ed8b28d324536c50111c307108b0cb0740",
           "bytes": 3235,
           "lines": 75,
-          "tag_git_blob": "91f1dac8aba0467745d0d3bbc460829d608cf057"
+          "destinations": [
+            "references/refine.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-llm/references/ax-signature.md": {
           "sha256": "452a0c9acf24b2c33dec72ec8d3a5d0a042539920f81a4bbaa5398d1bbaf47d1",
           "bytes": 24139,
           "lines": 509,
-          "tag_git_blob": "50a6313fe3768807f79ce346ebf617618e60d9bf"
+          "destinations": [
+            "references/signature.md"
+          ],
+          "source_scope": "exact tag"
+        },
+        "upstream/ax-llm/references/ax-train.md": {
+          "sha256": "2b2cbb41953d67a05dc5dce9ceffcc6e64eeb92535eaefda269e8dc99bfb0ef6",
+          "bytes": 5641,
+          "lines": 138,
+          "destinations": [
+            "references/train.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-llm/references/ax-typesafe.md": {
           "sha256": "fd2f36478c3ba863ee99130b9242534433f0f7acee2583d64afd308e016514a4",
           "bytes": 21004,
           "lines": 401,
-          "tag_git_blob": "0591e288b487fbc82153ef002003644a4a392790"
+          "destinations": [
+            "references/typesafe.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-llm/references/quickstart.md": {
           "sha256": "fde55ffee392f32a139403015f9235be6d392dde81b06d4375332a6d15e25522",
           "bytes": 13028,
           "lines": 354,
-          "tag_git_blob": "1ac58829406e94bd4b0917e37c7432f77cd7d4d5"
+          "destinations": [
+            "references/llm.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-mcp/SKILL.md": {
-          "sha256": "3e25546cf7c4a4ca891af8934075f034f68b49e94ab416bf2451db400499cc01",
-          "bytes": 18974,
+          "sha256": "e460474777e9cc791ee975fe9ded4951785539e187afb1084df8b82c94554ccb",
+          "bytes": 18973,
           "lines": 449,
-          "tag_git_blob": "153d98da6f352b78a4fb2fb6204cc0263bae2778"
+          "destinations": [
+            "references/mcp.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-playbook/SKILL.md": {
-          "sha256": "577ac9bb9af621aab162da0be357efa951479d29da1f399a50cac9d3c870744f",
-          "bytes": 8756,
+          "sha256": "7ed47e8a6adc563fb0c8704dd5fede28ac061e96e6522efc206997c481c13893",
+          "bytes": 8755,
           "lines": 133,
-          "tag_git_blob": "383ac62f3a8b6d0c68a3ab229af710757415b5c2"
+          "destinations": [
+            "references/playbook.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-refine/SKILL.md": {
-          "sha256": "21d61ce9c1913e28df261dc5e7fd59b410714c8af418a92bc8abfc196548e0cf",
-          "bytes": 3472,
+          "sha256": "55656fcc1b3cf6e7297abbe5d52ce04728b76b84c02238721db64f73659ce30c",
+          "bytes": 3471,
           "lines": 81,
-          "tag_git_blob": "f84f5cbaf03e941162b341e8d1c2b79dc684c5c2"
+          "destinations": [
+            "references/refine.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-signature/SKILL.md": {
-          "sha256": "2e2758b25de2fb5de54c036181edc1a8ba96208ac71919d4b8b1a987c28a2c27",
-          "bytes": 24441,
+          "sha256": "335c67c7414ed131b2dd5a52b814802bbdd8309f9dcb494c7af26e5fd7db1723",
+          "bytes": 24440,
           "lines": 515,
-          "tag_git_blob": "739a52b745150cc3881653fc19076c645dca605b"
+          "destinations": [
+            "references/signature.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-signature/references/ax-typesafe.md": {
           "sha256": "fd2f36478c3ba863ee99130b9242534433f0f7acee2583d64afd308e016514a4",
           "bytes": 21004,
           "lines": 401,
-          "tag_git_blob": "0591e288b487fbc82153ef002003644a4a392790"
+          "destinations": [
+            "references/typesafe.md"
+          ],
+          "source_scope": "exact tag"
+        },
+        "upstream/ax-train/SKILL.md": {
+          "sha256": "240a559189230c60f422599cb4ac71cb961c5f901a9913309c0984f2e8bb5712",
+          "bytes": 6119,
+          "lines": 144,
+          "destinations": [
+            "references/train.md"
+          ],
+          "source_scope": "exact tag"
         },
         "upstream/ax-typesafe/SKILL.md": {
-          "sha256": "da20cbd70d8a7aa91fcd1151bf4ccf6911a2efdcfb05b3ae728ddf2c4f645262",
-          "bytes": 21374,
+          "sha256": "4ff7722b6948381fbd5a79d002f46b7a28546cafb8189f92245e815cbc3cddb8",
+          "bytes": 21373,
           "lines": 407,
-          "tag_git_blob": "9b02550a56f5b7781ba9bb2a0e57c78289bfd2c7"
-        }
-      },
-      "supplement_files": {
+          "destinations": [
+            "references/typesafe.md"
+          ],
+          "source_scope": "exact tag"
+        },
         "upstream/typesafe-ai/SKILL.md": {
           "sha256": "d1513cb2e0f72f58c11ac004ce99fd828fce8668a741b6a274247201e57db724",
           "bytes": 18085,
-          "lines": 288
+          "lines": 288,
+          "destinations": [
+            "references/typesafe.md"
+          ],
+          "source_scope": "historical supplement"
         }
-      },
-      "supplement_scope": "Unchanged separate TypeSafe supplement; not a member of the 39 tagged Ax originals or the 19-member progressive archive.",
-      "publication_git_commit": "6deafbbc777ba85250fda88ef318a0c77c5af6ae",
-      "tagged_exact_matches": 39,
-      "archive_exact_matches": 19
+      }
     },
     "release_diff_review": {
-      "scope": "Supplied Ax guidance only. The upstream SDK release also contains runtime and port fixes; this refresh adopts no new guidance or cases.",
-      "compare_url": "https://github.com/ax-llm/ax/compare/25.4.19...25.4.20",
-      "release_url": "https://github.com/ax-llm/ax/releases/tag/25.4.20",
-      "snapshot_refresh": {
-        "changed_files": [
-          "upstream/ax-agent-context/SKILL.md",
-          "upstream/ax-agent-memory-skills/SKILL.md",
-          "upstream/ax-agent-observability/SKILL.md",
-          "upstream/ax-agent-optimize/SKILL.md",
-          "upstream/ax-agent-rlm/SKILL.md",
-          "upstream/ax-agent/SKILL.md",
-          "upstream/ax-ai/SKILL.md",
-          "upstream/ax-audio/SKILL.md",
-          "upstream/ax-flow/SKILL.md",
-          "upstream/ax-gen/SKILL.md",
-          "upstream/ax-gepa/SKILL.md",
-          "upstream/ax-llm/SKILL.md",
-          "upstream/ax-mcp/SKILL.md",
-          "upstream/ax-playbook/SKILL.md",
-          "upstream/ax-refine/SKILL.md",
-          "upstream/ax-signature/SKILL.md",
-          "upstream/ax-typesafe/SKILL.md"
-        ],
-        "change": "One frontmatter version line per file. The other original files and the separate supplement are byte-identical to the historical receipt."
-      },
-      "version_reference_triage": {
-        "unit": "one tracked text file with visible 25.4.19 occurrences, represented by merged line-numbered context windows",
+      "scope": "Release notes and local official-snapshot patch through the target; classify first, resolve actionable evidence against tagged code and published packages.",
+      "requested_base": "25.5.20",
+      "requested_base_status": "No npm version, Git tag or GitHub release found.",
+      "actual_base": "25.4.20",
+      "target": "25.6.2",
+      "compare_url": "https://github.com/ax-llm/ax/compare/25.4.20...25.6.2",
+      "release_urls": [
+        "https://github.com/ax-llm/ax/releases/tag/25.4.21",
+        "https://github.com/ax-llm/ax/releases/tag/25.5.0",
+        "https://github.com/ax-llm/ax/releases/tag/25.6.0",
+        "https://github.com/ax-llm/ax/releases/tag/25.6.1",
+        "https://github.com/ax-llm/ax/releases/tag/25.6.2"
+      ],
+      "triage": {
+        "unit": "One official release-note entry, one upstream snapshot file patch, or one tagged commit subject when a release provides no detailed notes.",
         "model": "typesafe/jev-1.14.0",
-        "raw_labels": {
-          "mixed": 8,
-          "historical": 3,
-          "current": 13
+        "total": 39,
+        "by_kind": {
+          "release": 17,
+          "snapshot": 22
         },
-        "judged": 24,
-        "prefiltered": [
-          "skills/ax-skills/assets/coverage-audit.json",
-          "skills/ax-skills/assets/examples-audit.json",
-          "skills/ax-skills/assets/source-manifest.json",
-          "skills/ax-skills/examples/bun.lock"
-        ],
+        "labels": {
+          "api": 4,
+          "behavior": 6,
+          "guidance": 5,
+          "housekeeping": 19,
+          "other": 5
+        },
+        "removed": 0,
         "truncated": 0,
         "errors": 0,
-        "escalated": 24,
-        "manual_corrections": {
-          "skills/ax-skills/references/agent-context.md": "Top source snapshot label states the current collection pin, not a historical attribution.",
-          "skills/ax-skills/references/agent-optimize.md": "Top source snapshot label states the current collection pin, not a historical attribution.",
-          "skills/ax-skills/references/event-runtime.md": "Top source snapshot label states the current collection pin, not a historical attribution."
+        "flagged": 21,
+        "flagged_evidence": {
+          "release": [
+            {
+              "unit": "release:25.4.21/1",
+              "judgment": "behavior",
+              "state_sha256": "e7c9fc436c47315822ef5db280a23d56cc035819a8017bc53ad4356a04e79996",
+              "pr": 971,
+              "source": "https://github.com/ax-llm/ax/pull/971",
+              "destination": "references/mcp.md",
+              "evidence": "Safe status retries initiate body cancellation before backoff without blocking; the returned body stays readable."
+            },
+            {
+              "unit": "release:25.5.0/1",
+              "judgment": "other",
+              "state_sha256": "4d036547fe7e6ffdeb39c632d05fb77a15661144003fd526dae1a978f87c590b",
+              "pr": 974,
+              "source": "https://github.com/ax-llm/ax/pull/974",
+              "destination": "references/agent-observability.md",
+              "evidence": "Per-call stage identity, exact trace records, reply contracts and helper exclusions; routed to staged training and agent steps."
+            },
+            {
+              "unit": "release:25.5.0/2",
+              "judgment": "behavior",
+              "state_sha256": "8dc252ac5d0187a906c8519ba717288e843dddb2a8ad55cdc21f90599169f1b8",
+              "pr": 978,
+              "source": "https://github.com/ax-llm/ax/pull/978",
+              "destination": "references/gen.md",
+              "evidence": "Malformed non-streaming length stops validation correction; RLM reasks the same initial prompt without executing rejected code."
+            },
+            {
+              "unit": "release:25.5.0/3",
+              "judgment": "other",
+              "state_sha256": "aa2902f9e35ba079155317a874b950bc8b2b42a35754b81ae122b3597a8cddcf",
+              "pr": 976,
+              "source": "https://github.com/ax-llm/ax/pull/976",
+              "destination": "references/train.md",
+              "evidence": "Direct Tinker SDK SFT/GRPO and sampling, separate cookbook, checkpoint and hosted serving contracts."
+            },
+            {
+              "unit": "release:25.5.0/4",
+              "judgment": "other",
+              "state_sha256": "d7bc6ef9d4bf38063aee80ca89f7b098c9d17711dea0fa8a6b690f8194c004c8",
+              "pr": 979,
+              "source": "https://github.com/ax-llm/ax/pull/979",
+              "destination": "references/llm.md",
+              "evidence": "Java, Rust and C++ add agent step servers alongside TypeScript, Python and Go; protocol rev. 2 and runtime-specific boundaries."
+            },
+            {
+              "unit": "release:25.5.0/5",
+              "judgment": "other",
+              "state_sha256": "21b3739d8f19e162f888c98ea0d7eca5815f85015bcd28e0b6b8fcec02f104d4",
+              "pr": 975,
+              "source": "https://github.com/ax-llm/ax/pull/975",
+              "destination": "references/flow.md",
+              "evidence": "AxGen stages and output fields; direct Flow node labels, per-node counters, reply contracts and default Python training stages."
+            },
+            {
+              "unit": "release:25.5.0/6",
+              "judgment": "other",
+              "state_sha256": "21ea9d4d6e0d2608c4d2fdc507107db1afc5288455db9dadda7db6b952a9b4c2",
+              "pr": 980,
+              "source": "https://github.com/ax-llm/ax/pull/980",
+              "destination": "references/agent-rlm.md",
+              "evidence": "Opt-in executor append prefix, next-turn delta, no compacted log or checkpoint summary; fresh other stages and reset boundaries."
+            },
+            {
+              "unit": "release:25.6.0/1",
+              "judgment": "api",
+              "state_sha256": "8656049889afc81913193bb16d3fbc7f0315ea59e36f4b33a1efdcd3135cfe69",
+              "pr": 982,
+              "source": "https://github.com/ax-llm/ax/pull/982",
+              "destination": "references/llm.md",
+              "evidence": "Committed export index regenerated; published packages already included those exports."
+            },
+            {
+              "unit": "release:25.6.0/2",
+              "judgment": "api",
+              "state_sha256": "e6e0bfb09dce845ad65c238e556eb1d4f34aac853d908d0dd966a6a289f86171",
+              "pr": 983,
+              "source": "https://github.com/ax-llm/ax/pull/983",
+              "destination": "references/agent-observability.md",
+              "evidence": "Offered or forced __axOutput is function in turn records and chat logs; Python JSON reply and Wilson interval helpers."
+            },
+            {
+              "unit": "release:25.6.1/1",
+              "judgment": "housekeeping",
+              "state_sha256": "404af65b450cf2d6863e174d97918666ff70210801c58b29a6c4bbd7f661d792",
+              "pr": 985,
+              "source": "https://github.com/ax-llm/ax/pull/985",
+              "destination": "references/train.md",
+              "evidence": "Standalone verl_data row writers/readers do not import the optional engine."
+            },
+            {
+              "unit": "release:25.6.2/1",
+              "judgment": "behavior",
+              "state_sha256": "3da05c3357dd6f846a3ff37a918458eda819a8508298df620c60743cc45ab977",
+              "pr": 987,
+              "source": "https://github.com/ax-llm/ax/pull/987",
+              "destination": "references/ai.md",
+              "evidence": "Abort wakes status and network retry waits without another fetch; per-request timeout does not end backoff."
+            },
+            {
+              "unit": "release:25.6.2/2",
+              "judgment": "guidance",
+              "state_sha256": "32cdeddf9213e60f2cf89e5ec3616d4c947cc9e14c4a2e93be88f5c9a62bfbc0",
+              "pr": 988,
+              "source": "https://github.com/ax-llm/ax/pull/988",
+              "destination": "references/train.md",
+              "evidence": "Training website and official skill route SFT and RL; exact free-tier default and paid serving remain distinct."
+            }
+          ],
+          "snapshot": [
+            {
+              "unit": "snapshot:upstream/ax-agent-observability/SKILL.md",
+              "judgment": "api",
+              "state_sha256": "678a00fc13ee9dec7ff1d16d91ca587e69d4911c679df8072a2d721b005c31db",
+              "path": "upstream/ax-agent-observability/SKILL.md",
+              "destinations": [
+                "references/agent-observability.md"
+              ],
+              "evidence": "Mapped stage identity, exact turn records, reply contracts and optional chat-log output contract to the observability guide."
+            },
+            {
+              "unit": "snapshot:upstream/ax-agent-rlm/SKILL.md",
+              "judgment": "guidance",
+              "state_sha256": "0adb48aaf8922729dd39298c57cb7ba0b5acfe1435c1188e27d3e582ecb111ed",
+              "path": "upstream/ax-agent-rlm/SKILL.md",
+              "destinations": [
+                "references/agent-rlm.md"
+              ],
+              "evidence": "Documented nonempty unparseable length replies, bounded reasks, and no ordinary actor code execution on cutoff."
+            },
+            {
+              "unit": "snapshot:upstream/ax-gen/SKILL.md",
+              "judgment": "behavior",
+              "state_sha256": "f2571b27443d279dbe1236f0c6edf93be4ff1f9880f655cdbdaf7f1c0101dac1",
+              "path": "upstream/ax-gen/SKILL.md",
+              "destinations": [
+                "references/gen.md"
+              ],
+              "evidence": "Distinguished malformed length cutoff from ordinary stop validation and unchanged post-parse failures."
+            },
+            {
+              "unit": "snapshot:upstream/ax-llm/SKILL.md",
+              "judgment": "guidance",
+              "state_sha256": "ebfdc5c219cc1682142b2d8c8f1ae40f45c6493174e4e424a744b86fb1dab5b9",
+              "path": "upstream/ax-llm/SKILL.md",
+              "destinations": [
+                "SKILL.md",
+                "references/llm.md"
+              ],
+              "evidence": "Integrated one direct training route without registering the upstream specialist."
+            },
+            {
+              "unit": "snapshot:upstream/ax-llm/references/ax-agent-observability.md",
+              "judgment": "api",
+              "state_sha256": "84e69a203b053ba9f4d22d6b3748f08eff99f78f1e5dd00e60356295c7718520",
+              "path": "upstream/ax-llm/references/ax-agent-observability.md",
+              "destinations": [
+                "references/agent-observability.md"
+              ],
+              "evidence": "Mapped stage identity, exact turn records, reply contracts and optional chat-log output contract to the observability guide."
+            },
+            {
+              "unit": "snapshot:upstream/ax-llm/references/ax-agent-rlm.md",
+              "judgment": "behavior",
+              "state_sha256": "cc1ab0487b047637f3ff242f01d8925a3d9e0ee5bdfe66017ec6c1c391a79e58",
+              "path": "upstream/ax-llm/references/ax-agent-rlm.md",
+              "destinations": [
+                "references/agent-rlm.md"
+              ],
+              "evidence": "Documented nonempty unparseable length replies, bounded reasks, and no ordinary actor code execution on cutoff."
+            },
+            {
+              "unit": "snapshot:upstream/ax-llm/references/ax-gen.md",
+              "judgment": "behavior",
+              "state_sha256": "baeaddf000e3715c223b41c0039e8e79fa7fd490226d1404cfa4a15c8acd7d27",
+              "path": "upstream/ax-llm/references/ax-gen.md",
+              "destinations": [
+                "references/gen.md"
+              ],
+              "evidence": "Distinguished malformed length cutoff from ordinary stop validation and unchanged post-parse failures."
+            },
+            {
+              "unit": "snapshot:upstream/ax-llm/references/ax-train.md",
+              "judgment": "guidance",
+              "state_sha256": "eafaaadbbdce3b1370ae3002dec9fe10ec947e2ada4f1c8b42cd9964b986ff19",
+              "path": "upstream/ax-llm/references/ax-train.md",
+              "destinations": [
+                "references/train.md"
+              ],
+              "evidence": "Mapped model training, Python engines, TypeScript records and agent step servers to one curated training guide."
+            },
+            {
+              "unit": "snapshot:upstream/ax-train/SKILL.md",
+              "judgment": "guidance",
+              "state_sha256": "ab0cb10c7f08f51d3917aeaac4d255cfe03b300008bb85d7d8e8e1245afcf304",
+              "path": "upstream/ax-train/SKILL.md",
+              "destinations": [
+                "references/train.md"
+              ],
+              "evidence": "Mapped model training, Python engines, TypeScript records and agent step servers to one curated training guide."
+            }
+          ]
         },
-        "resolution": "Advance current pins only; retain historical release origins, links and generated-contract anchors."
+        "unflagged_snapshot_version_only": 13,
+        "unflagged_release_bookkeeping": 5
+      },
+      "version_reference_triage": {
+        "unit": "One matched line and its surrounding sentences from a curated reference at the old local release pin, for the Ax 25.6.2 update.",
+        "counts": {
+          "historical": 19,
+          "current": 2
+        },
+        "flags": [
+          "skills/ax-skills/references/llm.md:3",
+          "skills/ax-skills/references/gen.md:3",
+          "skills/ax-skills/references/ai.md:867",
+          "skills/ax-skills/references/agent-rlm.md:3",
+          "skills/ax-skills/references/playbook.md:3",
+          "skills/ax-skills/references/gepa.md:3",
+          "skills/ax-skills/references/agent.md:3",
+          "skills/ax-skills/references/mcp.md:3",
+          "skills/ax-skills/references/agent-optimize.md:3",
+          "skills/ax-skills/references/agent-memory-skills.md:3",
+          "skills/ax-skills/references/architecture.md:5",
+          "skills/ax-skills/references/flow.md:3",
+          "skills/ax-skills/references/agent.md:251",
+          "skills/ax-skills/references/agent-context.md:3"
+        ],
+        "removals": 0,
+        "truncations": 0,
+        "stale_surfaces": [
+          {
+            "path": "skills/ax-skills/references/agent-context.md",
+            "lines": [
+              3
+            ]
+          },
+          {
+            "path": "skills/ax-skills/references/agent-memory-skills.md",
+            "lines": [
+              3
+            ]
+          },
+          {
+            "path": "skills/ax-skills/references/agent.md",
+            "lines": [
+              253
+            ]
+          },
+          {
+            "path": "skills/ax-skills/references/ai.md",
+            "lines": [
+              875
+            ]
+          },
+          {
+            "path": "skills/ax-skills/references/audio.md",
+            "lines": [
+              3
+            ]
+          },
+          {
+            "path": "skills/ax-skills/references/event-runtime.md",
+            "lines": [
+              3
+            ]
+          },
+          {
+            "path": "skills/ax-skills/references/playbook.md",
+            "lines": [
+              3
+            ]
+          },
+          {
+            "path": "skills/ax-skills/references/refine.md",
+            "lines": [
+              3
+            ]
+          },
+          {
+            "path": "skills/ax-skills/references/signature.md",
+            "lines": [
+              3
+            ]
+          }
+        ],
+        "judgment": "Opening source snapshot labels were active collection pins, not historical release notes. Updated active pins and exact install/declaration links; kept explicit historical release attribution."
       }
     },
     "full_semantic_review": {
-      "scope": "No fresh full semantic review. Historical section judgments remain at the immutable baseline. Version-only source continuity was checked by reverting the exact frontmatter version in memory and recovering the recorded source fingerprints.",
-      "source_partition": "Heading content and section counts carry forward from the historical inventory; frontmatter fingerprints changed in 17 files."
-    },
-    "design_disclosure_review": {
-      "scope": "Current discovery and internal route validation only; no fresh design scenario or independent review.",
-      "observed": {
-        "master_entrypoints": 1,
-        "direct_reference_routes": 19
+      "scope": "Observed producer checks on these exact inputs. The previous full semantic review remains historical. Classifier labels are advisory; no new independent or full-current semantic acceptance is claimed.",
+      "source_partition": {
+        "unchanged_occurrences": 665,
+        "changed_or_added_occurrences": 45,
+        "metadata_or_unchanged_body_deltas": 18,
+        "deduplicated_changed_body_sections": 14,
+        "release_contracts": 12
+      },
+      "changed_target_review": {
+        "unit": "One exact newly added or modified official Markdown body section (duplicate source occurrences grouped), or one actionable release entry with its primary-source contract, paired with its owning curated sections.",
+        "model": "typesafe/jev-1.14.0",
+        "initial_labels": {
+          "covered": 12,
+          "gap": 5,
+          "mixed": 6,
+          "organizational": 3
+        },
+        "initial_flagged": 24,
+        "rejudged_after_correction": 20,
+        "final_labels": {
+          "covered": 12,
+          "gap": 5,
+          "mixed": 6,
+          "organizational": 3
+        },
+        "total": 26,
+        "removed_empty_or_heading_only": 0,
+        "truncated": 0,
+        "errors": 0,
+        "flagged": 23,
+        "unresolved_actionable_delta": 0,
+        "items": [
+          {
+            "unit": "release:#971",
+            "state_sha256": "71b7e232dbbdcef6eb9b9fdfd4cce37ee475b65367e903e5dc49d8d4fbaa6973",
+            "judgment": "covered",
+            "probabilities": {
+              "covered": 0.42,
+              "gap": 0.2,
+              "mixed": 0.37,
+              "organizational": 0,
+              "other": 0.01
+            },
+            "source_conflict_probability": 0.12,
+            "destinations": [
+              "references/mcp.md",
+              "references/llm.md"
+            ],
+            "evidence": "Safe status retries initiate body cancellation before backoff without blocking; the returned body stays readable.",
+            "disposition": "covered in current scope"
+          },
+          {
+            "unit": "release:#974",
+            "state_sha256": "ff99a8c8698f8009e72d7757cc3f9824dae7dad1136cb7b1e81fe47c16adf326",
+            "judgment": "mixed",
+            "probabilities": {
+              "covered": 0.06,
+              "gap": 0.4,
+              "mixed": 0.4,
+              "organizational": 0,
+              "other": 0.14
+            },
+            "source_conflict_probability": 0.15,
+            "destinations": [
+              "references/agent-observability.md",
+              "references/train.md",
+              "references/agent.md"
+            ],
+            "evidence": "Per-call stage identity, exact trace records, reply contracts and helper exclusions; routed to staged training and agent steps.",
+            "disposition": "covered in current scope"
+          },
+          {
+            "unit": "release:#975",
+            "state_sha256": "b560956fe8f1b2cbba98ff15745e9a0f98f515ebb4027b0de4a89f7049eedbf1",
+            "judgment": "gap",
+            "probabilities": {
+              "covered": 0.17,
+              "gap": 0.46,
+              "mixed": 0.31,
+              "organizational": 0.01,
+              "other": 0.05
+            },
+            "source_conflict_probability": 0.24,
+            "destinations": [
+              "references/gen.md",
+              "references/flow.md",
+              "references/train.md"
+            ],
+            "evidence": "AxGen stages and output fields; direct Flow node labels, per-node counters, reply contracts and default Python training stages.",
+            "disposition": "covered in current scope"
+          },
+          {
+            "unit": "release:#976",
+            "state_sha256": "fba7a466b2c22b37e97a65bdecc6013b7f5e3112b626dacf404bd41dbae2fd56",
+            "judgment": "gap",
+            "probabilities": {
+              "covered": 0.32,
+              "gap": 0.4,
+              "mixed": 0.25,
+              "organizational": 0,
+              "other": 0.03
+            },
+            "source_conflict_probability": 0.42,
+            "destinations": [
+              "references/train.md"
+            ],
+            "evidence": "Direct Tinker SDK SFT/GRPO and sampling, separate cookbook, checkpoint and hosted serving contracts.",
+            "source_scope": "The PR’s open cutoff issue was superseded by #978 before the target. Tinker still emits empty length replies with partial text metadata; 25.6.2 does not require empty text.",
+            "disposition": "covered in current scope"
+          },
+          {
+            "unit": "release:#978",
+            "state_sha256": "4a6dcdd85bba91c7535e53a0c8817670af68794e987384cdaa1e043d8098fc69",
+            "judgment": "covered",
+            "probabilities": {
+              "covered": 0.76,
+              "gap": 0.13,
+              "mixed": 0.09,
+              "organizational": 0.01,
+              "other": 0.01
+            },
+            "source_conflict_probability": 0.18,
+            "destinations": [
+              "references/gen.md",
+              "references/agent-rlm.md",
+              "references/llm.md"
+            ],
+            "evidence": "Malformed non-streaming length stops validation correction; RLM reasks the same initial prompt without executing rejected code.",
+            "disposition": "covered in current scope"
+          },
+          {
+            "unit": "release:#979",
+            "state_sha256": "c57a32cd7198ca8e94ef9af7e046c7818b7e330de9afc4190be28b68000e8371",
+            "judgment": "gap",
+            "probabilities": {
+              "covered": 0.33,
+              "gap": 0.39,
+              "mixed": 0.27,
+              "organizational": 0,
+              "other": 0.01
+            },
+            "source_conflict_probability": 0.27,
+            "destinations": [
+              "references/llm.md",
+              "references/train.md"
+            ],
+            "evidence": "Java, Rust and C++ add agent step servers alongside TypeScript, Python and Go; protocol rev. 2 and runtime-specific boundaries.",
+            "disposition": "covered in current scope"
+          },
+          {
+            "unit": "release:#980",
+            "state_sha256": "6293019bca2e7d87eb3ea862a99fb85498cec402a8546dcf97d76f7a20caf55c",
+            "judgment": "mixed",
+            "probabilities": {
+              "covered": 0.33,
+              "gap": 0.32,
+              "mixed": 0.34,
+              "organizational": 0,
+              "other": 0.01
+            },
+            "source_conflict_probability": 0.23,
+            "destinations": [
+              "references/agent-rlm.md",
+              "references/train.md"
+            ],
+            "evidence": "Opt-in executor append prefix, next-turn delta, no compacted log or checkpoint summary; fresh other stages and reset boundaries.",
+            "disposition": "covered in current scope"
+          },
+          {
+            "unit": "release:#982",
+            "state_sha256": "53d03e9a69174c7a30ac1c53da872010e38b961f1eb050f56dd77490d102d112",
+            "judgment": "organizational",
+            "probabilities": {
+              "covered": 0.27,
+              "gap": 0.16,
+              "mixed": 0.18,
+              "organizational": 0.37,
+              "other": 0.02
+            },
+            "source_conflict_probability": 0.1,
+            "destinations": [
+              "references/agent-observability.md",
+              "references/llm.md"
+            ],
+            "evidence": "Committed export index regenerated; published packages already included those exports.",
+            "disposition": "organization only"
+          },
+          {
+            "unit": "release:#983",
+            "state_sha256": "e7912e1f1a1b9fa37d2810834a2741099982a9375fd3dda0e62c848af5c35672",
+            "judgment": "mixed",
+            "probabilities": {
+              "covered": 0.26,
+              "gap": 0.31,
+              "mixed": 0.42,
+              "organizational": 0,
+              "other": 0.01
+            },
+            "source_conflict_probability": 0.12,
+            "destinations": [
+              "references/gen.md",
+              "references/agent-observability.md",
+              "references/train.md",
+              "references/flow.md"
+            ],
+            "evidence": "Offered or forced __axOutput is function in turn records and chat logs; Python JSON reply and Wilson interval helpers.",
+            "disposition": "covered in current scope"
+          },
+          {
+            "unit": "release:#985",
+            "state_sha256": "4cd3fdb8af2852feb7395d4c77bfd94ae125c3b5b888ee748beb2a6741084205",
+            "judgment": "covered",
+            "probabilities": {
+              "covered": 0.58,
+              "gap": 0.28,
+              "mixed": 0.08,
+              "organizational": 0.02,
+              "other": 0.04
+            },
+            "source_conflict_probability": 0.26,
+            "destinations": [
+              "references/train.md"
+            ],
+            "evidence": "Standalone verl_data row writers/readers do not import the optional engine.",
+            "disposition": "covered in current scope"
+          },
+          {
+            "unit": "release:#987",
+            "state_sha256": "b341a991a3ab9a3c989e32c2fef65397a2d4adce0c92b5a177e1d2f8d710c597",
+            "judgment": "covered",
+            "probabilities": {
+              "covered": 0.83,
+              "gap": 0.08,
+              "mixed": 0.08,
+              "organizational": 0.01,
+              "other": 0
+            },
+            "source_conflict_probability": 0.08,
+            "destinations": [
+              "references/ai.md",
+              "references/llm.md"
+            ]
+          },
+          {
+            "unit": "release:#988",
+            "state_sha256": "93d4d2301299f14b2704245d75261e56c7d2f53b56e9ef430d225c4e1336cc97",
+            "judgment": "covered",
+            "probabilities": {
+              "covered": 0.36,
+              "gap": 0.33,
+              "mixed": 0.27,
+              "organizational": 0.02,
+              "other": 0.02
+            },
+            "source_conflict_probability": 0.16,
+            "destinations": [
+              "references/train.md"
+            ],
+            "evidence": "Training website and official skill route SFT and RL; exact free-tier default and paid serving remain distinct.",
+            "disposition": "covered in current scope"
+          },
+          {
+            "unit": "section:028effd6bcdc",
+            "state_sha256": "f0577073e7e80efff604e3b041dfaaef86a4e6e87743d60dc88a5ffcd6cc012f",
+            "judgment": "gap",
+            "probabilities": {
+              "covered": 0.36,
+              "gap": 0.42,
+              "mixed": 0.2,
+              "organizational": 0.01,
+              "other": 0.01
+            },
+            "source_conflict_probability": 0.66,
+            "destinations": [
+              "references/train.md",
+              "references/agent-observability.md",
+              "references/agent-rlm.md"
+            ],
+            "occurrences": [
+              {
+                "path": "upstream/ax-llm/references/ax-train.md",
+                "lines": [
+                  72,
+                  111
+                ]
+              },
+              {
+                "path": "upstream/ax-train/SKILL.md",
+                "lines": [
+                  78,
+                  117
+                ]
+              }
+            ],
+            "evidence": "Training guide covers the same agent factory, protocol, support routing, metrics and reaping. It uses handle directly and separates authenticated, bounded HTTP binding from the SDK. Both episode fixtures passed.",
+            "disposition": "covered in current scope"
+          },
+          {
+            "unit": "section:09e0d845aade",
+            "state_sha256": "5ba29b02e4fde1900f3d38139a74d4739fa318b12b52595277a8f2fe59ce5636",
+            "judgment": "covered",
+            "probabilities": {
+              "covered": 0.87,
+              "gap": 0.09,
+              "mixed": 0.03,
+              "organizational": 0,
+              "other": 0.01
+            },
+            "source_conflict_probability": 0.11,
+            "destinations": [
+              "references/train.md",
+              "references/agent-observability.md",
+              "references/agent-rlm.md"
+            ],
+            "occurrences": [
+              {
+                "path": "upstream/ax-llm/references/ax-train.md",
+                "lines": [
+                  112,
+                  130
+                ]
+              },
+              {
+                "path": "upstream/ax-train/SKILL.md",
+                "lines": [
+                  118,
+                  136
+                ]
+              }
+            ]
+          },
+          {
+            "unit": "section:1fd3ff73e9ea",
+            "state_sha256": "0c17537f42558cbf49308321579378ea5f457f8f3eb09fcc812f6306b42126d4",
+            "judgment": "covered",
+            "probabilities": {
+              "covered": 0.45,
+              "gap": 0.35,
+              "mixed": 0.19,
+              "organizational": 0,
+              "other": 0.01
+            },
+            "source_conflict_probability": 0.36,
+            "destinations": [
+              "references/agent-rlm.md",
+              "references/gen.md",
+              "references/train.md"
+            ],
+            "occurrences": [
+              {
+                "path": "upstream/ax-agent-rlm/SKILL.md",
+                "lines": [
+                  26,
+                  38
+                ]
+              },
+              {
+                "path": "upstream/ax-llm/references/ax-agent-rlm.md",
+                "lines": [
+                  20,
+                  32
+                ]
+              }
+            ],
+            "evidence": "RLM guide keeps original task authority and handoff semantics and distinguishes cutoff reasks from validation, native effects, and output replay. The actor cutoff fixture passed malformed and parseable replies.",
+            "disposition": "covered in current scope"
+          },
+          {
+            "unit": "section:2f10747e0a08",
+            "state_sha256": "69b5802c8640b8826e360f6bc7ce9cd65703f265745bc04d3b92be9f55d2b969",
+            "judgment": "covered",
+            "probabilities": {
+              "covered": 0.73,
+              "gap": 0.16,
+              "mixed": 0.04,
+              "organizational": 0.03,
+              "other": 0.04
+            },
+            "source_conflict_probability": 0.07,
+            "destinations": [
+              "references/train.md",
+              "references/agent-observability.md",
+              "references/agent-rlm.md"
+            ],
+            "occurrences": [
+              {
+                "path": "upstream/ax-llm/references/ax-train.md",
+                "lines": [
+                  48,
+                  71
+                ]
+              },
+              {
+                "path": "upstream/ax-train/SKILL.md",
+                "lines": [
+                  54,
+                  77
+                ]
+              }
+            ],
+            "evidence": "Training and observability preserve accepted replies and actual request contracts, including native calls. They use a stricter filter for runtime errors and do not equate acceptance with correctness.",
+            "disposition": "covered in current scope"
+          },
+          {
+            "unit": "section:337ae0eca42d",
+            "state_sha256": "8433d24000c21b9f4f8eb13f78b3ea5bfd7a6b70d3967c5cc543309615976a23",
+            "judgment": "mixed",
+            "probabilities": {
+              "covered": 0.24,
+              "gap": 0.35,
+              "mixed": 0.4,
+              "organizational": 0,
+              "other": 0.01
+            },
+            "source_conflict_probability": 0.4,
+            "destinations": [
+              "references/agent-observability.md",
+              "references/train.md",
+              "references/agent-rlm.md",
+              "references/gen.md",
+              "references/flow.md"
+            ],
+            "occurrences": [
+              {
+                "path": "upstream/ax-agent-observability/SKILL.md",
+                "lines": [
+                  113,
+                  145
+                ]
+              },
+              {
+                "path": "upstream/ax-llm/references/ax-agent-observability.md",
+                "lines": [
+                  107,
+                  139
+                ]
+              }
+            ],
+            "evidence": "Observability covers stage identity, replies, refusals, correction, execution and no-reply behavior; training covers foreground and background exceptions, formats, reply contracts, append and step servers. Kept tagged behavior where upstream wording is broader.",
+            "disposition": "covered in current scope"
+          },
+          {
+            "unit": "section:3a9af1a172e2",
+            "state_sha256": "cfb237360e5984bd36a029414add6dcad7c582e94ddfe1fe344d2076e86aae90",
+            "judgment": "organizational",
+            "probabilities": {
+              "covered": 0.19,
+              "gap": 0.2,
+              "mixed": 0.16,
+              "organizational": 0.44,
+              "other": 0.01
+            },
+            "source_conflict_probability": 0.24,
+            "destinations": [
+              "SKILL.md",
+              "references/llm.md"
+            ],
+            "occurrences": [
+              {
+                "path": "upstream/ax-llm/SKILL.md",
+                "lines": [
+                  13,
+                  36
+                ]
+              }
+            ],
+            "evidence": "The unified master routes training directly to train.md; official standalone installation paths are organizational, not downstream entrypoints.",
+            "disposition": "organization only"
+          },
+          {
+            "unit": "section:56c014f6553f",
+            "state_sha256": "69a742eaf1db617f0c16403e8f82b40b3eb0619dff044b736ca157643582f8a0",
+            "judgment": "covered",
+            "probabilities": {
+              "covered": 0.62,
+              "gap": 0.16,
+              "mixed": 0.09,
+              "organizational": 0.12,
+              "other": 0.01
+            },
+            "source_conflict_probability": 0.08,
+            "destinations": [
+              "references/train.md",
+              "references/agent-observability.md",
+              "references/agent-rlm.md"
+            ],
+            "occurrences": [
+              {
+                "path": "upstream/ax-llm/references/ax-train.md",
+                "lines": [
+                  1,
+                  8
+                ]
+              },
+              {
+                "path": "upstream/ax-train/SKILL.md",
+                "lines": [
+                  7,
+                  14
+                ]
+              }
+            ],
+            "evidence": "Training guide distinguishes backend weight updates, TypeScript step/recording interfaces and Python engine extras.",
+            "disposition": "covered in current scope"
+          },
+          {
+            "unit": "section:71c9d8d82a82",
+            "state_sha256": "cd658ac0ec041b956d4b466034d3de921054e55574d149aca63175085e37918a",
+            "judgment": "organizational",
+            "probabilities": {
+              "covered": 0.12,
+              "gap": 0.05,
+              "mixed": 0.02,
+              "organizational": 0.81,
+              "other": 0
+            },
+            "source_conflict_probability": 0.09,
+            "destinations": [
+              "references/train.md",
+              "references/agent-observability.md",
+              "references/agent-rlm.md"
+            ],
+            "occurrences": [
+              {
+                "path": "upstream/ax-llm/references/ax-train.md",
+                "lines": [
+                  131,
+                  138
+                ]
+              },
+              {
+                "path": "upstream/ax-train/SKILL.md",
+                "lines": [
+                  137,
+                  144
+                ]
+              }
+            ]
+          },
+          {
+            "unit": "section:93fb52965972",
+            "state_sha256": "5276280d7a79aafe221fa4aa1f196cee1cd734e284510e31c9f9b6847d008802",
+            "judgment": "covered",
+            "probabilities": {
+              "covered": 0.67,
+              "gap": 0.24,
+              "mixed": 0.08,
+              "organizational": 0,
+              "other": 0.01
+            },
+            "source_conflict_probability": 0.23,
+            "destinations": [
+              "references/agent-observability.md",
+              "references/train.md",
+              "references/agent-rlm.md",
+              "references/gen.md",
+              "references/flow.md"
+            ],
+            "occurrences": [
+              {
+                "path": "upstream/ax-agent-observability/SKILL.md",
+                "lines": [
+                  11,
+                  26
+                ]
+              },
+              {
+                "path": "upstream/ax-llm/references/ax-agent-observability.md",
+                "lines": [
+                  5,
+                  20
+                ]
+              }
+            ],
+            "evidence": "Observability separates request-stage routing and raw records from metering, application telemetry and authorization.",
+            "disposition": "covered in current scope"
+          },
+          {
+            "unit": "section:983f839820f4",
+            "state_sha256": "4ce61331368e081be4da0655afd87f7288cea094119dcd3faea89a763d6cf122",
+            "judgment": "mixed",
+            "probabilities": {
+              "covered": 0.15,
+              "gap": 0.35,
+              "mixed": 0.49,
+              "organizational": 0,
+              "other": 0.01
+            },
+            "source_conflict_probability": 0.14,
+            "destinations": [
+              "references/train.md",
+              "references/agent-observability.md",
+              "references/agent-rlm.md"
+            ],
+            "occurrences": [
+              {
+                "path": "upstream/ax-llm/references/ax-train.md",
+                "lines": [
+                  9,
+                  23
+                ]
+              },
+              {
+                "path": "upstream/ax-train/SKILL.md",
+                "lines": [
+                  15,
+                  29
+                ]
+              }
+            ],
+            "evidence": "Training explains the executor default, support routes, metric and fresh factory, so a reader can select a backend and use the no-network step example.",
+            "disposition": "covered in current scope"
+          },
+          {
+            "unit": "section:9e11d6cba242",
+            "state_sha256": "bdea75ef32a2fe1519d7630097c89c4e6a48053709216721c4fd1822a5dea5a3",
+            "judgment": "mixed",
+            "probabilities": {
+              "covered": 0.18,
+              "gap": 0.37,
+              "mixed": 0.44,
+              "organizational": 0,
+              "other": 0.01
+            },
+            "source_conflict_probability": 0.12,
+            "destinations": [
+              "references/train.md",
+              "references/agent-observability.md",
+              "references/agent-rlm.md"
+            ],
+            "occurrences": [
+              {
+                "path": "upstream/ax-llm/references/ax-train.md",
+                "lines": [
+                  24,
+                  47
+                ]
+              },
+              {
+                "path": "upstream/ax-train/SKILL.md",
+                "lines": [
+                  30,
+                  53
+                ]
+              }
+            ],
+            "evidence": "Training covers supported programs, default/explicit stage selection, text versus function reply formats, server caps/timeouts, append limits and held-out intervals.",
+            "disposition": "covered in current scope"
+          },
+          {
+            "unit": "section:a756664b0aea",
+            "state_sha256": "531dc957afdb6005e3fd897b4e099bb4e110cedae916316120629749dc658e24",
+            "judgment": "gap",
+            "probabilities": {
+              "covered": 0.33,
+              "gap": 0.6,
+              "mixed": 0.06,
+              "organizational": 0,
+              "other": 0.01
+            },
+            "source_conflict_probability": 0.78,
+            "destinations": [
+              "references/agent-observability.md",
+              "references/train.md",
+              "references/agent-rlm.md",
+              "references/gen.md",
+              "references/flow.md"
+            ],
+            "occurrences": [
+              {
+                "path": "upstream/ax-agent-observability/SKILL.md",
+                "lines": [
+                  373,
+                  412
+                ]
+              },
+              {
+                "path": "upstream/ax-llm/references/ax-agent-observability.md",
+                "lines": [
+                  367,
+                  406
+                ]
+              }
+            ],
+            "evidence": "The existing AxAgent log scope remains partial. The new optional outputContract describes the request, not the reply. Offered output function is verified in both turn records and chat logs.",
+            "disposition": "covered in current scope"
+          },
+          {
+            "unit": "section:aad3a26c77da",
+            "state_sha256": "5862cd01c5cc8270b21d77e01c6f3fc635183702b145a2d4c8acb1d1b0d682cd",
+            "judgment": "covered",
+            "probabilities": {
+              "covered": 0.79,
+              "gap": 0.15,
+              "mixed": 0.05,
+              "organizational": 0,
+              "other": 0.01
+            },
+            "source_conflict_probability": 0.54,
+            "destinations": [
+              "references/gen.md"
+            ],
+            "occurrences": [
+              {
+                "path": "upstream/ax-gen/SKILL.md",
+                "lines": [
+                  494,
+                  516
+                ]
+              },
+              {
+                "path": "upstream/ax-llm/references/ax-gen.md",
+                "lines": [
+                  488,
+                  510
+                ]
+              }
+            ],
+            "evidence": "Generators keep fast cutoff classification for malformed length, validation for malformed stop, and unchanged assertion and processor rules. Offline gate exercises streamed and non-streamed extraction.",
+            "disposition": "covered in current scope"
+          },
+          {
+            "unit": "section:e56c7576489d",
+            "state_sha256": "ebc486d20b9722de41fc6dd8da3045c72a6d73cbab70a36e5fe833dd7a275c4b",
+            "judgment": "covered",
+            "probabilities": {
+              "covered": 0.56,
+              "gap": 0.29,
+              "mixed": 0.14,
+              "organizational": 0,
+              "other": 0.01
+            },
+            "source_conflict_probability": 0.26,
+            "destinations": [
+              "references/agent-observability.md",
+              "references/train.md",
+              "references/agent-rlm.md",
+              "references/gen.md",
+              "references/flow.md"
+            ],
+            "occurrences": [
+              {
+                "path": "upstream/ax-agent-observability/SKILL.md",
+                "lines": [
+                  88,
+                  112
+                ]
+              },
+              {
+                "path": "upstream/ax-llm/references/ax-agent-observability.md",
+                "lines": [
+                  82,
+                  106
+                ]
+              }
+            ],
+            "evidence": "Observability documents stage fields, child and helper boundaries, before-reply request correlation and summarizer identity. The worker fixture exercises real staged dispatch.",
+            "disposition": "covered in current scope"
+          }
+        ]
       }
     },
+    "design_disclosure_review": {
+      "scope": "Changed topology, training and lifecycle decisions; targeted, not a full design rerun.",
+      "observed": [
+        "One master directly routes twenty references. Training is a separate on-demand route.",
+        "Architecture distinguishes execution topology, telemetry, retrieval/replay, prompt and playbook adaptation, and model-weight training.",
+        "Training separates in-process Python programs from agent-only remote steps and leaves effects, authentication and artifact promotion to the host."
+      ]
+    },
     "verification": {
-      "commands": {
-        "frozen-install": {
-          "command": "bun install --no-env-file --frozen-lockfile",
+      "commands": [
+        {
+          "command": "bun install --no-env-file --frozen-lockfile --ignore-scripts",
           "cwd": "skills/ax-skills/examples",
           "exit_code": 0,
-          "elapsed_s": 1.6194,
-          "stdout_sha256": "8c6746b31c409ecc3df207341fb5a9cb8a9a3dfbade67a1376964861f9027d01",
+          "elapsed_s": 0.0649,
+          "stdout_sha256": "77d4a0b3b1feb3bb9cf22b967dea46235732941f1782128e3a7b86f0a0d98175",
           "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
-        "python-regressions": {
-          "command": "python3 -m unittest discover -s scripts -p 'test_*.py'",
-          "cwd": ".",
-          "exit_code": 0,
-          "elapsed_s": 2.1725,
-          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "stderr_sha256": "0b35e14dc0219a08220fa1cbc46247d5e2d3cef851e57d00b8d096a92c05ccf7"
-        },
-        "strict-check": {
+        {
           "command": "bun run --no-env-file check",
           "cwd": "skills/ax-skills/examples",
           "exit_code": 0,
-          "elapsed_s": 0.8011,
+          "elapsed_s": 0.9978,
           "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "stderr_sha256": "ec28328277eac2d55c1aed3f58b207ec6015ca5d618ead46e25db6b8da2e2e8d"
+          "stderr_sha256": "31d520e9401879a687efbac6302c46fe99a1e7c12cf9334c7068bffe87222d29"
         },
-        "cli-list": {
+        {
           "command": "bun run --no-env-file list",
           "cwd": "skills/ax-skills/examples",
           "exit_code": 0,
-          "elapsed_s": 0.2602,
-          "stdout_sha256": "20a83c203b23869d14513b3f61930cf2df41f78ad962ad391e94386f89495654",
+          "elapsed_s": 0.321,
+          "stdout_sha256": "31c4895fb7421dd118eb0be5b2269a4019a78832106c7bff21fbe7c261805f82",
           "stderr_sha256": "477ff7531370cc8edff4a5201619f1f5e75c1d5d1ac4ce02d61d932e1c39ae7f"
         },
-        "published-source": {
-          "command": "python3 scripts/sync_ax_sources.py --check",
-          "cwd": ".",
-          "exit_code": 0,
-          "elapsed_s": 0.7745,
-          "stdout_sha256": "72bfa54475fe3a133d518c5e5542762f282f602f421f3ea11107916e958c908a",
-          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-        },
-        "structure": {
-          "command": "python3 scripts/validate_ax_skills.py",
-          "cwd": ".",
-          "exit_code": 0,
-          "elapsed_s": 0.3175,
-          "stdout_sha256": "adb3d5fd9fef1afe2452acdfba24fe5d4f728ae5c49e8a839238b511eade9748",
-          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-        },
-        "skill-validation": {
-          "command": "skills-ref validate skills/ax-skills",
-          "cwd": ".",
-          "exit_code": 0,
-          "elapsed_s": 0.1779,
-          "stdout_sha256": "1a977b7c5cd5ced529fee001c1efa8ac441aaaf6cf930e387310392674ede19e",
-          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-        },
-        "skill-discovery": {
-          "command": "skills-ref to-prompt skills/ax-skills",
-          "cwd": ".",
-          "exit_code": 0,
-          "elapsed_s": 0.0986,
-          "stdout_sha256": "181f4105b8dd92f8f71ea5e4c3a5489858f5fa3316edebd087f081ddf148564e",
-          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-        },
-        "offline-bun": {
+        {
           "command": "bun run --no-env-file offline",
           "cwd": "skills/ax-skills/examples",
           "exit_code": 0,
-          "elapsed_s": 6.8419,
-          "stdout_sha256": "18b27e6d6c11261b39a0db207d2d4de5c5db1b8cc685de69202af8d6d0348162",
-          "stderr_sha256": "27384a74a50e21e9e2a38732b95cc651ede5565618e7fb74bb3bc3acffd5f371"
+          "elapsed_s": 7.6108,
+          "stdout_sha256": "700bb181016cde793148a10b5959ba14d397188c4d5b378853ac51eab33b6673",
+          "stderr_sha256": "2d58ca4a8cd7599550f4f7c539aab0659722828db277f6a5da7d0db097c334ce"
         },
-        "sqlite-setup": {
-          "command": "bun run --no-env-file setup:sqlite",
-          "cwd": "skills/ax-skills/examples",
-          "exit_code": 0,
-          "elapsed_s": 0.1246,
-          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "stderr_sha256": "8645b363fc3a7986bc74d05d5ef64d75907669ee50228d7207555d6e188c0a34"
-        },
-        "offline-node": {
+        {
           "command": "bun run --no-env-file offline:node",
           "cwd": "skills/ax-skills/examples",
           "exit_code": 0,
-          "elapsed_s": 0.7971,
+          "elapsed_s": 1.0038,
           "stdout_sha256": "fa6ae3dbe5f8066958a1860ed400780cac56abfc00c3bee4750d3ba8c92c598f",
           "stderr_sha256": "1e637edede20565252400fb5a18aa581ab8f33616c41f2ccc726d00d9c62f31a"
         },
-        "browser-build": {
+        {
+          "command": "bun run --no-env-file setup:sqlite",
+          "cwd": "skills/ax-skills/examples",
+          "exit_code": 0,
+          "elapsed_s": 0.3889,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "049f9509189377216ca47635e5d857e550d17eb4c1a74e5f3f0c80e680d32fe6"
+        },
+        {
           "command": "bun run --no-env-file build:browser",
           "cwd": "skills/ax-skills/examples",
           "exit_code": 0,
-          "elapsed_s": 0.0811,
-          "stdout_sha256": "ab70e9e9fe06081198d80702aff512f958fc1f08afe0163ec6cc8a7794a6d6a5",
+          "elapsed_s": 0.2662,
+          "stdout_sha256": "f2b38d1e0eb38d6aebd8fc441672c513bf6b8fac6806fd8dba6764e57b30f15b",
           "stderr_sha256": "ca5d824799ed65713b653ab3707efcbc50a0c5693e80d4abc512aed1316cdcf2"
+        },
+        {
+          "command": "python3 -m unittest discover -s scripts -p test_*.py",
+          "cwd": ".",
+          "exit_code": 0,
+          "elapsed_s": 2.383,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_sha256": "5d57017abe42099412aac0fb8712f820c3c28c5db46465cb46f7cd49e3ef7c12"
+        },
+        {
+          "command": "python3 scripts/sync_ax_sources.py --check",
+          "cwd": ".",
+          "exit_code": 0,
+          "elapsed_s": 0.7253,
+          "stdout_sha256": "7dc68071a7c99b14cc57ce0cad5676e8bc0754952df24ca5fda14f862f4c4e75",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "command": "python3 scripts/validate_ax_skills.py",
+          "cwd": ".",
+          "exit_code": 0,
+          "elapsed_s": 0.5726,
+          "stdout_sha256": "c594b5a81bb48e43affa7dcd4f652911241f8c7fcb6d320b7eb49219f99238c2",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "command": "skills-ref validate skills/ax-skills",
+          "cwd": ".",
+          "exit_code": 0,
+          "elapsed_s": 0.1893,
+          "stdout_sha256": "1a977b7c5cd5ced529fee001c1efa8ac441aaaf6cf930e387310392674ede19e",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "command": "skills-ref to-prompt skills/ax-skills",
+          "cwd": ".",
+          "exit_code": 0,
+          "elapsed_s": 0.1982,
+          "stdout_sha256": "38ccca723fbaea05900cac330d0a1aa949bcc639ba7100e7c0bc17164356b68d",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "command": "python3 -I -S -B <isolated probe_training.py>",
+          "cwd": ".",
+          "exit_code": 0,
+          "elapsed_s": 1.5474,
+          "stdout_sha256": "b214324e963b9fd5b4075787a41af17028c2671ce25a00e0d67ac1fe4f02b9fb",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "command": "lsp diagnostics for the eight edited TypeScript example files",
+          "cwd": ".",
+          "exit_code": 0,
+          "elapsed_s": 1.1586,
+          "stdout_sha256": "1a117f92744c554cb4f0d2fd7b01cdbb276c1d4ab41533c7bd29017acaddcdef",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         }
-      },
+      ],
       "cli_accounting": {
-        "modules": 39,
-        "declared_cases": 261,
-        "executed_cases": 261,
-        "passed_cases": 261,
-        "bun": 258,
+        "modules": 40,
+        "declared_cases": 269,
+        "executed_cases": 269,
+        "passed_cases": 269,
+        "bun": 266,
         "node": 3,
         "modelHTTP": 0,
         "fixtureHTTP": 197,
         "fixtureLoopbackConnections": 0
       },
-      "editor_diagnostics": {
-        "package_and_browser_html": "No diagnostics.",
-        "markdown": "Marksman timed out; Python structural and local link validation passed."
-      },
-      "browser": {
-        "scope": "Owned loopback browser rendered the updated pin and loaded the built entry; no model session, download, or inference.",
-        "pin": "@ax-llm/ax@25.4.20",
-        "capability": "Unavailable: this browser does not expose LanguageModel. Use a supported desktop Chrome with the Prompt API enabled and eligible hardware/profile. No browser model was exercised.",
-        "entry_http_status": 200,
-        "page_errors": 0,
-        "bundle": {
-          "sha256": "85ea66bf2ea1d767369fb11a8593602ed60cc42c30a1faec8392d45129d40c8b",
-          "bytes": 876879
-        },
-        "lifecycle": "Owned browser tab and loopback server closed.",
-        "engine": "headless WebKit"
-      }
-    },
-    "file_fingerprints": {
-      ".github/workflows/validate.yml": {
-        "sha256": "5d217fe1e4fdb98b71aec6c3154a72d697b9f81740c2305ef5c5903b5026eeff",
-        "bytes": 2130
-      },
-      "README.md": {
-        "sha256": "0b3a0e9291660ab2a8d4a67a3d8d97df9d15a2edc4f4374575d20c279e19dc66",
-        "bytes": 52230
-      },
-      "SKILLS_SPEC.md": {
-        "sha256": "16de7849034712196b20fbb752af5365e2117a7f3fab455d3454e54e6d3b7527",
-        "bytes": 7696
-      },
-      "scripts/sync_ax_sources.py": {
-        "sha256": "bd89b1bf9c228860cda2550ea3dfba82e4e63e7b0b1ecdc6fdc167fac1679534",
-        "bytes": 22120
-      },
-      "scripts/test_sync_ax_sources.py": {
-        "sha256": "cec2b012582a2142b1eccad33d291b8f2ddb859a0bbeea8d9a19059564f9486a",
-        "bytes": 13290
-      },
-      "scripts/test_validate_ax_skills.py": {
-        "sha256": "08fc436c7630e52f7674149cde630a36f71aa1af568b4c08ad340c17e2b27958",
-        "bytes": 14729
-      },
-      "scripts/validate_ax_skills.py": {
-        "sha256": "8102622e1e82624f7906c4f2bd9b7f1c4687456a443f591eaf6ad6df4459fe74",
-        "bytes": 32703
-      },
-      "skills/ax-skills/SKILL.md": {
-        "sha256": "dd2b0dec054c3cc9d23c5e18fa014132252ca22f0861cda42243bd1bc1be476a",
-        "bytes": 11278
-      },
-      "skills/ax-skills/assets/examples-audit.json": {
-        "sha256": "6ea79bfe00e0ab6b88e2f6fbc821d247915868cb296261d1d7e2f65462d89f6d",
-        "bytes": 279330
-      },
-      "skills/ax-skills/assets/source-manifest.json": {
-        "sha256": "666da4078263f0f0594ccfbe36e94f6f137242cb7d7b60e47dab0944679aed39",
-        "bytes": 5932
-      },
-      "skills/ax-skills/examples/01-signatures.ts": {
-        "sha256": "44cfacd53a7ae6c77362c8636299d64b6c8717d010a21eb8d01d21fdcc744de7",
-        "bytes": 21946
-      },
-      "skills/ax-skills/examples/02-generation.ts": {
-        "sha256": "09a583d167684e1a3f80e13384d15be564196bfd5b2be4f48c92eb86119b2726",
-        "bytes": 25629
-      },
-      "skills/ax-skills/examples/03-tools-streaming.ts": {
-        "sha256": "2bf611c7ca859ab6e125715a1f16a6a737b2b0145095635d382905c3b316184d",
-        "bytes": 47223
-      },
-      "skills/ax-skills/examples/04-providers.ts": {
-        "sha256": "51b8e34287d2b7c2300fbb79b8c9211eea4e94ad932d96676ddcd058b17075bc",
-        "bytes": 72142
-      },
-      "skills/ax-skills/examples/05-provider-routing.ts": {
-        "sha256": "d84f4e2bf931c3350534ae03d2ed1883de04e83aacbba0427597f7e8152c5e2f",
-        "bytes": 20079
-      },
-      "skills/ax-skills/examples/06-decisions.ts": {
-        "sha256": "ce25f4f766ced93d7482a42adcbb9ab716c7137fb8d90b53e92930a247623f3e",
-        "bytes": 53306
-      },
-      "skills/ax-skills/examples/07-images.ts": {
-        "sha256": "23ad69a0ac31cfa72b1894ee20bbbd8022d6b5056997d4e9a0e0e5d9e5de73df",
-        "bytes": 14038
-      },
-      "skills/ax-skills/examples/08-refinement.ts": {
-        "sha256": "477d6b74dd321d20b0e9665bc014c8ce1873a9cf050e4a1100184de7acd8e102",
-        "bytes": 16413
-      },
-      "skills/ax-skills/examples/09-agents.ts": {
-        "sha256": "af922f4adf21bbbab189251aff205dd3997a4b390c74c99db41d212d6df915bf",
-        "bytes": 24813
-      },
-      "skills/ax-skills/examples/10-agent-delegation.ts": {
-        "sha256": "bba4a98401f6226834796e2d084eddfde30daecdc050b8ffea7f48f7eeafb601",
-        "bytes": 10090
-      },
-      "skills/ax-skills/examples/11-clarification.ts": {
-        "sha256": "26cf8b253ed6b49f1f22c812693b498e0c0d5d0c6832421badbd37aafc5b5a01",
-        "bytes": 19519
-      },
-      "skills/ax-skills/examples/12-runtime.ts": {
-        "sha256": "03f3b82537a35b72e87a288756e706a5ecf0dc709d8ba43074f8f193c066ecdf",
-        "bytes": 24299
-      },
-      "skills/ax-skills/examples/13-context.ts": {
-        "sha256": "ae152cf81591e24bae99e15f8590dae7e0ecd1a99727a8d51c55aa956d82b36a",
-        "bytes": 14321
-      },
-      "skills/ax-skills/examples/14-memory-skills.ts": {
-        "sha256": "e4790eb337bc4bfb224ee235e33f1d3b5c8262798e0b93bd9da092d8522fc570",
-        "bytes": 29396
-      },
-      "skills/ax-skills/examples/15-observability.ts": {
-        "sha256": "75bfafd21c3b4fedc92a9ec7f706abefb421cb239142c87bee9d62efb2fb396c",
-        "bytes": 39659
-      },
-      "skills/ax-skills/examples/16-flow.ts": {
-        "sha256": "bb91bb9a0d713c12786b664accf7d04158e1b0134bd02718cef2d90d9a4647b5",
-        "bytes": 70870
-      },
-      "skills/ax-skills/examples/17-events.ts": {
-        "sha256": "188a2ab2473f66292b57a0ce4398d3594565b8325b07a1aa256fd5f3b1137d9a",
-        "bytes": 23949
-      },
-      "skills/ax-skills/examples/18-event-resume.ts": {
-        "sha256": "28356aecc2293c62b884c4f2891ee8886ee93a8a28331b12c5af4a0b5e4ad993",
-        "bytes": 17098
-      },
-      "skills/ax-skills/examples/19-mcp.ts": {
-        "sha256": "17eb08dce1047a5a56a3da3449bad070b472320d2f693d82f2f21bf672214753",
-        "bytes": 54014
-      },
-      "skills/ax-skills/examples/20-mcp-host.ts": {
-        "sha256": "e08ecbd3b49ea58d8efd85a3846218dc92dc96d2ab0fa43497a4ffaf67d9de1e",
-        "bytes": 16218
-      },
-      "skills/ax-skills/examples/21-audio.ts": {
-        "sha256": "c40950415ed45b4946b6bb258a8f5cc87d4e2dc4d1b6ddc5616f163c4896004d",
-        "bytes": 22138
-      },
-      "skills/ax-skills/examples/22-audio-live.ts": {
-        "sha256": "395f0f101fcc75074a9b160bb32024d8758be37a3e7485d56209df95b342d717",
-        "bytes": 13944
-      },
-      "skills/ax-skills/examples/23-optimize.ts": {
-        "sha256": "4316c3ae7d4bee1dd839a5d8bd23481d813d75d3c0b207bc2beb5fe1886e5a41",
-        "bytes": 23958
-      },
-      "skills/ax-skills/examples/24-agent-optimize.ts": {
-        "sha256": "3e46a348115338da4166ed7f71edfa3fd6aa5cd7fd41353bf0ea75627b674a83",
-        "bytes": 41584
-      },
-      "skills/ax-skills/examples/25-playbooks.ts": {
-        "sha256": "28219babc07198f625881afa5701e46ed815cf10da2864d54718fdaeff8a39cc",
-        "bytes": 26778
-      },
-      "skills/ax-skills/examples/26-architecture.ts": {
-        "sha256": "e29cd133b4242916779de8ed85887290c27d4418af9e0a30cd8bb67bbf09e375",
-        "bytes": 60787
-      },
-      "skills/ax-skills/examples/27-provider-replay.ts": {
-        "sha256": "b62b63a7bbaa2625ae69314119649d98f8310beeebbcb933acc7c92504e7994f",
-        "bytes": 34663
-      },
-      "skills/ax-skills/examples/28-advanced-generation.ts": {
-        "sha256": "f334a6f862f9ea3e09382dd4962a5cf952fc7f653cd12bfc37f239f6c2dcc27f",
-        "bytes": 28692
-      },
-      "skills/ax-skills/examples/29-mcp-oauth.ts": {
-        "sha256": "7b40cfe730b7ea508f4e434104c4d39607382fbe1b7dbcada1c371cc97bf9997",
-        "bytes": 47537
-      },
-      "skills/ax-skills/examples/30-event-storage.ts": {
-        "sha256": "c7be2629200ccc00a3b7847b2ef652200fe2ce4bcc15ef404afd09babb0d8d1a",
-        "bytes": 14531
-      },
-      "skills/ax-skills/examples/31-audio-streams.ts": {
-        "sha256": "28516bda63dc6f6058743f51085b2b4a47b4cd7bac5ac1ba8380486e2692c575",
-        "bytes": 17704
-      },
-      "skills/ax-skills/examples/32-executor-context.ts": {
-        "sha256": "0bfb84a912833622bf80dcf8336d9906915070d4149de2a7d56b5089951e301a",
-        "bytes": 59371
-      },
-      "skills/ax-skills/examples/33-browser-ai.ts": {
-        "sha256": "e3be3729008ce08a3ec79973ac31e2d26ed12e39510333973d2b9c2ce01b1de7",
-        "bytes": 15749
-      },
-      "skills/ax-skills/examples/34-vercel.ts": {
-        "sha256": "755d6a30e1f7945ac419051bf86fe9de1b7617c40c26163a0de4245d0e24df34",
-        "bytes": 10424
-      },
-      "skills/ax-skills/examples/35-ucp.ts": {
-        "sha256": "e40c4b9cd41c8f26456657f35f538b5d1eaff2dee2b886c7a124e062d3b9ddc6",
-        "bytes": 33429
-      },
-      "skills/ax-skills/examples/36-custom-runtime.ts": {
-        "sha256": "fb4ee44517cdac39395b824caff926dfa269649a8c42d50f1c2c05cc65a3681e",
-        "bytes": 21064
-      },
-      "skills/ax-skills/examples/37-document-citations.ts": {
-        "sha256": "1a96befd34bfaccabb38a720c0c019a833fbd7881f45861fac9e043266af06e6",
-        "bytes": 25955
-      },
-      "skills/ax-skills/examples/38-mcp-events.ts": {
-        "sha256": "6f2d0a601479cb770225fb7fd8d36282ab605267a51f3471a0c927a0b6d3303c",
-        "bytes": 32094
-      },
-      "skills/ax-skills/examples/39-decision-patterns.ts": {
-        "sha256": "52b92914d18729220b4429782dea21797ca112c5548f81c1a70082209727a002",
-        "bytes": 28275
-      },
-      "skills/ax-skills/examples/INDEX.md": {
-        "sha256": "4bb71bacf8512b28252474c063ea959303729cba6e7578aa82dba9235d5b1987",
-        "bytes": 40165
-      },
-      "skills/ax-skills/examples/biome.jsonc": {
-        "sha256": "2990cfa710baacd21c56a45eb5c04c02815a3159adea18ebc300a54d548aa6bd",
-        "bytes": 1122
-      },
-      "skills/ax-skills/examples/browser/chrome-ai.html": {
-        "sha256": "33b941163c47a38d0c56cd028b2f8b023342ca1b8a471efda47dc0ebf4032beb",
-        "bytes": 7753
-      },
-      "skills/ax-skills/examples/browser/chrome-ai.ts": {
-        "sha256": "9aae555450058e6b3d78f3b94aa08061fdf1ed131b870e2d7bd2328a52e2f60c",
-        "bytes": 7723
-      },
-      "skills/ax-skills/examples/bun.lock": {
-        "sha256": "79be7b6d73184fbfb794718f728e8cfee8b57062dae357da4cbff3ce1298c24a",
-        "bytes": 21177
-      },
-      "skills/ax-skills/examples/bunfig.toml": {
-        "sha256": "8d6f83a7b64349882d96b7d51ff609704807916dd0bc924abefb42fa1cc0cf4a",
-        "bytes": 44
-      },
-      "skills/ax-skills/examples/package.json": {
-        "sha256": "94934571c635067aa993e14ec2790bfc71ca5418bc4e56cdebeafad5d441642f",
-        "bytes": 1834
-      },
-      "skills/ax-skills/examples/run.ts": {
-        "sha256": "5b524aa584a1a0caf2b05d98985e86fd4b31f0508d1cd33e3d236d9250c31257",
-        "bytes": 17780
-      },
-      "skills/ax-skills/examples/support.ts": {
-        "sha256": "04a9e4d0b223adf727bd7a42ce6d3eaee326d5e9c25ef73189835f53692e1431",
-        "bytes": 2240
-      },
-      "skills/ax-skills/examples/tsconfig.json": {
-        "sha256": "7808743405932c4630449d9467ca66705dded6495a3325a1bccb40c69b31c732",
-        "bytes": 445
-      },
-      "skills/ax-skills/references/agent-context.md": {
-        "sha256": "da51bf31da95fb39b8b6656d29821a75542ef236eb22a76679babae6905b3f3e",
-        "bytes": 4967
-      },
-      "skills/ax-skills/references/agent-memory-skills.md": {
-        "sha256": "be2959473590394bfe128693523ac9139c2935c9aee306df8145641b65513275",
-        "bytes": 25126
-      },
-      "skills/ax-skills/references/agent-observability.md": {
-        "sha256": "d8198a676696561b08ed0e318c4c04a012cfd8ac42957c6535aec9c1232a81b1",
-        "bytes": 26702
-      },
-      "skills/ax-skills/references/agent-optimize.md": {
-        "sha256": "f4204c8503d76594671fde814c38128855feb804e7220447afaf838a20c5593f",
-        "bytes": 24695
-      },
-      "skills/ax-skills/references/agent-rlm.md": {
-        "sha256": "cd7eb0061eae108efc7da18e0b26cd59a13942c77d50144d017725fe845f6df5",
-        "bytes": 53373
-      },
-      "skills/ax-skills/references/agent.md": {
-        "sha256": "1891f00ef8c0d9eea97f0bf42341aa6f70f8b0b8cb035b25a2616b454ddbf3d0",
-        "bytes": 43814
-      },
-      "skills/ax-skills/references/ai.md": {
-        "sha256": "e9b1cda0820a26c00a6cf6b6acc93397d9aba34fd3dba750cc10ab2807f3fca3",
-        "bytes": 90390
-      },
-      "skills/ax-skills/references/architecture.md": {
-        "sha256": "a167b83f1aff73c1ff26d7b10c04f9d029b6c7f3705c62f89c59b13c938708b4",
-        "bytes": 51610
-      },
-      "skills/ax-skills/references/audio.md": {
-        "sha256": "5bfb8a0a6a2e5d5b98b23c729e47ef80fcd9335888618db8ccf83ea54b46c6d9",
-        "bytes": 16780
-      },
-      "skills/ax-skills/references/event-runtime.md": {
-        "sha256": "3a0206dabd061a0735049871e6f7c98f4d1e2b56adc10e680c32621818193d77",
-        "bytes": 13318
-      },
-      "skills/ax-skills/references/flow.md": {
-        "sha256": "af9a6fad799e4551be66cca2f2b8b31a5e3e126997f7ee42a646b443090a3387",
-        "bytes": 34270
-      },
-      "skills/ax-skills/references/gen.md": {
-        "sha256": "cba0e3ef7bc1d9eee13241bd9902b4502a5ded4bb41527eaed8cb02459ed6214",
-        "bytes": 43668
-      },
-      "skills/ax-skills/references/gepa.md": {
-        "sha256": "39ae3568a61cf0f9ca02b578561962f6d5162ebe1b7fc25965f586e7f9ef8d18",
-        "bytes": 13609
-      },
-      "skills/ax-skills/references/llm.md": {
-        "sha256": "3cb6f16278a5a0f6ce9b887ce8b1a8725e85685560c2f3a7ac6d3b33f50d7b2b",
-        "bytes": 28761
-      },
-      "skills/ax-skills/references/mcp.md": {
-        "sha256": "44a4da4a6f49a0d6421d53a3a49b4c68da09ce3819bb611c6cb7db3921f81ed9",
-        "bytes": 22457
-      },
-      "skills/ax-skills/references/playbook.md": {
-        "sha256": "97a3c05b03db76d59a37d62170628e125759ebbe6e1883fcded7182c2855d8d8",
-        "bytes": 10800
-      },
-      "skills/ax-skills/references/refine.md": {
-        "sha256": "3be1859b588b4c45c8a1ef6c39d2f0d9c173bfca67a537ef18d6916648a0952f",
-        "bytes": 5233
-      },
-      "skills/ax-skills/references/signature.md": {
-        "sha256": "104338aed9977356c65d658db05b24d6b3c1d0de420f37caf1f881ec03072e31",
-        "bytes": 23435
-      },
-      "skills/ax-skills/references/typesafe.md": {
-        "sha256": "f52c2b05b7d56b9aab2c80b0508dfaa03135fd037a8cadc2c2925d657aec1183",
-        "bytes": 52991
-      }
+      "python_regressions": 40,
+      "editor_diagnostics": "Eight changed TypeScript modules: no errors. Existing MCP listTasks deprecation hint unchanged. No Python language server configured; Python regressions passed.",
+      "browser": "Bundle built; no browser inference."
     },
     "limits": [
-      "No historical vote, advisory review, or observed result was relabeled as current.",
-      "No live model, audio, browser-model, remote MCP, or generated runtime qualification."
+      "No live provider inference or trained model improvement claim.",
+      "No local qualification of generated agents or optional trainer engines. Exact Python wheel helper probe ran without extras.",
+      "Archive parity and structural validation do not by themselves establish semantic coverage."
     ]
   }
 }

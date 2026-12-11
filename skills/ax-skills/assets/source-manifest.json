@@ -3,11 +3,11 @@
   "source_root": "upstream/ax-llm",
   "upstream": {
     "package": "@ax-llm/ax",
-    "version": "25.4.20",
-    "git_commit": "6deafbbc777ba85250fda88ef318a0c77c5af6ae",
+    "version": "25.6.2",
+    "git_commit": "7f190f5a52fbed6657e7a0f16df4f75950a023f1",
     "index_url": "https://axllm.dev/typescript/.well-known/agent-skills/index.json",
     "archive_url": "https://axllm.dev/typescript/.well-known/agent-skills/ax-llm/skill.tar.gz",
-    "archive_sha256": "c543d9aefb31bdbfbdbdb3ca0cbe710161baf73b3bdf8224adbe7db4762f9b91"
+    "archive_sha256": "9eff219643853f52871b89a7fed8cd9e044942c96bc5850ec8baefdc3fd6d0c6"
   },
   "sources": [
     {
@@ -16,9 +16,9 @@
         "SKILL.md",
         "references/llm.md"
       ],
-      "sha256": "0b9954a4eced6b391db266f807088a85b78d39d74b5eac498a76a17120e3c4d9",
-      "original_bytes": 3360,
-      "original_lines": 54
+      "sha256": "3e8102bd4a699f1ae86b2cc2eb8f16fca2a716cc1dfcf32e0541bb715586ee69",
+      "original_bytes": 3484,
+      "original_lines": 55
     },
     {
       "source": "upstream/ax-llm/references/ax-agent-context.md",
@@ -43,9 +43,9 @@
       "destinations": [
         "references/agent-observability.md"
       ],
-      "sha256": "16c56f782363a8d182aba184680d1021d106ccbfff509f62814820c6b0bd1d62",
-      "original_bytes": 17021,
-      "original_lines": 402
+      "sha256": "98c0eb3dd2494592228fdae34021d6b5c459b4b4adaa0e97dde3605da317fe5e",
+      "original_bytes": 24849,
+      "original_lines": 469
     },
     {
       "source": "upstream/ax-llm/references/ax-agent-optimize.md",
@@ -61,8 +61,8 @@
       "destinations": [
         "references/agent-rlm.md"
       ],
-      "sha256": "4ecfbccd93d8ee9831914c18c447590f9da523c6ff3902d2330eb21ce65af988",
-      "original_bytes": 42181,
+      "sha256": "577102b7ade240f09f5bf85ef5a63de11d7d7f419556793f43187bd2cf8bb3f9",
+      "original_bytes": 42221,
       "original_lines": 536
     },
     {
@@ -115,8 +115,8 @@
       "destinations": [
         "references/gen.md"
       ],
-      "sha256": "e0f997093add9901e0e3e71fada10111d1b35b14cf9aa8c74e95e5a635b98c58",
-      "original_bytes": 32472,
+      "sha256": "ca6dc80ce875ca5229e5b5f96a046cc094a78d256c02d3036e674447ee21c67c",
+      "original_bytes": 32601,
       "original_lines": 683
     },
     {
@@ -163,6 +163,15 @@
       "sha256": "452a0c9acf24b2c33dec72ec8d3a5d0a042539920f81a4bbaa5398d1bbaf47d1",
       "original_bytes": 24139,
       "original_lines": 509
+    },
+    {
+      "source": "upstream/ax-llm/references/ax-train.md",
+      "destinations": [
+        "references/train.md"
+      ],
+      "sha256": "2b2cbb41953d67a05dc5dce9ceffcc6e64eeb92535eaefda269e8dc99bfb0ef6",
+      "original_bytes": 5641,
+      "original_lines": 138
     },
     {
       "source": "upstream/ax-llm/references/ax-typesafe.md",

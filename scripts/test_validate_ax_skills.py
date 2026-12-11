@@ -68,13 +68,56 @@ class CollectionDiscoveryTests(unittest.TestCase):
         self.assertTrue(all(path.is_relative_to(self.collection) for path in validator.documents))
 
     def test_root_master_must_still_link_each_manifest_destination_directly(self):
-        destination = sorted(validate.AUTHORED_REFERENCES)[0]
         master = (self.collection / 'SKILL.md').read_text(encoding='utf-8')
-        self.write('SKILL.md', master.replace(f'[{destination}]({destination})\n', ''))
+        for destination in ('references/architecture.md', 'references/train.md'):
+            with self.subTest(destination=destination):
+                self.write('SKILL.md', master.replace(f'[{destination}]({destination})\n',
+                                                      '[Indirect](examples/guide.md)\n'))
+                self.write('examples/guide.md', f'[Reference](../{destination})\n')
+                result, validator = self.run_validator()
+                self.assertEqual(result, 1)
+                self.assertIn(f'SKILL.md: manifest destination is not directly linked: {destination}',
+                              validator.errors)
+
+    def test_training_source_must_be_pinned_to_the_local_reference(self):
+        manifest_path = 'assets/source-manifest.json'
+        manifest = json.loads((self.collection / manifest_path).read_text(encoding='utf-8'))
+        source = 'upstream/ax-llm/references/ax-train.md'
+        entries = manifest['sources']
+        index = next(index for index, entry in enumerate(entries) if entry['source'] == source)
+        for replacement, diagnostic in (
+            (None, f'manifest sources: missing {source}'),
+            (dict(entries[index], destinations=['references/ax-train.md']),
+             f"source manifest entry {index + 1}: destinations must be ['references/train.md'], got ['references/ax-train.md']"),
+        ):
+            with self.subTest(replacement=replacement):
+                changed = entries[:index] + ([] if replacement is None else [replacement]) + entries[index + 1:]
+                self.write(manifest_path, json.dumps(dict(manifest, sources=changed)))
+                result, validator = self.run_validator()
+                self.assertEqual(result, 1)
+                self.assertIn(diagnostic, validator.errors)
+
+    def test_missing_training_reference_is_rejected(self):
+        destination = 'references/train.md'
+        (self.collection / destination).unlink()
         result, validator = self.run_validator()
         self.assertEqual(result, 1)
-        self.assertIn(f'SKILL.md: manifest destination is not directly linked: {destination}',
-                      validator.errors)
+        self.assertIn(f'reference inventory: missing {destination}', validator.errors)
+
+    def test_original_training_specialist_routes_are_rejected(self):
+        instruction = 'stale original installed-skill link or loading instruction'
+        link = 'stale original installed-skill link'
+        for text, diagnostic in (
+            ('Load ax-train.', instruction),
+            ('Consult the `ax-train` skill.', instruction),
+            ('[Training](skill://ax-train)', f"link 'skill://ax-train': {link}"),
+            ('[Training](../skills/ax-train/SKILL.md)', f"link '../skills/ax-train/SKILL.md': {link}"),
+        ):
+            with self.subTest(text=text):
+                self.write('references/train.md', text + '\n')
+                result, validator = self.run_validator()
+                self.assertEqual(result, 1)
+                self.assertIn(f'references/train.md:1: {diagnostic}', validator.errors)
 
     def test_nested_sibling_links_and_same_file_fragments(self):
         self.write('examples/right/target.md', '# Deep Topic\n')
