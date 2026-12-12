@@ -1,0 +1,8 @@
+{
+  "servers": {
+    "biome": {
+      "command": "./.omp/biome",
+      "fileTypes": [".ts", ".json", ".jsonc", ".html"]
+    }
+  }
+}

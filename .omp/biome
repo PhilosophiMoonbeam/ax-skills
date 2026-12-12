@@ -1,0 +1,83 @@
+#!/usr/bin/env -S bun --no-env-file --no-install
+import { realpathSync } from 'node:fs';
+import { isAbsolute, resolve, sep } from 'node:path';
+
+function rebaseReport(stdout, cwd) {
+  const report = JSON.parse(stdout);
+  if (!Array.isArray(report?.diagnostics)) {
+    throw new Error('expected a diagnostics array');
+  }
+
+  // OMP resolves location paths against its session cwd, not the package cwd.
+  let changed = false;
+  for (const { location } of report.diagnostics) {
+    const path = location?.path;
+    if (path && !isAbsolute(path)) {
+      location.path = resolve(cwd, path);
+      changed = true;
+    }
+  }
+  return changed ? `${JSON.stringify(report)}\n` : stdout;
+}
+
+async function run(args) {
+  const [operation, option, file] = args;
+  const lint = operation === 'lint' && option === '--reporter=json';
+  const format = operation === 'format' && option === '--write';
+  if (args.length !== 3 || (!lint && !format) || !isAbsolute(file)) {
+    throw new Error(
+      'Expected lint --reporter=json FILE or format --write FILE with an absolute FILE',
+    );
+  }
+
+  const checkout = resolve(import.meta.dir, '..');
+  const target = resolve(file);
+  const packageDir = [
+    resolve(checkout, 'scripts'),
+    resolve(checkout, 'skills/ax-skills/examples'),
+  ].find((dir) => target.startsWith(`${dir}${sep}`));
+
+  // Also guard against an in-package symlink directing a write outside the package.
+  if (!packageDir || !realpathSync(target).startsWith(`${packageDir}${sep}`)) {
+    if (lint) console.log('{"diagnostics":[]}');
+    return 0;
+  }
+
+  const child = Bun.spawn(
+    [
+      process.execPath,
+      '--bun',
+      '--no-env-file',
+      '--no-install',
+      `${packageDir}/node_modules/@biomejs/biome/bin/biome`,
+      operation,
+      option,
+      '--no-errors-on-unmatched',
+      target,
+    ],
+    {
+      cwd: packageDir,
+      stdout: lint ? 'pipe' : 'inherit',
+      stderr: 'inherit',
+    },
+  );
+  if (!lint) return child.exited;
+
+  const stdout = await child.stdout.text();
+  const status = await child.exited;
+  if (status !== 0 && !stdout.trim()) {
+    // Keep the CLI's failure and stderr rather than emitting a clean report.
+    process.stdout.write(stdout);
+    return status;
+  }
+
+  try {
+    process.stdout.write(rebaseReport(stdout, packageDir));
+    return status;
+  } catch (error) {
+    console.error(`Biome bridge: could not rebase the JSON report: ${error.message}`);
+    return status || 1;
+  }
+}
+
+process.exitCode = await run(process.argv.slice(2));

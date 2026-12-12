@@ -6,12 +6,12 @@ Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25
 
 For design or mechanism selection, start with [Architecture](../references/architecture.md), choose the smallest topology, then read the owning guide and one selected module. For a narrow change, go directly to its guide/module below. Progress **core contracts → selected mechanisms → compositions**; do not preload the example corpus. CLI discovery imports metadata from all numbered modules without running cases; this is not an instruction to load all source into an agent’s context.
 
-Run these commands from the installed `ax-skills` directory containing `SKILL.md`. From the repository root, use `--cwd skills/ax-skills/examples` instead. No original `upstream/` fixtures, Ax checkout, repository scripts or additional skill installation is required. Use **Bun 1.4.5** and the package's pinned **Biome 2.6.10**. The authoritative `bun.lock` pins Zod 4.6.7, native TypeScript 7.0.2 and Node types 24.19.4.
+Run these commands from the installed `ax-skills` directory containing `SKILL.md`. From the repository root, use `--cwd skills/ax-skills/examples` instead. The examples use their own package and `bun.lock`; they do not need OMP, maintainer dependencies, original `upstream/` fixtures, an Ax checkout, repository scripts or additional skills. Use **Bun 1.4.5** and the package's pinned **Biome 2.6.10**. The authoritative `bun.lock` pins Zod 4.6.7, native TypeScript 7.0.2 and Node types 24.19.4.
 
 The package pins `ai` 7.1.1 and overrides `@ai-sdk/provider`/`@ai-sdk/provider-utils` to 4.0.40/5.0.88. It overrides the Ax Vercel adapter's Zod 3 dependency to the same Zod 4.6.7 used by the examples ([GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)); this is a collection-local override, not an upstream compatibility claim. See [`34-vercel/agent-parameters`](34-vercel.ts). Flow uses OpenTelemetry API 1.10.0 and `@opentelemetry/sdk-trace` 3.1.2 directly.
 
 ```sh
-bun install --no-env-file --cwd examples --frozen-lockfile
+bun install --no-env-file --cwd examples --frozen-lockfile --ignore-scripts
 bun run --no-env-file --cwd examples check
 bun run --no-env-file --cwd examples list
 bun run --no-env-file --cwd examples list 01-signatures
@@ -19,9 +19,27 @@ bun run --no-env-file --cwd examples offline 01-signatures
 bun run --no-env-file --cwd examples offline
 ```
 
-The frozen install downloads packages and writes `examples/node_modules` with lifecycle scripts disabled; it does not install Ax skills or build the native SQLite add-on. Do not enable dependency lifecycle scripts globally. `--no-env-file` suppresses Bun's automatic `.env` loading; the runner does not load provider secrets by default. `check` runs strict Biome CI plus TypeScript `tsc --noEmit`. Use `typecheck`, `lint` or `format` separately for typechecking, linting or writing formatting changes.
+The frozen install downloads packages and writes `examples/node_modules` with lifecycle scripts disabled; it does not install Ax skills or build the native SQLite add-on. Do not enable dependency lifecycle scripts globally. `--no-env-file` suppresses Bun's automatic `.env` loading; the runner does not load provider secrets by default.
 
 `list` emits JSON with exact case IDs, titles, features, modes and per-mode `runtimes` (for example, `{"offline":"bun","live":"node"}`), without constructing services or loading an env file. It inventories both runtimes. Select an exact ID or a module basename without `.ts`; prefixes and globs are not supported. Execution selects cases in the requested mode and runtime; choosing an exact ID from the other runtime produces an error naming the correct script. Bun forwards script arguments directly; no package-manager `--` separator is needed.
+
+### Quality commands
+
+| Command | Behavior |
+| --- | --- |
+| `check` | Read-only, project-wide gate: strict Biome CI, then native TypeScript with `--noEmit`. |
+| `typecheck` | Project-wide TypeScript checking with `--noEmit`. |
+| `lint` | Read-only linting; warnings fail the command. |
+| `format` | Writes layout changes only. |
+| `fix` | Writes safe lint fixes, enabled assists (including import organization), and layout changes; no unsafe fixes. |
+
+Only `lint`, `format` and `fix` accept optional package-relative paths:
+
+```sh
+bun run --no-env-file --cwd examples lint 01-signatures.ts
+bun run --no-env-file --cwd examples format 01-signatures.ts
+bun run --no-env-file --cwd examples fix 01-signatures.ts
+```
 
 ### Complete offline acceptance
 

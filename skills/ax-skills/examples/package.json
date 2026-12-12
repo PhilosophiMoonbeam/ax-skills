@@ -15,7 +15,8 @@
   "scripts": {
     "build:browser": "bun build --no-env-file browser/chrome-ai.ts --target=browser --conditions=browser --format=esm --external='node:*' --outfile=browser/dist/chrome-ai.js",
     "check": "bun --bun --no-env-file --no-install ./node_modules/@biomejs/biome/bin/biome ci --error-on-warnings && bun run --no-env-file typecheck",
-    "format": "bun --bun --no-env-file --no-install ./node_modules/@biomejs/biome/bin/biome check --write",
+    "fix": "bun --bun --no-env-file --no-install ./node_modules/@biomejs/biome/bin/biome check --write",
+    "format": "bun --bun --no-env-file --no-install ./node_modules/@biomejs/biome/bin/biome format --write",
     "lint": "bun --bun --no-env-file --no-install ./node_modules/@biomejs/biome/bin/biome lint --error-on-warnings",
     "list": "bun --no-env-file --no-install run.ts --list",
     "live": "bun --no-env-file --no-install run.ts --live",

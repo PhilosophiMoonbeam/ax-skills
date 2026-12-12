@@ -42,14 +42,14 @@ The [example index](skills/ax-skills/examples/INDEX.md) maps every module, links
 The examples package travels with the skill collection and needs no original fixtures, full Ax checkout or repository tooling. Use **Bun 1.4.5** and the package's pinned **Biome 2.6.10**. From this repository root:
 
 ```sh
-bun install --no-env-file --cwd skills/ax-skills/examples --frozen-lockfile
+bun install --no-env-file --cwd skills/ax-skills/examples --frozen-lockfile --ignore-scripts
 bun run --no-env-file --cwd skills/ax-skills/examples check
 bun run --no-env-file --cwd skills/ax-skills/examples list
 bun run --no-env-file --cwd skills/ax-skills/examples offline 01-signatures
 bun run --no-env-file --cwd skills/ax-skills/examples offline
 ```
 
-For an installed skill, run from the directory containing `SKILL.md` with `--cwd examples`. Frozen install writes `node_modules` without lifecycle scripts, including Ax skill setup. The commands disable automatic `.env` loading. `check` runs strict Biome CI and TypeScript; `typecheck`, `lint` and `format` are also available. `build:browser` uses Bun's bundler. The lockfile pins Ax, Ax Tools and the Ax Vercel provider at **25.6.6**.
+For an installed skill, run from the directory containing `SKILL.md` with `--cwd examples`. The frozen install writes `node_modules` without lifecycle scripts, including Ax skill setup. The commands disable automatic `.env` loading. The [example index](skills/ax-skills/examples/INDEX.md#quality-commands) explains `check`, `typecheck`, `lint`, `format` and `fix`. `build:browser` uses Bun's bundler. The lockfile pins Ax, Ax Tools and the Ax Vercel provider at **25.6.6**.
 
 The declared inventory is **271 cases across 41 modules**. `list` reports exact IDs, modes and per-mode runtimes (`bun` or `node`). Select an exact case ID or module basename, not a prefix or glob. Execution selects the requested mode and runtime; an exact ID in the other runtime reports the correct script.
 
@@ -118,7 +118,7 @@ Track work in Beads: run `bd prime` and `bd ready`, then create or claim the rel
 Maintainer source checks require the tracked `upstream/ax-llm` progressive fixtures. If missing, restore the exact archive pinned by the source manifest before synchronization or structural validation; the helper does not bootstrap a missing root. Preserve the other supplied specialist/nested inputs separately. Installed-skill users need none of these repository inputs.
 
 ```sh
-bun install --no-env-file --cwd scripts --frozen-lockfile
+bun install --no-env-file --cwd scripts --frozen-lockfile --ignore-scripts
 bun run --no-env-file --cwd scripts sources:check
 bun run --no-env-file --cwd scripts sources:update
 ```
@@ -135,6 +135,35 @@ A successful download or source update is not acceptance. After each update:
 4. Have the integration owner perform the acceptance procedure below after all edits land. Record observed commands/results and close the issue only after acceptance. Commit, push and remote synchronization require authorization.
 
 Keep one `SKILL.md`, with frontmatter name `ax-skills`, description within 1024 characters, body below 500 lines and the recommended 5000 tokens. References have no frontmatter or additional skill entrypoints. Keep all reference routes local, direct and usable without the provenance snapshot.
+
+### Contributor quality tooling
+
+`scripts/` and `skills/ax-skills/examples/` are independent package roots, each with its own lockfile and tooling policy. Install both with the locked, script-disabled commands above. Each package provides the same quality commands:
+
+| Command | Behavior |
+| --- | --- |
+| `check` | Read-only, project-wide gate: strict Biome CI, then native TypeScript with `--noEmit`. |
+| `typecheck` | Project-wide TypeScript checking with `--noEmit`. |
+| `lint` | Read-only linting; warnings fail the command. |
+| `format` | Writes layout changes only. |
+| `fix` | Writes safe lint fixes, enabled assists (including import organization), and layout changes; no unsafe fixes. |
+
+Only `lint`, `format` and `fix` accept optional package-relative paths. For example, from the checkout root:
+
+```sh
+bun run --no-env-file --cwd scripts lint sync-ax-sources.ts
+bun run --no-env-file --cwd skills/ax-skills/examples format 01-signatures.ts
+bun run --no-env-file --cwd skills/ax-skills/examples fix 01-signatures.ts
+```
+
+For optional editor integration, start **OMP 19.5.1** (`omp`) from the trusted checkout root after installing both packages. The project uses a POSIX launcher; have Bun and Node on `PATH` (Node runs the native TypeScript npm launcher). Restart OMP after changing LSP commands; use `lsp reload` after dependency install changes. OMP reports file diagnostics after edits and writes using native TypeScript 7 and each package's pinned Biome policy. It does not autoformat.
+
+Use both explicit Bun checks as the quality gate, not a root LSP `*` query:
+
+```sh
+bun run --no-env-file --cwd scripts check
+bun run --no-env-file --cwd skills/ax-skills/examples check
+```
 
 ## Acceptance and evidence
 
@@ -155,4 +184,4 @@ Bind current receipts to the official source snapshot, the curated inputs and th
 
 Separately exercise pre-development design and implementation scenarios: select generation versus agents versus flows versus event resumption; assign context/state and side-effect ownership; choose retrieval versus compaction versus optimization; then implement cross-cutting tasks such as agent + MCP, provider + structured outputs, audio + generation, and event-driven agent/flow resumption using only the master and selected guides. Review architecture synthesis for source grounding, explicit assumptions and unsupported guarantees. Verify narrow tasks do not require unrelated guides and overlapping tasks can load several.
 
-Maintainers: use the [coverage audit](skills/ax-skills/assets/coverage-audit.json) and [examples audit](skills/ax-skills/assets/examples-audit.json) to verify recorded inputs and results. These checks do not establish live provider behavior, generated-language parity or application correctness.
+The unchanged [coverage audit](skills/ax-skills/assets/coverage-audit.json) and [examples audit](skills/ax-skills/assets/examples-audit.json) record results for the exact inputs at recording time; they do not attest to the current checkout. Compare recorded fingerprints with current inputs before reusing that verification. These checks do not establish live provider behavior, generated-language parity or application correctness.

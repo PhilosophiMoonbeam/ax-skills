@@ -4,7 +4,9 @@
   "type": "module",
   "scripts": {
     "check": "bun --bun --no-env-file --no-install ./node_modules/@biomejs/biome/bin/biome ci --error-on-warnings && bun run --no-env-file typecheck",
-    "format": "bun --bun --no-env-file --no-install ./node_modules/@biomejs/biome/bin/biome check --write",
+    "fix": "bun --bun --no-env-file --no-install ./node_modules/@biomejs/biome/bin/biome check --write",
+    "format": "bun --bun --no-env-file --no-install ./node_modules/@biomejs/biome/bin/biome format --write",
+    "lint": "bun --bun --no-env-file --no-install ./node_modules/@biomejs/biome/bin/biome lint --error-on-warnings",
     "sources:check": "bun --no-env-file sync-ax-sources.ts --check",
     "sources:update": "bun --no-env-file sync-ax-sources.ts --update",
     "test:maintenance": "bun --no-env-file test",

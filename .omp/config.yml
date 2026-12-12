@@ -1,2 +1,6 @@
 todo:
   enabled: false
+lsp:
+  diagnosticsOnEdit: true
+  diagnosticsOnWrite: true
+  formatOnWrite: false
