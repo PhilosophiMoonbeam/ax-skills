@@ -1,6 +1,6 @@
 # Audio inputs, speech artifacts, and realtime turns
 
-Use for batch speech-to-text (`ai.transcribe()`), batch text-to-speech (`ai.speak()`), synthesized `speech:audio` signature outputs, agent audio handling, and conversational/realtime `.chat()` audio. Choose the smallest matching surface; use forward-time `speech` for structured artifacts and `modelConfig.audio` for chat turns. General provider setup/routing belongs in [AI configuration](ai.md), not here. Source API snapshot: 25.6.4.
+Use for batch speech-to-text (`ai.transcribe()`), batch text-to-speech (`ai.speak()`), synthesized `speech:audio` signature outputs, agent audio handling, and conversational/realtime `.chat()` audio. Choose the smallest matching surface; use forward-time `speech` for structured artifacts and `modelConfig.audio` for chat turns. General provider setup and routing belong in [AI configuration](ai.md).
 
 ## Audio values and execution boundaries
 
@@ -13,7 +13,7 @@ Use for batch speech-to-text (`ai.transcribe()`), batch text-to-speech (`ai.spea
 
 ## Batch Audio Admission
 
-In TypeScript 25.4.14, Gemini batch `transcribe()` and `speak()` inherit the `AxBaseAI` checks. OpenAI Chat batch methods, OpenAI-compatible Chat profile batch operations where supported, and Meta Muse Voice batch transcription override them and do not run those checks. See the [global execution guard](agent-observability.md#global-execution-guard) for tagged dispatch evidence and [`15-observability/attributed-execution-guard`](../examples/15-observability.ts) for a scoped offline fixture, not a provider coverage matrix.
+In TypeScript, Gemini batch `transcribe()` and `speak()` run the [global execution guard](agent-observability.md#global-execution-guard). OpenAI Chat batch methods, batch operations on OpenAI-compatible Chat profiles that support them, and Meta Muse Voice batch transcription bypass those checks. See [`15-observability/attributed-execution-guard`](../examples/15-observability.ts) for an offline guard example, not a provider coverage matrix.
 
 Authenticate the caller in the host and pass trusted attribution to covered methods. For an unguarded route, authorize the actual audio operation in the host before dispatch: before the direct call, or at the speech or transcription service boundary when Ax invokes it internally. If that boundary cannot enforce policy, use a covered route or perform the admitted audio operation separately in the host. Gen or Agent entry admission alone does not separately check preprocessing transcription or scripted synthesis.
 
@@ -237,7 +237,7 @@ console.log(res.results[0]?.content);
 console.log(res.results[0]?.audio?.data);
 ```
 
-Use `axAIOpenAIRealtimeDefaultConfig()` for OpenAI realtime speech-to-speech (`gpt-realtime-2.1` and `gpt-realtime-2.1-mini` are newer reasoning models on the same Realtime endpoint):
+Use `axAIOpenAIRealtimeDefaultConfig()` for OpenAI realtime speech-to-speech. `gpt-realtime-2.1` and `gpt-realtime-2.1-mini` are reasoning options on the same Realtime endpoint:
 
 - model: `gpt-realtime-2`
 - output enabled

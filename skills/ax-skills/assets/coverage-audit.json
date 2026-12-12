@@ -1,38 +1,28 @@
 {
   "schema_version": 7,
   "format": "ax-skills semantic coverage and exact release evidence",
-  "snapshot_version": "25.6.4",
-  "historical_baseline": {
-    "snapshot_version": "25.6.2",
-    "schema_version": 7,
-    "commit": "7836e61d253e70e474190581b62c09242142a7f8",
-    "path": "skills/ax-skills/assets/coverage-audit.json",
-    "url": "https://github.com/PhilosophiMoonbeam/ax-skills/blob/7836e61d253e70e474190581b62c09242142a7f8/skills/ax-skills/assets/coverage-audit.json",
-    "sha256": "62bd9e043e1207a7174812e287072939febd1d2238f6d3b62218484926778656",
-    "bytes": 80092,
-    "scope": "Historical 25.6.2 delta review. Earlier full semantic reviews remain historical."
-  },
+  "snapshot_version": "25.6.6",
   "current": {
-    "recorded_utc": "2026-12-11T18:54:47+00:00",
-    "beads_epic": "ax-skills-vlg",
-    "input_commit": "aa9498ceab20f13f68c2093cb03f9dbc0c62a51e",
+    "recorded_utc": "2026-12-12T18:36:20.175Z",
+    "beads_task": "ax-skills-sne",
+    "input_commit": "cbfb8c65f3e01e04b8dd636569b5e7040b3d81d8",
     "source_snapshot": {
       "package": "@ax-llm/ax",
-      "version": "25.6.4",
-      "git_commit": "865258f21fd1fda1eb51e2e1f26b4b7b943d9d15",
+      "version": "25.6.6",
+      "git_commit": "68fc50b43a59bdd8c5be2e9696bc62a28f2f4a70",
       "index_url": "https://axllm.dev/typescript/.well-known/agent-skills/index.json",
       "archive_url": "https://axllm.dev/typescript/.well-known/agent-skills/ax-llm/skill.tar.gz",
-      "archive_sha256": "0c02590f1049e1a0b6d3a1ef06bfb3285924a306a8d59d0cc8dec06fed791671"
+      "archive_sha256": "0dfe3ee823ae536d7df99b060fffa2b432e5e79ae4ea92cd7873463e974bc723"
     },
     "npm_identity": {
       "package_commits": {
-        "@ax-llm/ax": "865258f21fd1fda1eb51e2e1f26b4b7b943d9d15",
-        "@ax-llm/ax-tools": "865258f21fd1fda1eb51e2e1f26b4b7b943d9d15",
-        "@ax-llm/ax-ai-sdk-provider": "865258f21fd1fda1eb51e2e1f26b4b7b943d9d15",
-        "@ax-llm/ax-ai-aws-bedrock": "865258f21fd1fda1eb51e2e1f26b4b7b943d9d15"
+        "@ax-llm/ax": "68fc50b43a59bdd8c5be2e9696bc62a28f2f4a70",
+        "@ax-llm/ax-tools": "68fc50b43a59bdd8c5be2e9696bc62a28f2f4a70",
+        "@ax-llm/ax-ai-sdk-provider": "68fc50b43a59bdd8c5be2e9696bc62a28f2f4a70",
+        "@ax-llm/ax-ai-aws-bedrock": "68fc50b43a59bdd8c5be2e9696bc62a28f2f4a70"
       },
-      "core_tarball_sha256": "678ad8dd9ed328fa7610f2ec308b7e636d90437ecb52cb193b6b9ff6a0a2f08b",
-      "python_wheel_sha256": "b10643e4edc7b2cdf80475f8cb84a04c27c6b3fdd27ee997c5c1aed1cee67bf6"
+      "core_tarball_sha256": "77f458175c58f59a4b0c84a96a5ba02d5adbeaf65a435ba7f1dc0d29c285c982",
+      "python_wheel_sha256": "c72ad564a173310e769fb9c7c21b81cfb413af631fe605b79c3d4e5ff22ddad5"
     },
     "source_manifest": "skills/ax-skills/assets/source-manifest.json",
     "examples_audit": "skills/ax-skills/assets/examples-audit.json",
@@ -43,9 +33,9 @@
         "lines": 69
       },
       "README.md": {
-        "sha256": "d8f4f881ce25e78d1934184439caab695f9e28f2ef4065215c74762d47c343a4",
-        "bytes": 58168,
-        "lines": 327
+        "sha256": "9858712415b55c8e35d1bad825960589012d6924dca6bf0284c529bce6a0f05b",
+        "bytes": 19719,
+        "lines": 158
       },
       "scripts/biome.jsonc": {
         "sha256": "959d6d7965f34defe7c114386ce41ad06bdb375a44453e378a4a471d25f05e62",
@@ -103,12 +93,12 @@
         "lines": 590
       },
       "skills/ax-skills/SKILL.md": {
-        "sha256": "4106e62eed594199c634b5bdf6e01bce7b223673b7900d0c5d2592547a593e29",
-        "bytes": 11985,
+        "sha256": "b6b09ba82c69a6ef90417a5e9950596dc7fd3ac44c0c20fa7260a0c9ec8c9282",
+        "bytes": 11860,
         "lines": 53
       },
       "skills/ax-skills/assets/source-manifest.json": {
-        "sha256": "dcb3bde2484876ce3bd35153684fcfc2594f634eb49ac57f026dbe9c3a3e02d0",
+        "sha256": "1d9dd5639d940e34b784faf677594678b1e4125dc068f4348722c22bfd8c2ea3",
         "bytes": 6207,
         "lines": 198
       },
@@ -128,9 +118,9 @@
         "lines": 1219
       },
       "skills/ax-skills/examples/04-providers.ts": {
-        "sha256": "931011ae7ab4ec51ab8aaf438b33cbd9773a8edbceba9a85aab1a5f8bb365820",
-        "bytes": 78483,
-        "lines": 2124
+        "sha256": "1ebd9e4a1ba85dcd30f396d00ed58550e0b4b37fbc09fe92d5c53b7c8fae7e90",
+        "bytes": 78624,
+        "lines": 2128
       },
       "skills/ax-skills/examples/05-provider-routing.ts": {
         "sha256": "d84f4e2bf931c3350534ae03d2ed1883de04e83aacbba0427597f7e8152c5e2f",
@@ -178,9 +168,9 @@
         "lines": 360
       },
       "skills/ax-skills/examples/14-memory-skills.ts": {
-        "sha256": "e4790eb337bc4bfb224ee235e33f1d3b5c8262798e0b93bd9da092d8522fc570",
-        "bytes": 29396,
-        "lines": 710
+        "sha256": "0372cb7801b26ac58d35562849e5f5d7a19343b01feed6ec9e7b3b0f0f0989bb",
+        "bytes": 30120,
+        "lines": 723
       },
       "skills/ax-skills/examples/15-observability.ts": {
         "sha256": "db52591edd676dee22884f0d31b4c06a882a132f7902e37079416e3fec9040c9",
@@ -318,9 +308,9 @@
         "lines": 89
       },
       "skills/ax-skills/examples/INDEX.md": {
-        "sha256": "d2d47eb3c011355078cab1cbe365be5567f64a2bfe6c3145f3c4b9eac8442cd0",
-        "bytes": 44407,
-        "lines": 293
+        "sha256": "ac39ee457c633aadabf633f4b83d591a06c73bf5675f01bd81bd3c1ae6db645d",
+        "bytes": 28341,
+        "lines": 186
       },
       "skills/ax-skills/examples/biome.jsonc": {
         "sha256": "2990cfa710baacd21c56a45eb5c04c02815a3159adea18ebc300a54d548aa6bd",
@@ -333,7 +323,7 @@
         "lines": 189
       },
       "skills/ax-skills/examples/bun.lock": {
-        "sha256": "db8dca39bbf01791ace72383592733e71e758101352ad7da3ce5e2465ba9a4be",
+        "sha256": "482de33d547729155b6ea55e4c7c537d4ab6575a7dcdbe6119d6fa9455bebffe",
         "bytes": 21169,
         "lines": 212
       },
@@ -343,7 +333,7 @@
         "lines": 4
       },
       "skills/ax-skills/examples/package.json": {
-        "sha256": "06bd110a33e411994284dd584fdb995c84e9ac8ad48b50d2a02e1a2ccb51a37c",
+        "sha256": "7d80c1f1ea970b0b25294527b3b63bc902d537802d6ffde7067eea0a28beeb4e",
         "bytes": 1936,
         "lines": 53
       },
@@ -363,103 +353,103 @@
         "lines": 17
       },
       "skills/ax-skills/references/agent-context.md": {
-        "sha256": "8f39412aff931b81d1e3c2eb866da4228c1cdd89c607b1b284f5ca647c25cfb8",
+        "sha256": "0bb2bb67ae80775d17a22d73ae882bbdadcb627491294b4b2a1e483c82daba58",
         "bytes": 4966,
         "lines": 43
       },
       "skills/ax-skills/references/agent-memory-skills.md": {
-        "sha256": "4a4a3848f0880527df2c75878bbeab0a9d05083e88e2b1cb62f8e9f1b31e8938",
-        "bytes": 25125,
-        "lines": 450
+        "sha256": "cf54afa5785077723eacdd0994bc2d09cede13df226706248a4a59822d074a92",
+        "bytes": 25102,
+        "lines": 453
       },
       "skills/ax-skills/references/agent-observability.md": {
-        "sha256": "edd588f30100bbe44bc7500da2aee7f14be395ef21abbdb79447559f2483ad25",
-        "bytes": 33902,
-        "lines": 377
+        "sha256": "4047ad5ad9d54c83c4e919c44a73f2498a75831cf34b56aea1549b3cbe731a5e",
+        "bytes": 32592,
+        "lines": 383
       },
       "skills/ax-skills/references/agent-optimize.md": {
-        "sha256": "069324626b2dc89a25ba58140d43a4d21f6a6df8736cff755e757adff0006b53",
-        "bytes": 25415,
-        "lines": 327
+        "sha256": "1358d95b433d6ae188671ed04f1a65d365301f5fa8ef55ccdb8987b24ed439f0",
+        "bytes": 22237,
+        "lines": 290
       },
       "skills/ax-skills/references/agent-rlm.md": {
-        "sha256": "36a26419bd4ab3d5263f37443887e4fed8e7a954c00bb2f7d636b40071a2c26d",
-        "bytes": 56401,
-        "lines": 550
+        "sha256": "c842211e3bd24d03377fb82e4c2890bfa96148e7661927737771a6b525f3b590",
+        "bytes": 51679,
+        "lines": 544
       },
       "skills/ax-skills/references/agent.md": {
-        "sha256": "75be82a809a57da5ad9644afc83dde15fb7ff0196fc7f64881db20650a3da716",
-        "bytes": 45255,
-        "lines": 632
+        "sha256": "3dc3616f99b986c857df05eeb63e474f3876a79339b1b59a49711bcf6461c3ac",
+        "bytes": 43292,
+        "lines": 634
       },
       "skills/ax-skills/references/ai.md": {
-        "sha256": "5ee465f6acd82de9a48b4ecde3006c44354df159964b29dc6953c12efc8d0545",
-        "bytes": 92853,
-        "lines": 1078
+        "sha256": "d047c10e375c5cd789963b091c84d45af8ac248e40d897027a5615efc11e4519",
+        "bytes": 89613,
+        "lines": 1072
       },
       "skills/ax-skills/references/architecture.md": {
-        "sha256": "1e1ef7669d554015992f14afbcbab3625f60aca01842aa612186c708765bb466",
-        "bytes": 54820,
-        "lines": 251
+        "sha256": "f738d9ee5d7e600ef07aba0904e649de2c631149f496aa951b92e1fce18f024f",
+        "bytes": 52402,
+        "lines": 246
       },
       "skills/ax-skills/references/audio.md": {
-        "sha256": "d992dd0585119f35eb5274abfb45f6206fa76f085b9ae830c7b0fe6be88805a6",
-        "bytes": 16779,
+        "sha256": "9c2f9766827ea98ad0d29190af2eccad6530312b36cf6c24cbf7fef0c12a5543",
+        "bytes": 16654,
         "lines": 448
       },
       "skills/ax-skills/references/event-runtime.md": {
-        "sha256": "befbda724ff8caf7c0174e76322b9d6de6d62a2b6216513941372516d2228493",
-        "bytes": 13317,
-        "lines": 235
+        "sha256": "3f34191f3dd54d9667797f5fd6d4f4d733ed373676f1991fc0eabc7d67f892fd",
+        "bytes": 12877,
+        "lines": 231
       },
       "skills/ax-skills/references/flow.md": {
-        "sha256": "6805a7216f788de4607ba04d0bb0131f5025017446ef3ce5272287925afe2f55",
+        "sha256": "6949d64065d7fb28651fc3d2627883cee7aec866f01b4e274ff55bb0a3093b01",
         "bytes": 36428,
         "lines": 741
       },
       "skills/ax-skills/references/gen.md": {
-        "sha256": "1eb4052dc645f8954ae8512611d98c4dc0d7f991a4fabf5ae9aafab034f0714c",
-        "bytes": 46502,
+        "sha256": "08e4f7dcf5509a18abd47ea55c357d0ba47f55f81d3e9006c8cd1e86f523149d",
+        "bytes": 42545,
         "lines": 564
       },
       "skills/ax-skills/references/gepa.md": {
-        "sha256": "2fff693ab89242c70d8dde9173c5aaa0e2a36cabd445ce960832a1988282508e",
+        "sha256": "20ad74d868ee3e1260cadb7d0cedb23d85f81c91e38c83950df193532a986441",
         "bytes": 13854,
         "lines": 227
       },
       "skills/ax-skills/references/llm.md": {
-        "sha256": "d0c56e8619e3a9d95790720d629e35baff335e221705eb4b2cee5f0c07ff2070",
-        "bytes": 36640,
-        "lines": 432
+        "sha256": "286df561604e6d2cd341eb626ff2e6adadc638c963b65eb0c50ca12ee95b3532",
+        "bytes": 22119,
+        "lines": 376
       },
       "skills/ax-skills/references/mcp.md": {
-        "sha256": "a9c5d8e3d54ca569619ac42bd2ab51c92d3d1d23870d1af30a7944f1cac8ce3d",
-        "bytes": 23840,
-        "lines": 269
+        "sha256": "611cab041134515bce161ba4398b481c89cd68f8785976bdd55a5187a5a6323c",
+        "bytes": 21657,
+        "lines": 265
       },
       "skills/ax-skills/references/playbook.md": {
-        "sha256": "f88205019931d3230cc0836c7133157c9837d4e005d8868293569c8fa1d1deb5",
+        "sha256": "fcaa9363372c9c8df0c98dc89817b083b67b6765cd2f84ad43fd93bfc1db95f9",
         "bytes": 10799,
         "lines": 123
       },
       "skills/ax-skills/references/refine.md": {
-        "sha256": "12e8ae037ebe70fca2a2253ff055d6095d6b2bd1799d1e7de4432889413660ac",
+        "sha256": "1e265be4a0857997c6bb1a454a396563252785adee9d3bd2f4b9432da43bf829",
         "bytes": 5232,
         "lines": 93
       },
       "skills/ax-skills/references/signature.md": {
-        "sha256": "03b7791a9f8a453ffaf102140ace6a1e3663de8042e1cca0381fd63c5184deab",
-        "bytes": 23434,
-        "lines": 366
+        "sha256": "bd6e25aabb44bbc063255361eb7a76eb02d3682f361c5ef67985c0912a33b6a5",
+        "bytes": 22095,
+        "lines": 362
       },
       "skills/ax-skills/references/train.md": {
-        "sha256": "bec462aa58fa0ca885992fb0cabba02ebbc438f6d274250a3a01fb3f086db6e0",
-        "bytes": 21995,
-        "lines": 132
+        "sha256": "de9d606f3a299ce724700f126402cea3605fc2c23ae7d354b093cc203f0ad9aa",
+        "bytes": 21070,
+        "lines": 131
       },
       "skills/ax-skills/references/typesafe.md": {
-        "sha256": "187a55533e7f7f1502a0f1d58e59615f66a18210c6aaaf2e11619ccf505b7eb6",
-        "bytes": 53057,
+        "sha256": "16407769781ea2d3d846f255b201d05c5b81caeae521688eda1f691986ebb46f",
+        "bytes": 52369,
         "lines": 377
       }
     },
@@ -470,15 +460,15 @@
       "archive_exact_matches": 20,
       "supplement_files": 1,
       "tracked_including_supplement": 42,
-      "publication_git_commit": "865258f21fd1fda1eb51e2e1f26b4b7b943d9d15",
+      "publication_git_commit": "68fc50b43a59bdd8c5be2e9696bc62a28f2f4a70",
       "original_occurrences": 710,
       "original_unique": 363,
       "original_exact_duplicates": 347,
       "partition_method": "ATX headings outside fences; include preamble; trim outer whitespace; hash exact UTF-8 section text.",
-      "inherited_body_comparison": "All Markdown bodies match the previous import after normalizing the 18 exact release markers. The supplement is unchanged.",
+      "inherited_body_comparison": "The import changes only 18 frontmatter version lines. All 41 official originals match the tag; all 20 progressive members match the archive. The historical supplement is unchanged.",
       "inventories": {
         "upstream/ax-agent-context/SKILL.md": {
-          "sha256": "2f8177f497fe1d4c5ebd654853f1ecce965b1dd914da7c312ba6ecc70031372d",
+          "sha256": "233285c79e0787baf6909870901f766f541ff988a4177325dea785a1145fa648",
           "bytes": 3608,
           "lines": 43,
           "source_scope": "exact tag",
@@ -487,7 +477,7 @@
           ]
         },
         "upstream/ax-agent-memory-skills/SKILL.md": {
-          "sha256": "3204158917ca37f22dc42b5dfa5b1cc40011a1f6ae1150b5f66633f481403e0a",
+          "sha256": "62070138eb8c45b0eb621d83e78185530057d092ca33186e6e13e6c8444c5a5d",
           "bytes": 22791,
           "lines": 455,
           "source_scope": "exact tag",
@@ -496,7 +486,7 @@
           ]
         },
         "upstream/ax-agent-observability/SKILL.md": {
-          "sha256": "1989c6a501a57225ee62c991fde1ed65277bdeb19301d0a033b498bceece04c5",
+          "sha256": "e0abdaa3f34f1d4131f606e9dcc5b0a98411fe8e4a3dac3be54859bf48635713",
           "bytes": 25437,
           "lines": 475,
           "source_scope": "exact tag",
@@ -505,7 +495,7 @@
           ]
         },
         "upstream/ax-agent-optimize/SKILL.md": {
-          "sha256": "7bfddfdb9bef203de8ce1335bf32590f22c414befc4d7427b5740a5ce647dc73",
+          "sha256": "46cede47f88b022fbc4ecbb9504a01d3191b8a586670dc0049d4e028eed95673",
           "bytes": 20409,
           "lines": 370,
           "source_scope": "exact tag",
@@ -514,7 +504,7 @@
           ]
         },
         "upstream/ax-agent-rlm/SKILL.md": {
-          "sha256": "4983f0d3ae67f0645846e8794bf74396ea9f3f7adb8a86760895d88f1fae1f14",
+          "sha256": "cf85c68e84f71e30301f7c86b23b25485725666ae7530d512a3f457853c267ae",
           "bytes": 42638,
           "lines": 542,
           "source_scope": "exact tag",
@@ -523,7 +513,7 @@
           ]
         },
         "upstream/ax-agent/SKILL.md": {
-          "sha256": "78344df9a44e19b68178200fa21d6e562e5d7e4f1faa0ebc183e89f3713a8c0f",
+          "sha256": "92b72b21544beb14bfd8ba082da94b3b819eedb9bc2fc31bb35f887937468560",
           "bytes": 38785,
           "lines": 714,
           "source_scope": "exact tag",
@@ -532,7 +522,7 @@
           ]
         },
         "upstream/ax-ai/SKILL.md": {
-          "sha256": "ba95d6cb66bd79c170fdbab1ceedb57f07ad92cdf9c674a559e143b6576d211b",
+          "sha256": "3c4fd4a0b5732a5f53f4c37ef7981d8509d836e86d9cbce7bca2639dd7b1fcf2",
           "bytes": 73116,
           "lines": 1385,
           "source_scope": "exact tag",
@@ -550,7 +540,7 @@
           ]
         },
         "upstream/ax-audio/SKILL.md": {
-          "sha256": "0c298e2f85f318d7525ba90bd64e6b73148b3bfbd6dd762c037ea171e6998a41",
+          "sha256": "4a242b8ab551ef3c33901e05bda23403d23e2dde11187afac2c0b8b886cf6f26",
           "bytes": 14509,
           "lines": 466,
           "source_scope": "exact tag",
@@ -568,7 +558,7 @@
           ]
         },
         "upstream/ax-flow/SKILL.md": {
-          "sha256": "8a708634e42d49ee0ee5c8110b4613412a898a43b2e5aea53c0f1a112806f90a",
+          "sha256": "c6438b46c405104735debb54e5d0768683c2592b37a702c3419d03693a946189",
           "bytes": 30597,
           "lines": 748,
           "source_scope": "exact tag",
@@ -577,7 +567,7 @@
           ]
         },
         "upstream/ax-gen/SKILL.md": {
-          "sha256": "e396622322c26a340a2a64f747453bf903962c19b5fb14094665bbd8b199ea68",
+          "sha256": "c2bf7ab31261e4d08b6428b9998086a4067671e85914c9d4c378f41403da08ac",
           "bytes": 33054,
           "lines": 689,
           "source_scope": "exact tag",
@@ -595,7 +585,7 @@
           ]
         },
         "upstream/ax-gepa/SKILL.md": {
-          "sha256": "5c9d17ee627736ba7f6550dbf365ba114ab340568074db51ef8ffc929b746ed2",
+          "sha256": "cc827aa00bfd0835b766d2f9d38b49cd3e68d46862c42e3ac65ff581b5c4b615",
           "bytes": 12714,
           "lines": 277,
           "source_scope": "exact tag",
@@ -604,7 +594,7 @@
           ]
         },
         "upstream/ax-llm/SKILL.md": {
-          "sha256": "e4607c63829ff04fc4b6ad96865f81bf1687d2356f4f193806b4b9acdca24a68",
+          "sha256": "65433a2e6aac81a6646003ebb0bd3d2aaa31bcfa82b9189ee00867ae2f440528",
           "bytes": 3484,
           "lines": 55,
           "source_scope": "exact tag",
@@ -785,7 +775,7 @@
           ]
         },
         "upstream/ax-mcp/SKILL.md": {
-          "sha256": "51804f584b7bc90f79653e6be0cb2e57255a62f5823f34a413fc89ad596b2eb8",
+          "sha256": "c33f40431de38298d116b036743df4bfe11befad34e6ff6c793efe1e321bb431",
           "bytes": 18973,
           "lines": 449,
           "source_scope": "exact tag",
@@ -794,7 +784,7 @@
           ]
         },
         "upstream/ax-playbook/SKILL.md": {
-          "sha256": "7b629209a55381f923284122342a81b1010a04f55ec65a0700d71bdb5196ec4a",
+          "sha256": "3d7a392b59a094211dcf26414efff5b1fa185ab3ea01b025c4bce7f796ad2833",
           "bytes": 8755,
           "lines": 133,
           "source_scope": "exact tag",
@@ -803,7 +793,7 @@
           ]
         },
         "upstream/ax-refine/SKILL.md": {
-          "sha256": "3e46886abf591f0b8c7ec9141f1c65873364a14e4539ba036efcd00890967081",
+          "sha256": "ae37b701a02b661661d5603bb76acce554ffa23402e3fffb799ccd8f6df8b459",
           "bytes": 3471,
           "lines": 81,
           "source_scope": "exact tag",
@@ -812,7 +802,7 @@
           ]
         },
         "upstream/ax-signature/SKILL.md": {
-          "sha256": "131a60f5b8a96f4639e50143d52f956a1d03713f14b05a9022050d274b69644b",
+          "sha256": "f0aa6720ec66e24ff755b8300150516ce1872e837c162b9bd206120f6220fa47",
           "bytes": 24440,
           "lines": 515,
           "source_scope": "exact tag",
@@ -830,7 +820,7 @@
           ]
         },
         "upstream/ax-train/SKILL.md": {
-          "sha256": "64377a2050f93c191a86629b6941837049513f24d807fd0c640b89218a47b019",
+          "sha256": "544da68a09aae998fdc3b2089d432f6518397844928b71894c95980d2c696cb6",
           "bytes": 6119,
           "lines": 144,
           "source_scope": "exact tag",
@@ -839,7 +829,7 @@
           ]
         },
         "upstream/ax-typesafe/SKILL.md": {
-          "sha256": "2f5a15011f10b2b6dd11506b7d5df54704bd5dc5c30b76f45fd3f64a96174277",
+          "sha256": "0c2286eccb9c3f8f8f25f3e5d0264f89f17536901a39507ff1b568eefc133bdb",
           "bytes": 21373,
           "lines": 407,
           "source_scope": "exact tag",
@@ -858,953 +848,88 @@
         }
       }
     },
-    "release_diff_review": {
-      "scope": "Two release-note sets and the exact official local refresh; tagged source consulted for actionable entries.",
-      "actual_base": "25.6.2",
-      "target": "25.6.4",
-      "compare_url": "https://github.com/ax-llm/ax/compare/25.6.2...25.6.4",
-      "release_urls": [
-        "https://github.com/ax-llm/ax/releases/tag/25.6.3",
-        "https://github.com/ax-llm/ax/releases/tag/25.6.4"
+    "limits": [
+      "This pass checked documentation and discovery; it did not rerun the offline suite. The existing examples receipt binds unchanged execution inputs.",
+      "No live provider, generated-language runtime, or browser model was exercised."
+    ],
+    "review_scope": {
+      "scope": "Current authored guidance. Removed release chronology; retained actionable contracts and routed by topic. Reference checks are not a full semantic audit.",
+      "authored_markdown_files": 23,
+      "changed_documentation_files": [
+        "README.md",
+        "skills/ax-skills/SKILL.md",
+        "skills/ax-skills/examples/INDEX.md",
+        "skills/ax-skills/references/agent-memory-skills.md",
+        "skills/ax-skills/references/agent-observability.md",
+        "skills/ax-skills/references/agent-optimize.md",
+        "skills/ax-skills/references/agent-rlm.md",
+        "skills/ax-skills/references/agent.md",
+        "skills/ax-skills/references/ai.md",
+        "skills/ax-skills/references/architecture.md",
+        "skills/ax-skills/references/audio.md",
+        "skills/ax-skills/references/event-runtime.md",
+        "skills/ax-skills/references/gen.md",
+        "skills/ax-skills/references/llm.md",
+        "skills/ax-skills/references/mcp.md",
+        "skills/ax-skills/references/signature.md",
+        "skills/ax-skills/references/train.md",
+        "skills/ax-skills/references/typesafe.md"
       ],
-      "classifier": "typesafe/jev-1.14.0",
-      "triage": [
-        {
-          "key": "release:25.6.3/1",
-          "input_sha256": "322d7fc3f4e9be8ab5e24651bda01a45f57a46c24d332eaf5e71541488bc8f57",
-          "classifier": {
-            "category": {
-              "type": "choice",
-              "choice": "guidance",
-              "confidence": 1,
-              "probabilities": {
-                "api": 0,
-                "behavior": 0,
-                "guidance": 1,
-                "housekeeping": 0,
-                "mixed": 0,
-                "other": 0
-              }
-            },
-            "upgrade_trap": {
-              "type": "bool",
-              "bool": 0.27
-            }
-          },
-          "manually_flagged": true,
-          "pr": "https://github.com/ax-llm/ax/pull/992",
-          "target": "references/llm.md#migrating-from-2562-to-2564",
-          "resolved": "Tagged quickStart and llm snippets omit explicit keys; both clients resolve OPENAI_API_KEY and Rust also accepts OPENAI_APIKEY. Rust compile and C++ unset-key diagnosis are upstream evidence, not local runtime results."
-        },
-        {
-          "key": "release:25.6.3/2",
-          "input_sha256": "ad48a39ba50702cff647025241f52dfb9c89e9dc6b1c659ae5ba65a6e11e7b3d",
-          "classifier": {
-            "category": {
-              "type": "choice",
-              "choice": "behavior",
-              "confidence": 0.99,
-              "probabilities": {
-                "api": 0.01,
-                "behavior": 0.99,
-                "guidance": 0,
-                "housekeeping": 0,
-                "mixed": 0,
-                "other": 0
-              }
-            },
-            "upgrade_trap": {
-              "type": "bool",
-              "bool": 0.6
-            }
-          },
-          "manually_flagged": true,
-          "pr": "https://github.com/ax-llm/ax/pull/991",
-          "target": "references/llm.md#docker-session-output",
-          "case": "41-docker-session/framed-output",
-          "resolved": "Tagged decoder and published fixture agree: valid exec and log frames join in payload order, including split UTF-8. Plain and incomplete frames decode as the entire raw UTF-8 body. No daemon, shell, or generated port used."
-        },
-        {
-          "key": "release:25.6.3/3",
-          "input_sha256": "96352d9a50a4dde868a174ab08bf67fe567f1284ecd5495fcf1b59ab566498f5",
-          "classifier": {
-            "category": {
-              "type": "choice",
-              "choice": "api",
-              "confidence": 0.53,
-              "probabilities": {
-                "api": 0.61,
-                "behavior": 0.29,
-                "guidance": 0.01,
-                "housekeeping": 0.04,
-                "mixed": 0.01,
-                "other": 0.04
-              }
-            },
-            "upgrade_trap": {
-              "type": "bool",
-              "bool": 0.15
-            }
-          },
-          "manually_flagged": true,
-          "pr": "https://github.com/ax-llm/ax/pull/993",
-          "target": "references/train.md#generated-language-training-skills",
-          "resolved": "All five tagged routers reference their own new training skill. Website reference links preserve the single local entrypoint. The guides introduce no trainer API; generated step hosts and Python trainers remain distinct."
-        },
-        {
-          "key": "release:25.6.3/4",
-          "input_sha256": "11868212a21edc629bbb47dc0e3c4ad5a67ed65e463e7ffd22aba807720575cc",
-          "classifier": {
-            "category": {
-              "type": "choice",
-              "choice": "housekeeping",
-              "confidence": 0.99,
-              "probabilities": {
-                "api": 0,
-                "behavior": 0,
-                "guidance": 0,
-                "housekeeping": 0.99,
-                "mixed": 0,
-                "other": 0.01
-              }
-            },
-            "upgrade_trap": {
-              "type": "bool",
-              "bool": 0.1
-            }
-          },
-          "manually_flagged": false,
-          "pr": "https://github.com/ax-llm/ax/pull/994",
-          "resolved": "Version publication only."
-        },
-        {
-          "key": "release:25.6.4/1",
-          "input_sha256": "33d64dfee5d0f20bb82c42bc9430595203fa152c5dcb5383ce062bb24fd69d87",
-          "classifier": {
-            "category": {
-              "type": "choice",
-              "choice": "behavior",
-              "confidence": 0.39,
-              "probabilities": {
-                "api": 0.46,
-                "behavior": 0.49,
-                "guidance": 0.01,
-                "housekeeping": 0.03,
-                "mixed": 0,
-                "other": 0.01
-              }
-            },
-            "upgrade_trap": {
-              "type": "bool",
-              "bool": 0.79
-            }
-          },
-          "manually_flagged": true,
-          "pr": "https://github.com/ax-llm/ax/pull/995",
-          "target": "references/ai.md#openai-defaults-and-presets",
-          "case": "04-providers/openai-current-defaults",
-          "resolved": "Published TypeScript request fixture distinguishes Chat/no-model and preset model IDs, explicit old pins, direct Responses and Azure. Generated provider-profile defaults and retired-model status are cited with source scope. Documented the price shift from the upstream PR."
-        },
-        {
-          "key": "release:25.6.4/2",
-          "input_sha256": "3aa3de4cf594c6b2ebf63510eb05c290f2ba3846c1ca7a48d30cc18f3ce869c9",
-          "classifier": {
-            "category": {
-              "type": "choice",
-              "choice": "housekeeping",
-              "confidence": 0.99,
-              "probabilities": {
-                "api": 0,
-                "behavior": 0,
-                "guidance": 0.01,
-                "housekeeping": 0.99,
-                "mixed": 0,
-                "other": 0
-              }
-            },
-            "upgrade_trap": {
-              "type": "bool",
-              "bool": 0.29
-            }
-          },
-          "manually_flagged": false,
-          "pr": "https://github.com/ax-llm/ax/pull/996",
-          "resolved": "Changes an AxIR test assertion to expect existing C++ train.cpp in CMake; no shipped API or wrapper behavior."
-        },
-        {
-          "key": "release:25.6.4/3",
-          "input_sha256": "52a65052337c888ef6316bdf9c16884776f59eb13c6f9f520cb26a94b54cb0a4",
-          "classifier": {
-            "category": {
-              "type": "choice",
-              "choice": "housekeeping",
-              "confidence": 0.99,
-              "probabilities": {
-                "api": 0,
-                "behavior": 0,
-                "guidance": 0,
-                "housekeeping": 0.99,
-                "mixed": 0,
-                "other": 0.01
-              }
-            },
-            "upgrade_trap": {
-              "type": "bool",
-              "bool": 0.09
-            }
-          },
-          "manually_flagged": false,
-          "pr": "https://github.com/ax-llm/ax/pull/997",
-          "resolved": "Version publication only."
-        },
-        {
-          "key": "snapshot:upstream/ax-agent-context/SKILL.md",
-          "input_sha256": "0ab8a195ed314d092759244479998240ccb2ba9872836c3d57c7cdd046612971",
-          "classifier": {
-            "category": {
-              "type": "choice",
-              "choice": "housekeeping",
-              "confidence": 1,
-              "probabilities": {
-                "api": 0,
-                "behavior": 0,
-                "guidance": 0,
-                "housekeeping": 1,
-                "mixed": 0,
-                "other": 0
-              }
-            },
-            "upgrade_trap": {
-              "type": "bool",
-              "bool": 0.06
-            }
-          },
-          "manually_flagged": false,
-          "resolved": "Only the frontmatter version changed from 25.6.2 to 25.6.4."
-        },
-        {
-          "key": "snapshot:upstream/ax-agent-memory-skills/SKILL.md",
-          "input_sha256": "64ba541769f09a062a6a04d216d226b2333113bc44bb996afe31fdd8dee7b2c1",
-          "classifier": {
-            "category": {
-              "type": "choice",
-              "choice": "housekeeping",
-              "confidence": 1,
-              "probabilities": {
-                "api": 0,
-                "behavior": 0,
-                "guidance": 0,
-                "housekeeping": 1,
-                "mixed": 0,
-                "other": 0
-              }
-            },
-            "upgrade_trap": {
-              "type": "bool",
-              "bool": 0.08
-            }
-          },
-          "manually_flagged": false,
-          "resolved": "Only the frontmatter version changed from 25.6.2 to 25.6.4."
-        },
-        {
-          "key": "snapshot:upstream/ax-agent-observability/SKILL.md",
-          "input_sha256": "32a56251c2e3b2ba2f072f12856b2f3bfbbeb4e42b7edb83554d5a775537bffb",
-          "classifier": {
-            "category": {
-              "type": "choice",
-              "choice": "housekeeping",
-              "confidence": 1,
-              "probabilities": {
-                "api": 0,
-                "behavior": 0,
-                "guidance": 0,
-                "housekeeping": 1,
-                "mixed": 0,
-                "other": 0
-              }
-            },
-            "upgrade_trap": {
-              "type": "bool",
-              "bool": 0.08
-            }
-          },
-          "manually_flagged": false,
-          "resolved": "Only the frontmatter version changed from 25.6.2 to 25.6.4."
-        },
-        {
-          "key": "snapshot:upstream/ax-agent-optimize/SKILL.md",
-          "input_sha256": "b49c0b5430964a3f8043598d77793701027c5e8064a946e3972052eafb8bd86b",
-          "classifier": {
-            "category": {
-              "type": "choice",
-              "choice": "housekeeping",
-              "confidence": 1,
-              "probabilities": {
-                "api": 0,
-                "behavior": 0,
-                "guidance": 0,
-                "housekeeping": 1,
-                "mixed": 0,
-                "other": 0
-              }
-            },
-            "upgrade_trap": {
-              "type": "bool",
-              "bool": 0.07
-            }
-          },
-          "manually_flagged": false,
-          "resolved": "Only the frontmatter version changed from 25.6.2 to 25.6.4."
-        },
-        {
-          "key": "snapshot:upstream/ax-agent-rlm/SKILL.md",
-          "input_sha256": "123d9abecb2944d427c14a4510c0ca5be3a36b878a85df44592b61b87151ebb9",
-          "classifier": {
-            "category": {
-              "type": "choice",
-              "choice": "housekeeping",
-              "confidence": 1,
-              "probabilities": {
-                "api": 0,
-                "behavior": 0,
-                "guidance": 0,
-                "housekeeping": 1,
-                "mixed": 0,
-                "other": 0
-              }
-            },
-            "upgrade_trap": {
-              "type": "bool",
-              "bool": 0.08
-            }
-          },
-          "manually_flagged": false,
-          "resolved": "Only the frontmatter version changed from 25.6.2 to 25.6.4."
-        },
-        {
-          "key": "snapshot:upstream/ax-agent/SKILL.md",
-          "input_sha256": "83cd23b4d4d076797a563d5cf0080ff76f02a2a70283131a687833f8ababd161",
-          "classifier": {
-            "category": {
-              "type": "choice",
-              "choice": "housekeeping",
-              "confidence": 1,
-              "probabilities": {
-                "api": 0,
-                "behavior": 0,
-                "guidance": 0,
-                "housekeeping": 1,
-                "mixed": 0,
-                "other": 0
-              }
-            },
-            "upgrade_trap": {
-              "type": "bool",
-              "bool": 0.07
-            }
-          },
-          "manually_flagged": false,
-          "resolved": "Only the frontmatter version changed from 25.6.2 to 25.6.4."
-        },
-        {
-          "key": "snapshot:upstream/ax-ai/SKILL.md",
-          "input_sha256": "bcf7c07c3465f0228c65369569509ba8a2b9363caff40b94b2a31f6a0cf4a856",
-          "classifier": {
-            "category": {
-              "type": "choice",
-              "choice": "housekeeping",
-              "confidence": 1,
-              "probabilities": {
-                "api": 0,
-                "behavior": 0,
-                "guidance": 0,
-                "housekeeping": 1,
-                "mixed": 0,
-                "other": 0
-              }
-            },
-            "upgrade_trap": {
-              "type": "bool",
-              "bool": 0.09
-            }
-          },
-          "manually_flagged": false,
-          "resolved": "Only the frontmatter version changed from 25.6.2 to 25.6.4."
-        },
-        {
-          "key": "snapshot:upstream/ax-audio/SKILL.md",
-          "input_sha256": "ac7ac7fb49e1bdebda20a4e6f8e6a6fcf9fe1468989a1002e71d64bdbfdf1df2",
-          "classifier": {
-            "category": {
-              "type": "choice",
-              "choice": "housekeeping",
-              "confidence": 1,
-              "probabilities": {
-                "api": 0,
-                "behavior": 0,
-                "guidance": 0,
-                "housekeeping": 1,
-                "mixed": 0,
-                "other": 0
-              }
-            },
-            "upgrade_trap": {
-              "type": "bool",
-              "bool": 0.07
-            }
-          },
-          "manually_flagged": false,
-          "resolved": "Only the frontmatter version changed from 25.6.2 to 25.6.4."
-        },
-        {
-          "key": "snapshot:upstream/ax-flow/SKILL.md",
-          "input_sha256": "70060a116951cfb7aa2c7458b99eac6bef2ab839e8ca521a2e806343ff11691f",
-          "classifier": {
-            "category": {
-              "type": "choice",
-              "choice": "housekeeping",
-              "confidence": 1,
-              "probabilities": {
-                "api": 0,
-                "behavior": 0,
-                "guidance": 0,
-                "housekeeping": 1,
-                "mixed": 0,
-                "other": 0
-              }
-            },
-            "upgrade_trap": {
-              "type": "bool",
-              "bool": 0.07
-            }
-          },
-          "manually_flagged": false,
-          "resolved": "Only the frontmatter version changed from 25.6.2 to 25.6.4."
-        },
-        {
-          "key": "snapshot:upstream/ax-gen/SKILL.md",
-          "input_sha256": "f27035af5167cbaca6097331faccee1588bf87ad866144859b467fa991676cda",
-          "classifier": {
-            "category": {
-              "type": "choice",
-              "choice": "housekeeping",
-              "confidence": 1,
-              "probabilities": {
-                "api": 0,
-                "behavior": 0,
-                "guidance": 0,
-                "housekeeping": 1,
-                "mixed": 0,
-                "other": 0
-              }
-            },
-            "upgrade_trap": {
-              "type": "bool",
-              "bool": 0.08
-            }
-          },
-          "manually_flagged": false,
-          "resolved": "Only the frontmatter version changed from 25.6.2 to 25.6.4."
-        },
-        {
-          "key": "snapshot:upstream/ax-gepa/SKILL.md",
-          "input_sha256": "61d1504bef72f5f999c11bf0f11463f9655e8bc0719b6254b4092160ec90b7f1",
-          "classifier": {
-            "category": {
-              "type": "choice",
-              "choice": "housekeeping",
-              "confidence": 1,
-              "probabilities": {
-                "api": 0,
-                "behavior": 0,
-                "guidance": 0,
-                "housekeeping": 1,
-                "mixed": 0,
-                "other": 0
-              }
-            },
-            "upgrade_trap": {
-              "type": "bool",
-              "bool": 0.08
-            }
-          },
-          "manually_flagged": false,
-          "resolved": "Only the frontmatter version changed from 25.6.2 to 25.6.4."
-        },
-        {
-          "key": "snapshot:upstream/ax-llm/SKILL.md",
-          "input_sha256": "4933369ebadd3286149593b8ac468bb2f21db84f7ceff2f0d32feb8c75d9ba3f",
-          "classifier": {
-            "category": {
-              "type": "choice",
-              "choice": "housekeeping",
-              "confidence": 1,
-              "probabilities": {
-                "api": 0,
-                "behavior": 0,
-                "guidance": 0,
-                "housekeeping": 1,
-                "mixed": 0,
-                "other": 0
-              }
-            },
-            "upgrade_trap": {
-              "type": "bool",
-              "bool": 0.08
-            }
-          },
-          "manually_flagged": false,
-          "resolved": "Only the frontmatter version changed from 25.6.2 to 25.6.4."
-        },
-        {
-          "key": "snapshot:upstream/ax-mcp/SKILL.md",
-          "input_sha256": "75f169be339616f0ca78709c25e758da2c731ceb41a279981dd5f302bc7d8a17",
-          "classifier": {
-            "category": {
-              "type": "choice",
-              "choice": "housekeeping",
-              "confidence": 1,
-              "probabilities": {
-                "api": 0,
-                "behavior": 0,
-                "guidance": 0,
-                "housekeeping": 1,
-                "mixed": 0,
-                "other": 0
-              }
-            },
-            "upgrade_trap": {
-              "type": "bool",
-              "bool": 0.07
-            }
-          },
-          "manually_flagged": false,
-          "resolved": "Only the frontmatter version changed from 25.6.2 to 25.6.4."
-        },
-        {
-          "key": "snapshot:upstream/ax-playbook/SKILL.md",
-          "input_sha256": "7387b4bef47680de1adbfdc7fa473021ef52d26799d2deee773bb43e04bd47f5",
-          "classifier": {
-            "category": {
-              "type": "choice",
-              "choice": "housekeeping",
-              "confidence": 1,
-              "probabilities": {
-                "api": 0,
-                "behavior": 0,
-                "guidance": 0,
-                "housekeeping": 1,
-                "mixed": 0,
-                "other": 0
-              }
-            },
-            "upgrade_trap": {
-              "type": "bool",
-              "bool": 0.07
-            }
-          },
-          "manually_flagged": false,
-          "resolved": "Only the frontmatter version changed from 25.6.2 to 25.6.4."
-        },
-        {
-          "key": "snapshot:upstream/ax-refine/SKILL.md",
-          "input_sha256": "1da917be65a73d71495d7a2f26f0f89835c1d212a8b43d13a5dd12fcac81212a",
-          "classifier": {
-            "category": {
-              "type": "choice",
-              "choice": "housekeeping",
-              "confidence": 1,
-              "probabilities": {
-                "api": 0,
-                "behavior": 0,
-                "guidance": 0,
-                "housekeeping": 1,
-                "mixed": 0,
-                "other": 0
-              }
-            },
-            "upgrade_trap": {
-              "type": "bool",
-              "bool": 0.06
-            }
-          },
-          "manually_flagged": false,
-          "resolved": "Only the frontmatter version changed from 25.6.2 to 25.6.4."
-        },
-        {
-          "key": "snapshot:upstream/ax-signature/SKILL.md",
-          "input_sha256": "50372fbbbb2d68105086f25fb6f164898cb15b001805ebc77fda82ba39206c12",
-          "classifier": {
-            "category": {
-              "type": "choice",
-              "choice": "housekeeping",
-              "confidence": 1,
-              "probabilities": {
-                "api": 0,
-                "behavior": 0,
-                "guidance": 0,
-                "housekeeping": 1,
-                "mixed": 0,
-                "other": 0
-              }
-            },
-            "upgrade_trap": {
-              "type": "bool",
-              "bool": 0.07
-            }
-          },
-          "manually_flagged": false,
-          "resolved": "Only the frontmatter version changed from 25.6.2 to 25.6.4."
-        },
-        {
-          "key": "snapshot:upstream/ax-train/SKILL.md",
-          "input_sha256": "384243f15f9a1f0954e13f309cf074781efeeb9696619eaaaccc6acfefbe44e0",
-          "classifier": {
-            "category": {
-              "type": "choice",
-              "choice": "housekeeping",
-              "confidence": 1,
-              "probabilities": {
-                "api": 0,
-                "behavior": 0,
-                "guidance": 0,
-                "housekeeping": 1,
-                "mixed": 0,
-                "other": 0
-              }
-            },
-            "upgrade_trap": {
-              "type": "bool",
-              "bool": 0.08
-            }
-          },
-          "manually_flagged": false,
-          "resolved": "Only the frontmatter version changed from 25.6.2 to 25.6.4."
-        },
-        {
-          "key": "snapshot:upstream/ax-typesafe/SKILL.md",
-          "input_sha256": "971862aeddad080bc12903adb067c1d2ba9ef3b2f4fbdfe30563a558bcbdca7a",
-          "classifier": {
-            "category": {
-              "type": "choice",
-              "choice": "housekeeping",
-              "confidence": 1,
-              "probabilities": {
-                "api": 0,
-                "behavior": 0,
-                "guidance": 0,
-                "housekeeping": 1,
-                "mixed": 0,
-                "other": 0
-              }
-            },
-            "upgrade_trap": {
-              "type": "bool",
-              "bool": 0.07
-            }
-          },
-          "manually_flagged": false,
-          "resolved": "Only the frontmatter version changed from 25.6.2 to 25.6.4."
-        }
-      ]
-    },
-    "full_semantic_review": {
-      "scope": "No fresh full-source semantic review. Repartitioned exact source bytes and reviewed the four applicable release targets only. Classifier votes are triage, not independent acceptance. All four low-confidence mappings were adjudicated against tagged source or observed fixtures.",
-      "source_partition": {
-        "occurrences": 710,
-        "unique": 363,
-        "exact_duplicates": 347
-      },
-      "changed_target_review": [
-        {
-          "pr": 991,
-          "input_sha256": "ff3752d2b30e2ff6bb63f253693fc1be58b408dbce9dad4f5844fcaa122e6842",
-          "classifier": {
-            "mapping": {
-              "type": "choice",
-              "choice": "covered",
-              "confidence": 0.44,
-              "probabilities": {
-                "covered": 0.58,
-                "gap": 0.21,
-                "incorrect": 0.19,
-                "uncertain": 0.02
-              }
-            },
-            "overclaim": {
-              "type": "bool",
-              "bool": 0.59
-            }
-          },
-          "target": "references/llm.md#docker-session-output",
-          "case": "41-docker-session/framed-output",
-          "resolved": "Tagged decoder and published fixture agree: valid exec and log frames join in payload order, including split UTF-8. Plain and incomplete frames decode as the entire raw UTF-8 body. No daemon, shell, or generated port used."
-        },
-        {
-          "pr": 992,
-          "input_sha256": "b7d91b82595cb94e758365dd8c150be000f2a1ef1a11f1ca582f00e0e125de3f",
-          "classifier": {
-            "mapping": {
-              "type": "choice",
-              "choice": "covered",
-              "confidence": 0.63,
-              "probabilities": {
-                "covered": 0.72,
-                "gap": 0.19,
-                "incorrect": 0.07,
-                "uncertain": 0.02
-              }
-            },
-            "overclaim": {
-              "type": "bool",
-              "bool": 0.4
-            }
-          },
-          "target": "references/llm.md#migrating-from-2562-to-2564",
-          "resolved": "Tagged quickStart and llm snippets omit explicit keys; both clients resolve OPENAI_API_KEY and Rust also accepts OPENAI_APIKEY. Rust compile and C++ unset-key diagnosis are upstream evidence, not local runtime results."
-        },
-        {
-          "pr": 993,
-          "input_sha256": "7bfbe27d394b04b47869cbea562bb7641d71ca4690b6c9ae02efe0de61714f07",
-          "classifier": {
-            "mapping": {
-              "type": "choice",
-              "choice": "covered",
-              "confidence": 0.33,
-              "probabilities": {
-                "covered": 0.5,
-                "gap": 0.39,
-                "incorrect": 0.08,
-                "uncertain": 0.03
-              }
-            },
-            "overclaim": {
-              "type": "bool",
-              "bool": 0.19
-            }
-          },
-          "target": "references/train.md#generated-language-training-skills",
-          "resolved": "All five tagged routers reference their own new training skill. Website reference links preserve the single local entrypoint. The guides introduce no trainer API; generated step hosts and Python trainers remain distinct."
-        },
-        {
-          "pr": 995,
-          "input_sha256": "6c1b21b44ff7ba40c45f2484d857245b191f50869ec06fd4806def59a89a286c",
-          "classifier": {
-            "mapping": {
-              "type": "choice",
-              "choice": "covered",
-              "confidence": 0.52,
-              "probabilities": {
-                "covered": 0.64,
-                "gap": 0.29,
-                "incorrect": 0.06,
-                "uncertain": 0.01
-              }
-            },
-            "overclaim": {
-              "type": "bool",
-              "bool": 0.63
-            }
-          },
-          "target": "references/ai.md#openai-defaults-and-presets",
-          "case": "04-providers/openai-current-defaults",
-          "resolved": "Published TypeScript request fixture distinguishes Chat/no-model and preset model IDs, explicit old pins, direct Responses and Azure. Generated provider-profile defaults and retired-model status are cited with source scope. Documented the price shift from the upstream PR."
-        }
-      ]
-    },
-    "design_disclosure_review": {
-      "scope": "Release-specific route and claim boundaries only.",
-      "observed": [
-        "One TypeScript master directly links to 20 references.",
-        "Current migration links point to owning sections and focused fixtures.",
-        "Generated training links point to upstream web references, not installed skill paths.",
-        "25.6.2 and older acceptance remain historical."
-      ]
+      "older_ax_versions_in_guidance": 0,
+      "tagged_source_paths_resolved": true
     },
     "verification": {
       "commands": [
         {
-          "command": "bun install --no-env-file --cwd scripts --frozen-lockfile --ignore-scripts",
+          "command": "bun run --no-env-file --cwd scripts validate",
           "cwd": ".",
           "exit_code": 0,
-          "elapsed_s": 0.1402,
-          "stdout_sha256": "e797f9cce6cb9360d66597e68f2aed89a9586071ca714041da9c03879bf8a923",
-          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "gate": "scripts-frozen"
-        },
-        {
-          "command": "bun run --no-env-file --cwd scripts check",
-          "cwd": ".",
-          "exit_code": 0,
-          "elapsed_s": 0.6831,
-          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "stderr_sha256": "a8793797eb48164a668df863fc35462ae5a0312e8bbcdf021f7548b499bf1b35",
-          "gate": "scripts-check"
-        },
-        {
-          "command": "bun run --no-env-file --cwd scripts test:maintenance",
-          "cwd": ".",
-          "exit_code": 0,
-          "elapsed_s": 1.1102,
-          "stdout_sha256": "12adb3109edd0416db45cdb93d97ee2f854defa69d56c6a8b5960c6b8ffc0c8c",
-          "stderr_sha256": "10be0a0177308727761a6968bb5824784dcf97f44f8d2c3f3a13813958098913",
-          "gate": "maintenance"
+          "elapsed_s": 0.1838,
+          "stdout_sha256": "8d92d8761d1d311d6b9a95273bd2293bf1d2588418d9699ffabc63e79b637019",
+          "stderr_sha256": "4405699206171adfece431a0b18d19e121b6a55bcd00c51cfaa3d69a0170f400",
+          "gate": "structure"
         },
         {
           "command": "bun run --no-env-file --cwd scripts sources:check",
           "cwd": ".",
           "exit_code": 0,
-          "elapsed_s": 0.4911,
-          "stdout_sha256": "0ecd2de37745f5849d5e204775d389ad4539b597ad9746301740a1d3fab7ae06",
+          "elapsed_s": 0.91,
+          "stdout_sha256": "e3c465b8fb974ff9c34181078d863cb6e382b3aa0253caf575dbc653b35e6339",
           "stderr_sha256": "f1527c23fe79ddb59638b6f2821aa62ddb78f5cbf7b49eb05f58a8b8a4f8cbf3",
-          "gate": "sources-check"
-        },
-        {
-          "command": "bun run --no-env-file --cwd scripts validate",
-          "cwd": ".",
-          "exit_code": 0,
-          "elapsed_s": 0.2575,
-          "stdout_sha256": "fb5ce65d7ad51b87f6fd33b0e5d65f76a6b3e1bde408b893b9447cdfc3231e1d",
-          "stderr_sha256": "4405699206171adfece431a0b18d19e121b6a55bcd00c51cfaa3d69a0170f400",
-          "gate": "validate"
-        },
-        {
-          "command": "env AX_SKIP_SKILL_INSTALL=1 bun install --no-env-file --frozen-lockfile --ignore-scripts",
-          "cwd": "skills/ax-skills/examples",
-          "exit_code": 0,
-          "elapsed_s": 0.0895,
-          "stdout_sha256": "df91ab955e7198aa24c42c36ba5dd521635941d39a46baf1e1339c7cdf84d21f",
-          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "gate": "frozen-install"
-        },
-        {
-          "command": "bun run --no-env-file check",
-          "cwd": "skills/ax-skills/examples",
-          "exit_code": 0,
-          "elapsed_s": 1.708,
-          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "stderr_sha256": "d13c8438f45c74cb58f160f51f13a3253dde6f128694182c21b3a31078869d56",
-          "gate": "strict-check"
-        },
-        {
-          "command": "bun run --no-env-file list",
-          "cwd": "skills/ax-skills/examples",
-          "exit_code": 0,
-          "elapsed_s": 0.3305,
-          "stdout_sha256": "423927fee046184db557b97c48888d730a16d77900dcc35db0feb8af165ff3f7",
-          "stderr_sha256": "477ff7531370cc8edff4a5201619f1f5e75c1d5d1ac4ce02d61d932e1c39ae7f",
-          "gate": "cli-list"
-        },
-        {
-          "command": "bun run --no-env-file offline",
-          "cwd": "skills/ax-skills/examples",
-          "exit_code": 0,
-          "elapsed_s": 13.8989,
-          "stdout_sha256": "d074dd5991f541dfc6b4691380a76808d50bdbd876ed4d8584713ccc3811e4bc",
-          "stderr_sha256": "222d799595ca6cd1038fa0184e0a13ea5d3ede1f911a13930d37d10d3ca5ed5f",
-          "gate": "offline-bun"
-        },
-        {
-          "command": "bun run --no-env-file setup:sqlite:prebuilt",
-          "cwd": "skills/ax-skills/examples",
-          "exit_code": 0,
-          "elapsed_s": 0.3379,
-          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "stderr_sha256": "f99c386f1141cfc09004242d337962d614d1f8b6a0b367aea9ac8c1e964a639f",
-          "gate": "sqlite-setup"
-        },
-        {
-          "command": "bun run --no-env-file offline:node",
-          "cwd": "skills/ax-skills/examples",
-          "exit_code": 0,
-          "elapsed_s": 1.7426,
-          "stdout_sha256": "fa6ae3dbe5f8066958a1860ed400780cac56abfc00c3bee4750d3ba8c92c598f",
-          "stderr_sha256": "1e637edede20565252400fb5a18aa581ab8f33616c41f2ccc726d00d9c62f31a",
-          "gate": "offline-node"
-        },
-        {
-          "command": "bun run --no-env-file build:browser",
-          "cwd": "skills/ax-skills/examples",
-          "exit_code": 0,
-          "elapsed_s": 0.2531,
-          "stdout_sha256": "098cc53585ac5d0f650e5d013c8897ee6115bb1b0a1ede13f5e517049d050db3",
-          "stderr_sha256": "ca5d824799ed65713b653ab3707efcbc50a0c5693e80d4abc512aed1316cdcf2",
-          "gate": "browser-build"
-        },
-        {
-          "command": "bun run --no-env-file offline 04-providers 41-docker-session/framed-output",
-          "cwd": "skills/ax-skills/examples",
-          "exit_code": 0,
-          "elapsed_s": 0.5845,
-          "stdout_sha256": "43829795f2a210cdf789781f8cef722ab7f01f0d57837c1e57b4190cdde58fda",
-          "stderr_sha256": "9dd3755dd82bda79d5227f783d85fcd795ef5035c21cecabbb2ae4109c705f2d",
-          "gate": "delta-bun"
+          "gate": "source"
         },
         {
           "command": "env DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 bunx --no-env-file --bun skills@latest add ./skills/ax-skills --list --no-config",
           "cwd": ".",
           "exit_code": 0,
-          "elapsed_s": 1.5926,
+          "elapsed_s": 0.264,
           "stdout_sha256": "e0cc23a032a53e947fa316ce8c629b03f8eaa118ed67a923dcdc9e2274002174",
           "stderr_sha256": "b17e7d1ebdbf4f86ab3481a0355d53a2bc425a2d93414a2b4abf5a0591256eab",
-          "gate": "local-skill"
+          "gate": "discovery"
         },
         {
-          "command": "lsp diagnostics --file skills/ax-skills/examples/04-providers.ts",
-          "cwd": ".",
+          "command": "bun run --no-env-file list",
+          "cwd": "skills/ax-skills/examples",
           "exit_code": 0,
-          "elapsed_s": 18.764,
-          "stdout_sha256": "a12b7cb43c9d9134b5bb1b35e9096b66775d9e92e7611d1cc92b02edd6782a87",
-          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "gate": "lsp-providers"
-        },
-        {
-          "command": "lsp diagnostics --file skills/ax-skills/examples/41-docker-session.ts",
-          "cwd": ".",
-          "exit_code": 0,
-          "elapsed_s": 0.1364,
-          "stdout_sha256": "a12b7cb43c9d9134b5bb1b35e9096b66775d9e92e7611d1cc92b02edd6782a87",
-          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "gate": "lsp-docker"
+          "elapsed_s": 0.2168,
+          "stdout_sha256": "b55a71ce9f3dbcd7ad9931b4ad7a0b1a08b4c62cf86a2fe47140423e14d49499",
+          "stderr_sha256": "477ff7531370cc8edff4a5201619f1f5e75c1d5d1ac4ce02d61d932e1c39ae7f",
+          "gate": "index"
         }
       ],
       "cli_accounting": {
         "modules": 41,
-        "declared_cases": 271,
-        "executed_cases": 271,
-        "passed_cases": 271,
-        "bun": 268,
-        "node": 3,
-        "modelHTTP": 0,
-        "fixtureHTTP": 206,
-        "fixtureLoopbackConnections": 0
+        "declared_cases": 271
       },
-      "maintenance": {
-        "passed": 72,
-        "failed": 0
+      "exact_case_routes": 40,
+      "local_skill": {
+        "name": "ax-skills",
+        "count": 1
       },
-      "editor_diagnostics": {
-        "04-providers.ts": "OK",
-        "41-docker-session.ts": "OK"
-      },
-      "browser": {
-        "scope": "Bun build; no live browser inference.",
-        "artifact": "skills/ax-skills/examples/browser/dist/chrome-ai.js",
-        "sha256": "d80a182dd68087a3d61e1caa195c2fa6a048a34f9a36b4a70c95c44ffdc03777"
-      },
-      "integration_findings": [
-        {
-          "finding": "Structural validator rejected direct generated SKILL.md source paths in the local guide.",
-          "resolution": "Link to public upstream reference pages; validate again. Do not weaken the install boundary."
-        }
-      ]
-    },
-    "limits": [
-      "Both offline lanes passed. No live providers, Docker daemon, browser model, trainers, or generated-language runtime tests were run.",
-      "Fixture HTTP includes injected transports and local loopback HTTP handled by the guarded fetch path. Zero model HTTP does not establish zero network activity or proof of general egress isolation.",
-      "The browser gate builds the browser entry; it does not qualify real Chrome model inference.",
-      "Only tagged files, specializations and exact package artifacts were checked for the generated libraries. The local repo does not require Python for maintenance or verification."
-    ]
+      "existing_offline_receipt": {
+        "execution_inputs_match": true,
+        "path": "skills/ax-skills/assets/examples-audit.json"
+      }
+    }
   }
 }

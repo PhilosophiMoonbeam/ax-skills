@@ -1,6 +1,6 @@
 # AxAgent Observability
 
-Use for execution admission, runtime visibility, usage accounting, progress, callbacks, logs, and traces in `@ax-llm/ax`. Source API snapshot: 25.6.4. See [agent authoring](agent.md), [RLM execution and replay](agent-rlm.md), and [memory and skills](agent-memory-skills.md).
+Use for execution admission, runtime visibility, usage accounting, progress, callbacks, logs, and traces in `@ax-llm/ax`. Source API snapshot: 25.6.6. See [agent authoring](agent.md), [RLM execution and replay](agent-rlm.md), and [memory and skills](agent-memory-skills.md).
 
 ## Choose the smallest hook
 
@@ -55,13 +55,11 @@ In TypeScript, register `axGlobals.beforeExecution` once at application startup.
 - **Nested work and streams.** An allowed outer program does not authorize nested programs or model calls. Each reached boundary checks again; a cache hit still needs program approval but skips work behind the hit. Gen, Agent, and Flow `streamingForward()` check when iteration begins, not when the iterator is created. Agent streams only its responder; Flow delegates to `forward()` and emits one final delta. A standard streaming `chat()` checks before opening the stream, not per chunk. See [Native OpenAI sessions](ai.md#native-openai-sessions) for checks on session response requests and steering.
 - **Attribution precedence.** For a checked operation the selected AI service's `usageContext` is the low-priority default, then program construction options, then run options. Later top-level fields win; `attributes` merges by key, with later values winning for duplicate keys. Direct base methods merge service defaults with their call options. Attribute requests using authenticated server identity, not user-provided IDs or model arguments. Keep result caches scoped to the applicable tenant, user, and policy; the guard does not partition the cache.
 - **Flow and agent propagation.** Flow merges factory and forward context, then overlays `.execute(..., { options: { usageContext } })` for that node. A built-in child program treats this merged context as its run options, over its own constructor defaults; a node AI override supplies that service's defaults. Agent passes run attribution through distiller, executor, and responder work. Built-in `llmQuery` merges parent context with recursion options, and agent-managed context-map upkeep receives the run context and path.
-- **Tool handlers and wrappers.** Agent runtime tool handlers receive program/run attribution in `extra?.usageContext`, not the service-enriched guard context. The field exists on the shared handler type, but AxGen's built-in tool dispatcher does not forward it in 25.4.14. `AxFlow.toFunction()` uses `extra.ai` without forwarding `extra.usageContext`. Bind trusted attribution in host code and pass it explicitly to any further calls that a handler makes.
+- **Tool handlers and wrappers.** Agent runtime tool handlers receive program/run attribution in `extra?.usageContext`, not the service-enriched guard context. AxGen's built-in dispatcher passes `usageContext` from its dispatch options to handlers that accept the extra argument. `AxFlow.toFunction()` uses `extra.ai` without forwarding `extra.usageContext`. Bind trusted attribution in host code and pass it explicitly to any further calls that a handler makes. See [generator dispatch](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/dsp/functions.ts) and the [Flow wrapper](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/flow/flow.ts).
 - **Scope.** Service checks cover the standard Ax base methods, not an arbitrary `AxAIService` implementation or every dedicated provider API. Check the actual route, including wrappers and provider-specific sessions. There is no `tool` operation: enforce authorization and idempotency at the host tool boundary. Use the guard for admission, `rateLimiter` for model-execution scheduling, and [`onUsage`](#centralized-usage-observer) for non-awaited, fail-open, post-use telemetry. Counting guard calls is not a hard per-retry request or billing tally.
 - **Denial.** Treat `AxExecutionDeniedError` as a local policy decision, not a reason to retry or switch providers. Ordinary AxGen and balancer retries do not classify it as transient. Do not assume every wrapper surfaces it unmodified: the agent can discard failures in best-effort context-map upkeep, and the AI router's already-entered media fallback loop catches errors from fallback candidates, including a denial. A denial protects the operation it blocks; it does not undo earlier or concurrent work.
 
-**Batch audio scope in TypeScript 25.4.14.** The `speak` and `transcribe` events are not a contract for every provider exposing those methods. [`AxBaseAI`](https://github.com/ax-llm/ax/blob/d11752fa300a5f3790f14ff89b4f057a3ba37897/src/ax/ai/base.ts#L1087-L1141) checks before calling the corresponding implementation method. [Gemini](https://github.com/ax-llm/ax/blob/d11752fa300a5f3790f14ff89b4f057a3ba37897/src/ax/ai/google-gemini/api.ts#L2510-L2523) inherits both checks: its [transcription](https://github.com/ax-llm/ax/blob/d11752fa300a5f3790f14ff89b4f057a3ba37897/src/ax/ai/google-gemini/api.ts#L813) and [speech](https://github.com/ax-llm/ax/blob/d11752fa300a5f3790f14ff89b4f057a3ba37897/src/ax/ai/google-gemini/api.ts#L892) methods live on the implementation. [OpenAI Chat batch methods](https://github.com/ax-llm/ax/blob/d11752fa300a5f3790f14ff89b4f057a3ba37897/src/ax/ai/openai/api.ts#L1173-L1240), [OpenAI-compatible Chat profile batch methods](https://github.com/ax-llm/ax/blob/d11752fa300a5f3790f14ff89b4f057a3ba37897/src/ax/ai/provider_profiles.ts#L1006-L1114) where supported, and [Meta Muse Voice batch transcription](https://github.com/ax-llm/ax/blob/d11752fa300a5f3790f14ff89b4f057a3ba37897/src/ax/ai/provider_profiles.ts#L1324-L1397) override the base methods and dispatch without those checks. The [`ai()` wrapper forwards both calls](https://github.com/ax-llm/ax/blob/d11752fa300a5f3790f14ff89b4f057a3ba37897/src/ax/ai/wrap.ts#L507-L519); it does not add admission.
-
-For an unguarded audio route, authenticate and authorize in the host before issuing the audio request. A Gen or Agent entry check does not separately admit preprocessing transcription or output synthesis. See [audio admission](audio.md#batch-audio-admission) for placement and the distinction from realtime turns.
+**Batch audio scope.** The base `speak` and `transcribe` checks cover Gemini batch methods, not every provider exposing those methods. OpenAI Chat and the supported OpenAI-compatible Chat implementations override the base route; Meta Muse Voice batch transcription also requires host admission. Authenticate and authorize unguarded audio requests in the host before dispatch. A Gen or Agent entry check does not separately admit preprocessing transcription or output synthesis. See [batch audio admission](audio.md#batch-audio-admission) for exact routes and the distinction from realtime turns.
 
 For example, require identity on covered operations and set the feature once on the generator. Supply `auth` from authenticated server middleware; this check verifies attribution is present, not that an identity was authenticated.
 
@@ -87,9 +85,17 @@ function runSupport(
 }
 ```
 
-Local TypeScript cases: [`15-observability/attributed-execution-guard`](../examples/15-observability.ts) and [`16-flow/execution-guard-before-cache`](../examples/16-flow.ts). For language-specific names and evidence scope, see [Generated 25.4.14 contracts](llm.md#generated-25414-contracts).
+Local TypeScript cases: [`15-observability/attributed-execution-guard`](../examples/15-observability.ts) and [`16-flow/execution-guard-before-cache`](../examples/16-flow.ts). See the [TypeScript guard implementation](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/ai/executionGuard.ts).
 
-Tagged source: [guard](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/ai/executionGuard.ts), [attribution merge](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/ai/usage.ts), [Gen](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/dsp/generate.ts), [Gen tool dispatch](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/dsp/functions.ts#L336-L384), [Flow](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/flow/flow.ts), [agent pipeline](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/agent/agentInternal/pipelineForward.ts), [agent tool dispatch](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/agent/agentInternal/runtimeGlobals.ts#L226-L235), [AI base methods](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/ai/base.ts), and [router](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/ai/router.ts#L392-L437).
+The generated bindings also expose a process-wide, attributed execution guard. Set it at application startup; use the same setter to clear it. The TypeScript cases above do not exercise the generated bindings or establish provider-route parity.
+
+| Binding | Setter | Clear |
+| --- | --- | --- |
+| [Python](https://github.com/ax-llm/ax/blob/25.6.6/packages/python/axllm/__init__.py) | `set_before_execution` | `set_before_execution(None)` |
+| [C++](https://github.com/ax-llm/ax/blob/25.6.6/packages/cpp/axllm/axllm.hpp) | `axllm::set_before_execution` | `axllm::set_before_execution({})` |
+| [Rust](https://github.com/ax-llm/ax/blob/25.6.6/packages/rust/src/lib.rs) | `set_before_execution` | `set_before_execution(None)` |
+| [Go](https://github.com/ax-llm/ax/blob/25.6.6/packages/go/axllm.go) | `axllm.SetBeforeExecution` | `axllm.SetBeforeExecution(nil)` |
+| [Java](https://github.com/ax-llm/ax/blob/25.6.6/packages/java/dev/axllm/ax/AxGlobals.java) | `AxGlobals.setBeforeExecution` | `AxGlobals.setBeforeExecution(null)` |
 
 ## Centralized usage observer
 
@@ -199,13 +205,13 @@ actorTurnCallback?: (turn: {
 
 - `code` is normalized actor-generated JavaScript, not a record of executed statements; `stage` identifies distiller/executor. A pause can leave part of the submitted code unexecuted.
 - `result` is the raw runtime return when available. On a pause it can be `undefined` or carry the runtime's pause value; it is not the last successful tool result. `output` is the processed action-log text, including bounded observations on a pause, not raw stdout. A recognized observation pause is not itself an error. Object replay preserves values shared by sibling keys or arrays, within its depth and size limits; ancestor back-references become `[Circular]`. See [shared-reference serialization](agent-rlm.md#shared-references-are-not-cycles) and the [serialization regression](../examples/32-executor-context.ts).
-- `executorResult` is the full current-stage actor payload; the historical name remains for compatibility.
+- `executorResult` is the full current-stage actor payload.
 - `isError` marks execution paths treated as errors; `usage` covers this actor turn only. `model` is populated when explicitly set by `executorModelPolicy`.
 - `thought` exists only if the underlying `AxGen` call enabled `showThoughts` and the provider returned that field.
 - `chatLogMessages` is the raw turn ChatML conversation and is populated only when the callback is set.
 - `actionLogEntryCount` and `guidanceLogEntryCount` are live sizes after turn processing, including resumed runs.
 - The top-level callback is executor-owned, not an all-stage observer. Child agents in `functions: [...]` need their own callback for internal executor turns; parent `onFunctionCall` observes the parent-side child invocation.
-- Unlike fail-open `onContextEvent`, runtime `onFunctionCall`, and global usage observation, `actorTurnCallback` is awaited without a failure guard. Catch telemetry-sink failures inside this callback if the run must continue. Source: [25.4.13 source map](https://unpkg.com/@ax-llm/ax@25.4.13/index.js.map), `../agent/agentInternal/actorLoopTurn.ts:435–454,497–521,580–599`; the [observer failure control](../examples/32-executor-context.ts) contrasts the two paths.
+- Unlike fail-open `onContextEvent`, runtime `onFunctionCall`, and global usage observation, `actorTurnCallback` is awaited without a failure guard. Catch telemetry-sink failures inside this callback if the run must continue. The [observer failure control](../examples/32-executor-context.ts) contrasts the two paths.
 
 ```typescript
 const supportAgent = agent('query:string -> answer:string', {
@@ -241,7 +247,7 @@ Measure advisory-hint usefulness by joining each forward's `relevance_ranking.sh
 
 Prompt `contextPressure` is intentionally only `ok`, `watch`, or `critical` plus one short instruction. Character-based metrics are provider-neutral; read the callback rather than scraping actor prompts. Compaction events describe replay rendering, not a once-per-action audit log. `onContextEvent` is fail-open; do not treat it as a durable trace. See [RLM Context Policy Presets](agent-rlm.md#context-policy-presets) for behavior configuration.
 
-Exact source: [25.4.13 package source map](https://unpkg.com/@ax-llm/ax@25.4.13/index.js.map), embedded `../agent/contextEvents.ts:35–48` (event), `../agent/contextManager.ts:766–813,1828–1853` (older replay), `../agent/agentInternal/actorLoopTurn.ts:269–278,566–590` (emission and turn payload), and `../agent/agentInternal/runtimeExecutionHelpers.ts:98–139,160–189` (pause result).
+See the [context event types](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/agent/contextEvents.ts) and [actor turn implementation](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/agent/agentInternal/actorLoopTurn.ts).
 
 ```typescript
 const supportAgent = agent('query:string -> answer:string', {
@@ -304,7 +310,7 @@ onFunctionCall?: (call: {
 
 `name` is bare (`'lookupOrder'`); `qualifiedName` is actor-visible/namespaced (`'tools.lookupOrder'`) or equals `name` for unnamespaced globals. `args` is the resolved positional/named argument object. The source classifies caller-registered `functions` as `'external'` and agent-injected globals (child agents, `discover`, `recall`, `used`) as `'internal'`. Callback exceptions are swallowed and cannot break the actor loop. Do not use the DSP hook for runtime calls or let telemetry-hook failures break runs.
 
-Compare turn `code` with `output` and observed calls to diagnose a pause. The observation gate blocks subsequent tool/child calls before dispatch, so their presence in submitted code does not count as a call. Paused replay omits submitted code and uses recorded call names where available. `onFunctionCall` alone does not prove success, a side effect, or complete telemetry. Source: the [25.4.13 package source map](https://unpkg.com/@ax-llm/ax@25.4.13/index.js.map), embedded `../agent/agentInternal/runtimeGlobals.ts:156–161,203–244,696–815` and `../agent/contextManager.ts:468–479,1759–1767`.
+Compare turn `code` with `output` and observed calls to diagnose a pause. The observation gate blocks subsequent tool/child calls before dispatch, so their presence in submitted code does not count as a call. Paused replay omits submitted code and uses recorded call names where available. `onFunctionCall` alone does not prove success, a side effect, or complete telemetry. See the [runtime bindings](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/agent/agentInternal/runtimeGlobals.ts) and [replay rendering](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/agent/contextManager.ts).
 
 ## Chat logs, usage, and traces
 
@@ -312,7 +318,7 @@ AxAgent exposes actor and responder subprograms, but its reporting methods have 
 
 ### `getChatLog()`
 
-This returns a flat `AxChatLogEntry[]` instance view, not a guaranteed full history of all completed provider requests. The coordinator returns `pipelineFlow.getChatLog()` immediately when that snapshot is nonempty; only an empty flow log triggers reconstruction from distiller, executor, and responder program logs. `getTraces()` similarly prefers nonempty flow traces over stage-program fallback. Source: [25.4.13 source map](https://unpkg.com/@ax-llm/ax@25.4.13/index.js.map), `../agent/agentInternal/coordinator.ts:693–715` (`getChatLog()`) and `606–616` (`getTraces()`).
+This returns a flat `AxChatLogEntry[]` instance view, not a guaranteed full history of all completed provider requests. The [coordinator](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/agent/agentInternal/coordinator.ts) returns `pipelineFlow.getChatLog()` immediately when that snapshot is nonempty; only an empty flow log triggers reconstruction from distiller, executor, and responder program logs. `getTraces()` similarly prefers nonempty flow traces over stage-program fallback.
 
 Each available entry represents a normalized model round trip and can contain sensitive prompts and responses. Optional `name` identifies its producing program; `stage`, when present, distinguishes `ctx` from `task`. Correlate `remoteRequestId` and `remoteId` with actual completed provider requests, then explicitly report requests missing from this view. A normal run can omit completed requests, including distiller requests; do not infer all-stage coverage from a nonempty log or require a fixed entry count. There is no public `getStagedChatLog()` in this SDK.
 

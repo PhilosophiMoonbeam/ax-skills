@@ -1,6 +1,6 @@
 # Core AxAgent Construction and Runtime Contracts
 
-Use for `agent(...)`, ordinary tool-using assistants, identity, child delegation, namespaced functions, discovery, `bubbleErrors`, host-side completion, clarification, and public run/state APIs. Generate the smallest correct factory-based shape and copyable code; do not add tutorial prose unless requested. Source API snapshot: `@ax-llm/ax` 25.6.4.
+Use for `agent(...)`, ordinary tool-using assistants, identity, child delegation, namespaced functions, discovery, `bubbleErrors`, host-side completion, clarification, and public run/state APIs. Generate the smallest correct factory-based shape and copyable code; do not add tutorial prose unless requested. Source API snapshot: `@ax-llm/ax` 25.6.6.
 
 ## Choose the Agent Shape
 
@@ -19,7 +19,7 @@ Use for `agent(...)`, ordinary tool-using assistants, identity, child delegation
 | Weight training, SFT rows, training turn records or agent step serving | [Training](train.md) |
 | MCP clients, native modules, transports, authentication, catalogs, subscriptions, tasks, Apps, server handlers, recording/replay, or event-driven wake/resume | [MCP](mcp.md); [event runtime](event-runtime.md) covers wake/resume orchestration |
 
-For Typesafe/Jev decisions, keep a generative model for the actor's tools, code, and prose; invoke Typesafe as a separate decision step. Jev cannot supply a general tool-using actor's output contract. See [Typesafe](typesafe.md) for supported signatures/native questions. Original remote guidance remains at [ax-typesafe.md](https://github.com/ax-llm/ax/blob/main/src/ax/skills/ax-typesafe.md); local guidance is the companion reference, not a separately required skill.
+For Typesafe/Jev decisions, keep a generative model for the actor's tools, code, and prose; invoke Typesafe as a separate decision step. Jev cannot supply a general tool-using actor's output contract. See [Typesafe](typesafe.md) for supported signatures/native questions.
 
 ## Defaults and Execution Constraints
 
@@ -29,10 +29,10 @@ For Typesafe/Jev decisions, keep a generative model for the actor's tools, code,
 - Prefer namespaced functions, e.g. `utils.search(...)` and `kb.find(...)`.
 - Delegate through explicit child agents in `functions`, not recursive `llmQuery(...)`.
 - Actor responses must contain one executable program. Multiple fenced code blocks reject the entire turn without executing any block; the runtime asks for one program. This applies to text and structured JSON responses, with LF or CRLF line endings.
-- JavaScript actor code uses the `javascriptCode` wire key; other runtimes derive their own code field. Structured handling uses `json_schema` where supported, or a validated `json_object` for a compatible singleton string/code field when the selected model advertises that mode. The 25.4.13 native DeepSeek rules for `deepseek-flash` (V4.1 Flash), `deepseek-v4-pro` and legacy `deepseek-v4-flash` advertise function-only structured output, not a tool-free JSON-object actor path. See [DeepSeek Notes](ai.md#deepseek-notes) and the [25.4.13 source map](https://unpkg.com/@ax-llm/ax@25.4.13/index.js.map), `../ai/provider_profiles.generated.ts:739–781`.
+- JavaScript actor code uses the `javascriptCode` wire key; other runtimes derive their own code field. Structured handling uses `json_schema` where supported, or a validated `json_object` for a compatible singleton string/code field when the selected model advertises that mode. Consult [DeepSeek Notes](ai.md#deepseek-notes) for native DeepSeek model capabilities; do not assume support for a tool-free JSON-object actor path.
 - Keep same-turn actor [cutoff recovery](agent-rlm.md#actor-output-cutoff-versus-runtime-replay-truncation) separate from runtime execution, generic generation retries and `maxTurns`. For generated ports, see [generated-runtime scope](agent-rlm.md#generated-runtime-scope).
 - Use sufficiently fresh evidence, not a console-per-turn rule. Continue deterministically when evidence is sufficient; read new inspection or discovery feedback before guarded actions. Obtain needed evidence through available, authorized capabilities before asking for clarification. See [RLM actor rules](agent-rlm.md#rlm-actor-code-rules).
-- Preserve original task instructions and conditions; enrich only contextual facts, not requirements. The [bundled stage prompts](agent-rlm.md#mental-model) now say so. This is prompt policy, not semantic validation or permission: host authorization still determines allowed effects.
+- Preserve original task instructions and conditions; enrich only contextual facts, not requirements. This is [stage prompt policy](agent-rlm.md#mental-model), not semantic validation or permission: host authorization determines allowed effects.
 
 ### Direct-response default
 
@@ -208,11 +208,11 @@ const snippets = await kb.findSnippets({ topic: 'severity' });
 - Set `.resultPolicy('data')` (or `AxFunction.resultPolicy: 'data'` on a plain function definition) only when the documented successful return value can be consumed deterministically without interpreting fresh prose, caveats, or instructions. Describe argument constraints and return fields/allowed values in the schema and descriptions; inline and discovered docs carry those details. Successful `data` calls can chain or finish in one turn. Failures still produce evidence; this option does not relax handler validation, authorize effects, or change AxGen's native tool loop.
 - For independently known arguments to non-native executor tools, use the [executor `batch(...)` primitive](agent-rlm.md#executor-batches), not concurrent generated calls that bypass the normal observation sequence. Exclude active native background tools and use their results from the native loop.
 
-See the [25.4.14 declarations](https://unpkg.com/@ax-llm/ax@25.4.14/index.d.ts) (`AxFunction`, `AxFunctionBuilder`) and [tagged actor dispatch](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/agent/agentInternal/runtimeGlobals.ts#L156-L270).
+See `AxFunction` and `AxFunctionBuilder` in the [TypeScript declarations](https://unpkg.com/@ax-llm/ax@25.6.6/index.d.ts).
 
 ### Handler usage attribution
 
-A TypeScript host function can read `extra?.usageContext` in `.handler((args, extra) => ...)`. The [handler type](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/ai/types.ts#L417-L428) makes it optional. [Agent runtime dispatch](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/agent/agentInternal/runtimeGlobals.ts#L217-L235) passes run attribution and the qualified `executionPath` separately from actor-authored arguments, including for batched tools that dispatch through the same wrapper. [AxGen function dispatch](https://github.com/ax-llm/ax/blob/25.4.14/src/ax/dsp/functions.ts#L192-L219) also forwards its options' `usageContext` to handlers that accept the extra argument; that path does not imply an actor `protocol`. These are dispatch scopes, not a guarantee that every tool, custom runtime, or generated package supplies the same metadata. Set attribution from trusted application context, not model arguments; it is not itself authorization. See [Global execution guard](agent-observability.md#global-execution-guard) for admission, propagation, and denial behavior.
+A TypeScript host function can read optional `extra?.usageContext` in `.handler((args, extra) => ...)`. [Agent runtime dispatch](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/agent/agentInternal/runtimeGlobals.ts) passes run attribution and the qualified `executionPath` separately from actor-authored arguments, including for batched tools. AxGen function dispatch can also forward `usageContext` without an actor `protocol`. Do not assume every tool, custom runtime, or generated package supplies the same metadata. Set attribution from trusted application context, not model arguments; it is not itself authorization. See [Global execution guard](agent-observability.md#global-execution-guard).
 
 ## Grouped Function Modules
 
@@ -246,17 +246,17 @@ const parent = agent('query:string -> answer:string', {
 - `alwaysInclude: true` keeps the group's full callable definitions inline even with discovery enabled.
 - Keep `functions` entirely flat or entirely grouped; runtime validation rejects mixed plain entries and groups.
 - Flat lists accept `fn(...)` tools and child agents directly. Groups contain callable entries; expose a child using `childAgent.getFunction()`.
-- `relevanceRanking` is on by default; set `false` to opt out. A deterministic local ranker adds an advisory `### Likely Relevant` shortlist to the executor turn as a dynamic, non-cached field, leaving cached prompts byte-stable. Upstream reports successful small/frontier-model evaluations and generated-language parity; neither is a TypeScript runtime guarantee. See [memory and skills](agent-memory-skills.md) for details and [observability](agent-observability.md) for the `relevance_ranking` context event.
+- `relevanceRanking` is on by default; set `false` to opt out. A deterministic local ranker adds an advisory `### Likely Relevant` shortlist to the executor turn as a dynamic, non-cached field, leaving the cached content unchanged. See [memory and skills](agent-memory-skills.md) for details and [observability](agent-observability.md) for the `relevance_ranking` context event.
 
 ### Agent authoring option boundaries
 
-Use the [25.6.4 TypeScript declarations](https://unpkg.com/@ax-llm/ax@25.6.4/index.d.ts) for new code: `AxAgentFunctionGroup` requires `namespace` and `title`, `AxAgentFunctionExample` requires `code`, and `functionDiscovery` takes a boolean. Do not use JavaScript tolerance to omit required fields or pass truthy strings.
+Use the [25.6.6 TypeScript declarations](https://unpkg.com/@ax-llm/ax@25.6.6/index.d.ts) for new code: `AxAgentFunctionGroup` requires `namespace` and `title`, `AxAgentFunctionExample` requires `code`, and `functionDiscovery` takes a boolean. Do not use JavaScript tolerance to omit required fields or pass truthy strings.
 
 - A missing or nullish group `title` in an untyped call falls back to the trimmed namespace in discovery docs. An explicitly blank title is rejected: `Agent function group "<namespace>" must define a non-empty title`.
 - A missing or blank group namespace is rejected: `Agent function group namespace must be a non-empty string`. The flat tool default `utils` does not apply.
 - Missing, non-string, or blank example `code` is rejected: `Agent function "<name>" example at index <index> must define non-empty code` (zero-based index).
 
-These are TypeScript runtime behaviors from [PR #945](https://github.com/ax-llm/ax/pull/945), not new optional types. The generated ports retain looser handling of missing group namespaces and missing example code. The Bun offline case `09-agents/authoring-option-boundaries` in [agent examples](../examples/09-agents.ts) checks the TypeScript actor catalog and both missing-field errors without provider calls.
+These are TypeScript runtime behaviors, not optional public types. Do not depend on the same errors in generated bindings. The offline `09-agents/authoring-option-boundaries` case in [agent examples](../examples/09-agents.ts) checks the TypeScript actor catalog and both missing-field errors.
 
 ## Native MCP/UCP Attachment and Inheritance
 
@@ -357,7 +357,7 @@ if (savedState) {
 
 - `.question`: user-facing question text; `.clarification`: normalized structured payload; `.getState()`: continuation state captured at throw time.
 - Agent `getState()` / `setState(...)` export/restore instance continuation state.
-- Clarification can originate in either actor. Distiller clarification skips executor and responder and captures the distiller's continuation state (including its runtime bindings when export succeeds); executor clarification skips the responder and captures executor state. Restore the error's state rather than assuming agent-level `getState()` is from the stage that asked. See the [25.4.13 source map](https://unpkg.com/@ax-llm/ax@25.4.13/index.js.map), `../agent/agentInternal/actorLoop.ts:520–557` and `pipelineForward.ts:141–148,603–605,703–705`.
+- Clarification can originate in either actor. Distiller clarification skips executor and responder and captures the distiller's continuation state (including its runtime bindings when export succeeds); executor clarification skips the responder and captures executor state. Restore the error's state rather than assuming agent-level `getState()` is from the stage that asked.
 - `test(...)` is a harness/debug exception to public flow: it returns structured completion payloads rather than throwing clarification exceptions.
 
 ### Payload constraints
@@ -421,7 +421,7 @@ const myAgent = agent('query:string -> answer:string', {
 - Do not list expected recoverable tool errors; let the actor handle `[ERROR] ...`.
 - `AxAgentClarificationError` and `AxAIServiceAbortedError` always bubble unconditionally.
 
-**Go error boundary (historical):** [PR #866](https://github.com/ax-llm/ax/blob/a2780f9a10acf6576765092153c7604babf277c3/tools/axir/internal/axir/templates/go/goRuntime.go.txt) changed agent `Forward` and `StreamingForward` to preserve the concrete `AxGenerateError` and nested provider causes through generation and agent error conversions. At that boundary, use `errors.As` for `AxGenerateError` / `AxError` and `errors.Unwrap` for the cause chain; provider status, code, retryability, response payload, URL, and request body remain available. The change addressed error identity and metadata preservation, not `bubbleErrors` policy or cross-language parity.
+For Go `Forward` and `StreamingForward` errors, use `errors.As` to inspect `AxGenerateError` or `AxError` and `errors.Unwrap` to inspect a wrapped provider cause. Do not confuse the returned error's wrapping with the actor's `bubbleErrors` policy.
 
 ## Discovery Mode
 
@@ -450,9 +450,11 @@ await discover({ tools?: string | string[], skills?: string | string[] }): void
 
 String and array shorthand request tools. In the object form, supply at least one of `tools` and `skills`; every requested channel must be enabled. `tools` requires function discovery. `skills` requires `onSkillsSearch` or a [static catalog](agent-memory-skills.md#static-catalog-no-callback) with entries left after normalization. If only skill search is configured, use `discover({ skills })`.
 
-The shipped TypeScript runtime globals validate inside `discover`: a bad request throws `[POLICY]` in actor code. If uncaught, it becomes runtime step feedback rather than ending the whole forward by itself. [Generated ports validate after actor execution](llm.md#generated-25419-contracts).
+TypeScript validates inside `discover`: a bad request throws `[POLICY]` in actor code. If uncaught, it becomes runtime step feedback rather than ending the whole forward by itself.
 
-A successful lookup pauses execution, even when called through an alias. Docs and skill bodies appear in the next actor prompt, not in a return value.
+In Python, Go, Java, C++, and Rust, [AxIR validates the pending request after actor execution, before logging the step](https://github.com/ax-llm/ax/blob/25.6.6/ir/axcore/agent.axir). For example, string/array shorthand and `{ tools }` fail when function discovery is off. Ax drops the invalid request and records `[POLICY]` feedback for the next actor turn if budget remains; the validation does not end the whole forward by itself. Actor JavaScript `try/catch` cannot intercept this validation, and earlier effects are not rolled back. See the [disabled-tools conformance fixture](https://github.com/ax-llm/ax/blob/25.6.6/ir/conformance/axagent/runtime-forward-discover-tools-disabled-continues.json) and [generated runtime scope](agent-rlm.md#generated-runtime-scope) for the separate observation opt-in.
+
+In TypeScript with `AxJSRuntime`, a successful lookup pauses execution, even when called through an alias. In generated bindings, pausing requires a runtime that opts in. Docs and skill bodies appear in the next actor prompt, not in a return value.
 
 - `discover('kb')`: callable list for discoverable module `kb`.
 - `discover('kb.findSnippets')`: full callable definition.
@@ -463,7 +465,7 @@ A successful lookup pauses execution, even when called through an alias. Docs an
 - A miss is bounded recovery feedback, not a newly loaded callable. Mixed lookups retain valid docs and report misses. If a guessed name fails, use the available module list and exact callable contract rather than guessing similar names.
 - The distiller can discover metadata and skills but cannot run external callables. Its tool stubs reject calls without loading contracts, so use explicit `discover(...)` when available. The responder does not use discovery. For memory recall and skills, see [memory and runtime skills](agent-memory-skills.md).
 
-Source: [25.4.13 source map](https://unpkg.com/@ax-llm/ax@25.4.13/index.js.map), `../agent/agentInternal/coordinator.ts:114–127`, `initialization.ts:87–97`, `runtimeGlobals.ts:334–356,372–428,696–815` and `../agent/runtime.ts:1074–1099,1114–1160`.
+See [`09-agents/discovery-modules`](../examples/09-agents.ts) for TypeScript module and callable lookup. For the `Discovery loaded skill guides:` confirmation, including repeated loads, see [actor action-log feedback](agent-memory-skills.md#actor-action-log-feedback).
 
 ## Core Configuration
 
@@ -505,7 +507,7 @@ Choose how each `contextFields` entry appears in the distiller prompt:
 - `{ field, promptMaxChars: N }`: set an explicit threshold. Above it, the value stays runtime-only; no excerpt is shown.
 - `{ field, keepInPromptChars: N, reverseTruncate?: boolean }`: inline strings of at most `N` characters unchanged. For longer strings, retain the first `N` characters plus a truncation notice, or retain the last `N` when `reverseTruncate: true`. Non-strings stay runtime-only.
 
-`promptMaxChars` and `keepInPromptChars` are mutually exclusive on one field; `reverseTruncate` requires `keepInPromptChars`. See the [25.4.18 source map](https://unpkg.com/@ax-llm/ax@25.4.18/index.js.map), `../agent/runtime.ts:764–834,864–938` and `../agent/config.ts:36–37`. For context selection, see [context selection](agent-context.md); for runtime visibility, see [RLM stage handoff](agent-rlm.md#mental-model).
+`promptMaxChars` and `keepInPromptChars` are mutually exclusive on one field; `reverseTruncate` requires `keepInPromptChars`. See [context selection](agent-context.md) and [RLM stage handoff](agent-rlm.md#mental-model).
 
 ### Auto-upgrade defaults and precedence
 
@@ -564,7 +566,7 @@ assistant.executor.setInstruction(executorRule); // reassert application policy
 
 Inspect the current executor rule with `assistant.executor.getInstruction()`. In the pipeline's `getOptimizableComponents()` inventory, the default actor IDs are scoped by key: `ctx.root::instruction` for the distiller and `task.root::instruction` for the executor. See [stage-specific actor components](agent-optimize.md#stage-specific-actor-components) for optimization and artifact compatibility. The [stage-instructions case](../examples/09-agents.ts) changes the schema, checks retention before reapplying the canonical rule, and verifies isolated prompt guidance, a single addendum, and a typed proposal based on an actual stock read.
 
-Tagged implementation: [`AxAgent.ts`](https://github.com/ax-llm/ax/blob/25.4.17/src/ax/agent/AxAgent.ts#L578-L618) (stage instruction and inner-program rebuild), [`coordinator.ts`](https://github.com/ax-llm/ax/blob/25.4.17/src/ax/agent/agentInternal/coordinator.ts#L976-L999) (retained stage objects), [`addActorInstruction`](https://github.com/ax-llm/ax/blob/25.4.17/src/ax/agent/agentInternal/coordinator.ts#L1064-L1083) (process-local addenda), and [`signatureBuilders.ts`](https://github.com/ax-llm/ax/blob/25.4.17/src/ax/agent/agentInternal/signatureBuilders.ts#L254-L271) (prompt composition). Generated-language names below use their own APIs; they do not imply a TypeScript pipeline setter or identical retention boundaries.
+Generated-language names below use their own APIs; they do not imply a TypeScript pipeline setter or identical retention boundaries.
 
 The generated-language spellings below are upstream-reported navigation, not verified cross-language API, persistence, or observer-failure guarantees. Check the target package's versioned declarations/examples before porting.
 
@@ -580,7 +582,7 @@ Upstream reports `set_playbook_observer(...)` for C++/Rust learning updates and 
 
 ### Code-stage reply contracts
 
-Use `assistant.getReplyContract(stage)` to author scripted replies for `'executor'` (default) or `'distiller'`. It describes the code language, code-field name/title and output fields. Use `AxAgent.replyContractFor(signature, config, stage)` with the same signature and configuration when constructing the contract outside an episode. It constructs an agent but runs no model turn. Use the contract rather than copying rendered prompt text. Neither method selects a responder contract or grants code/tool authority. See the [tagged TypeScript implementation](https://github.com/ax-llm/ax/blob/25.6.2/src/ax/agent/agentInternal/coordinator.ts#L660-L688).
+Use `assistant.getReplyContract(stage)` to author scripted replies for `'executor'` (default) or `'distiller'`. It describes the code language, code-field name/title and output fields. Use `AxAgent.replyContractFor(signature, config, stage)` with the same signature and configuration when constructing the contract outside an episode. It constructs an agent but runs no model turn. Use the contract rather than copying rendered prompt text. Neither method selects a responder contract or grants code/tool authority. See [Training](train.md) for scripted and backend-driven reply routing.
 
 For targeted training, `AxStepServer` uses `stages` (default `['executor']`); train only selected stages and route other calls separately. This selector is not `agent.optimize(...)`'s `target` or the reply-contract method's code-stage argument. Confirm that the selected stage actually runs: `directResponse: 'auto'` can skip executor calls. Use [Training](train.md) for rollout routing, `onTurnRecord` and backend-driven prompt layout selection. For ordinary instrumentation, use [Agent observability](agent-observability.md) instead.
 
@@ -599,7 +601,7 @@ For targeted training, `AxStepServer` uses `stages` (default `['executor']`); tr
 - `setSignature(...)` must retain configured `contextFields`; a missing configured field throws.
 - Low-level component methods are advanced hooks; normal tuning examples use `agent.optimize(...)` / `agent.applyOptimization(...)`.
 - For tuning, use eval-safe tools; treat `judgeOptions` as optimize configuration; use an objective `metric` for mechanical scoring and the built-in judge for qualitative run review. Runtime authoring stays here; tuning belongs in [agent optimization](agent-optimize.md).
-- [rlm-context-map-live.ts](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/rlm-context-map-live.ts) demonstrates provider-backed persistence and finite evolution.
+- See [Context Map](agent-memory-skills.md#context-map) for provider-backed persistence and finite evolution.
 
 ## Event-Driven Agents
 

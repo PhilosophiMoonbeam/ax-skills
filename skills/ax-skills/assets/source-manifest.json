@@ -3,11 +3,11 @@
   "source_root": "upstream/ax-llm",
   "upstream": {
     "package": "@ax-llm/ax",
-    "version": "25.6.4",
-    "git_commit": "865258f21fd1fda1eb51e2e1f26b4b7b943d9d15",
+    "version": "25.6.6",
+    "git_commit": "68fc50b43a59bdd8c5be2e9696bc62a28f2f4a70",
     "index_url": "https://axllm.dev/typescript/.well-known/agent-skills/index.json",
     "archive_url": "https://axllm.dev/typescript/.well-known/agent-skills/ax-llm/skill.tar.gz",
-    "archive_sha256": "0c02590f1049e1a0b6d3a1ef06bfb3285924a306a8d59d0cc8dec06fed791671"
+    "archive_sha256": "0dfe3ee823ae536d7df99b060fffa2b432e5e79ae4ea92cd7873463e974bc723"
   },
   "sources": [
     {
@@ -16,7 +16,7 @@
         "SKILL.md",
         "references/llm.md"
       ],
-      "sha256": "e4607c63829ff04fc4b6ad96865f81bf1687d2356f4f193806b4b9acdca24a68",
+      "sha256": "65433a2e6aac81a6646003ebb0bd3d2aaa31bcfa82b9189ee00867ae2f440528",
       "original_bytes": 3484,
       "original_lines": 55
     },

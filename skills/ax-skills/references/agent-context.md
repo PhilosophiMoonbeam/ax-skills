@@ -1,6 +1,6 @@
 # AxAgent Context Tool Selection
 
-Use this decision guide when choosing a context feature, distinguishing `contextMap` from `contextPolicy` or memory, or designing long-context agents. Select the tool, then use the implementation reference. Source API snapshot: `@ax-llm/ax` 25.6.4.
+Use this decision guide when choosing a context feature, distinguishing `contextMap` from `contextPolicy` or memory, or designing long-context agents. Select the tool, then use the implementation reference. Source API snapshot: `@ax-llm/ax` 25.6.6.
 
 ## Select by Need and Scope
 

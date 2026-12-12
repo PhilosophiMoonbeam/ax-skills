@@ -421,8 +421,13 @@ export const examples: readonly Example[] = [
   },
   {
     id: '14-memory-skills/catalog-metadata-only',
-    title: 'List skill metadata in both actor stages and load its guide from the host',
-    features: ['skillsCatalog metadata', 'Available Skills', 'onSkillsSearch'],
+    title: 'List skill metadata and confirm first and repeated host discoveries',
+    features: [
+      'skillsCatalog metadata',
+      'Available Skills',
+      'onSkillsSearch',
+      'discovery feedback',
+    ],
     modes: ['offline'],
     async run(ctx) {
       const entry = {
@@ -432,6 +437,7 @@ export const examples: readonly Example[] = [
       };
       const body = 'Page the incident commander before contacting the service owner.';
       const guide = { id: entry.id, name: ` ${entry.name} `, content: body };
+      const feedback = `Discovery loaded skill guides: ${entry.id}. Their text is under Loaded Skills.`;
       const loadedBySearch: Record<string, string[]> = {};
       for (const search of ['local', 'host'] as const) {
         const loaded: string[] = [];
@@ -439,7 +445,7 @@ export const examples: readonly Example[] = [
           runtime: new AxJSRuntime(),
           contextFields: [],
           directResponse: 'off',
-          maxTurns: 3,
+          maxTurns: 4,
           skillsCatalog: [entry],
           ...(search === 'host'
             ? {
@@ -453,6 +459,7 @@ export const examples: readonly Example[] = [
         });
         const responses = [
           code('await final("Find the escalation procedure", {})'),
+          code('await discover({ skills: ["skill:escalation"] })'),
           code('await discover({ skills: ["skill:escalation"] })'),
           code('await final("Report the lookup outcome", {})'),
           answer('Lookup complete'),
@@ -468,8 +475,13 @@ export const examples: readonly Example[] = [
                 system.includes(`- \`${entry.id}\` — ${entry.name} — ${entry.description}`),
               );
               assert.ok(!system.includes(body) && !user.includes(body));
-            } else if (index === 2) {
+            } else if (index === 2 || index === 3) {
+              const actionLogStart = user.indexOf('Action Log:');
+              assert.ok(actionLogStart >= 0, 'the actor prompt must include its action log');
+              const actionLog = user.slice(actionLogStart);
+              assert.equal(actionLog.split(feedback).length - 1, search === 'host' ? index - 1 : 0);
               if (search === 'host') {
+                assert.ok(!actionLog.includes('(no output)'));
                 assert.ok(user.includes(`### ${entry.name}\n\nID: \`${entry.id}\`\n\n${body}`));
               } else {
                 assert.ok(!user.includes(`ID: \`${entry.id}\``));
@@ -487,7 +499,8 @@ export const examples: readonly Example[] = [
         );
         try {
           await worker.forward(model, { task: 'Find the escalation procedure.' }, options(ctx));
-          assert.deepEqual(loaded, search === 'host' ? [entry.id] : []);
+          // The host observer reports lookup results independently of the actor's action log.
+          assert.deepEqual(loaded, search === 'host' ? [entry.id, entry.id] : []);
           loadedBySearch[search] = loaded;
         } finally {
           worker.stop();

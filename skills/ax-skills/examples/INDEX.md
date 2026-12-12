@@ -1,6 +1,6 @@
 # Executable Ax Examples
 
-Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25.6.4**. The declared inventory is **41 flat modules** and **271 cases**; see the [current release routes](#2564-release-and-runtime-boundaries) and the separate [acceptance boundary](#observed-acceptance-boundary). This is an executable layer beside the guides, not another skill or a replacement for API contracts. Links resolve relative to this file; run the commands below from the installed skill root.
+Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25.6.6**. The declared inventory is **41 flat modules** and **271 cases**; see the [selected cases](#selected-offline-cases) and the separate [acceptance boundary](#verification-scope). This is an executable layer beside the guides, not another skill or a replacement for API contracts. Links resolve relative to this file; run the commands below from the installed skill root.
 
 ## Select, then run
 
@@ -25,7 +25,7 @@ The frozen install downloads packages and writes `examples/node_modules` with li
 
 ### Complete offline acceptance
 
-The default `offline` script selects **268** trusted/scripted cases on Bun. The three Node-only cases below complete the **271-case** inventory. Use **Node 24.15.0** (the previously verified exception version) on `PATH`; `offline:node` and `live:node` use Node's native TypeScript type stripping.
+The default `offline` script selects **268** trusted/scripted cases on Bun. The three Node-only cases below complete the **271-case** inventory. Use **Node 24.15.0** on `PATH`; `offline:node` and `live:node` use Node's native TypeScript type stripping.
 
 ```sh
 bun run --no-env-file --cwd examples setup:sqlite:prebuilt
@@ -79,7 +79,7 @@ For bounded semantic judgments, start with [Native decisions](../references/type
 
 | Module | Focus | Guide |
 | --- | --- | --- |
-| [04-providers.ts](04-providers.ts) | Provider construction, OpenAI default migration, image output, Hydrogen limits and streaming; DeepSeek Flash defaults, catalog/runtime image discrepancy, native Chat function-only structured mode and forced-choice rejection | [OpenAI defaults](../references/ai.md#openai-defaults-and-presets), [Hydrogen](../references/ai.md#gemini-4-hydrogen), [DeepSeek boundaries](../references/ai.md#deepseek-notes) |
+| [04-providers.ts](04-providers.ts) | Provider construction, OpenAI and Azure model defaults, image output, Hydrogen limits and streaming; DeepSeek Flash defaults, catalog/runtime image discrepancy, native Chat function-only structured mode and forced-choice rejection | [OpenAI defaults](../references/ai.md#openai-defaults-and-presets), [Hydrogen](../references/ai.md#gemini-4-hydrogen), [DeepSeek boundaries](../references/ai.md#deepseek-notes) |
 | [05-provider-routing.ts](05-provider-routing.ts) | Capability routing and operational balancing | [Providers](../references/ai.md) |
 | [27-provider-replay.ts](27-provider-replay.ts) | Provider replay and cache boundaries | [Providers](../references/ai.md) |
 | [33-browser-ai.ts](33-browser-ai.ts) | Chrome-only adapter fixtures and [browser entry](browser/chrome-ai.html); model inference remains unqualified | [Providers](../references/ai.md#chrome-built-in-ai-typescriptjavascript-only) |
@@ -139,117 +139,18 @@ These cases use injected I/O, not live services or model-quality evidence. Follo
 
 For the browser surface, run `bun run --no-env-file --cwd examples build:browser` to bundle with Bun, serve `examples/browser/` with a local static HTTP server and open `chrome-ai.html`. `check` includes this entry. Only a compatible Chrome profile can run its local model; scripted adapter fixtures and an unavailable-state rendering do not establish Gemini Nano inference. No model session or download starts on import.
 
-## 25.6.4 release and runtime boundaries
-
-Select one of the two new Bun offline-only TypeScript cases and its owning guide. Both use injected I/O; neither requires a live provider, trainer or Docker daemon.
-
-| Exact case ID / module | Contract to inspect |
-| --- | --- |
-| [`04-providers/openai-current-defaults`](04-providers.ts) | [OpenAI defaults and presets](../references/ai.md#openai-defaults-and-presets): inspect GPT-5.4 variants for native OpenAI Chat, separately from unchanged TypeScript Responses and Azure defaults. |
-| [`41-docker-session/framed-output`](41-docker-session.ts) | [Docker session output](../references/llm.md#docker-session-output): decode framed exec output and logs without leaking header bytes; preserve plain text. |
-
-[25.6.3](https://github.com/ax-llm/ax/releases/tag/25.6.3) ships the core TypeScript Docker fix ([#991](https://github.com/ax-llm/ax/pull/991)); the five generated ports have no Docker session. The Rust and C++ quick-start edits ([#992](https://github.com/ax-llm/ax/pull/992)) are website changes, not client runtime changes. Generated [training guides](../references/train.md) ([#993](https://github.com/ax-llm/ax/pull/993)) add package discovery routes, not new runtime contracts or another local skill.
-
-[25.6.4](https://github.com/ax-llm/ax/releases/tag/25.6.4) migrates OpenAI defaults ([#995](https://github.com/ax-llm/ax/pull/995)). The five generated ports use `gpt-5.4-mini` for both native OpenAI Chat and Responses; TypeScript Responses still uses `gpt-4o`, and Azure is unchanged. The TypeScript fixture does not qualify generated runtimes or live model availability.
-
-## 25.6.2 release and runtime boundaries
-
-These routes record the historical 25.6.2 release scope, not current acceptance. Select one Bun offline-only case and its owning guide. See the [25.6.2 release notes](https://github.com/ax-llm/ax/releases/tag/25.6.2) for upstream scope.
-
-| Exact case ID / module | Contract to inspect |
-| --- | --- |
-| [`02-generation/length-before-validation`](02-generation.ts) | [Generators](../references/gen.md): handle a length cutoff before validating incomplete output. |
-| [`04-providers/abort-during-retry-backoff`](04-providers.ts) | [Providers](../references/ai.md): abort during retry backoff without another request. |
-| [`12-runtime/append-prompt-layout`](12-runtime.ts) | [RLM](../references/agent-rlm.md): inspect the append prompt layout in actor requests. |
-| [`15-observability/stage-turn-records`](15-observability.ts) | [Observability](../references/agent-observability.md): inspect records for individual agent stages. |
-| [`16-flow/node-turn-contracts`](16-flow.ts) | [Flows](../references/flow.md): inspect node turn records and their Flow attribution. |
-| [`19-mcp/streamable-http-retry-cancels-body`](19-mcp.ts) | [MCP](../references/mcp.md): cancel the discarded response body before retrying; the server fixture invokes `handle()` directly. |
-| [`40-training/step-episode`](40-training.ts) | [Training](../references/train.md): inspect the step episode contract with scripted rollouts. |
-| [`40-training/step-early-result`](40-training.ts) | [Training](../references/train.md): inspect an episode that returns an early result. |
-
-For actor cutoff recovery and exhaustion, use the existing [`32-executor-context/actor-cutoff-recovery`](32-executor-context.ts) and [`32-executor-context/actor-cutoff-no-execution`](32-executor-context.ts) routes. These are scripted or injected fixtures. The training cases make no trainer or backend calls. None of these routes qualifies live execution.
-
-## 25.4.20 release and runtime boundaries
-
-The upstream skill snapshot changes only version lines. Custom guide and example bodies are unchanged; this refresh adds no cases or generated-port qualification. See the [official 25.4.20 release notes](https://github.com/ax-llm/ax/releases/tag/25.4.20) for SDK and generated-port changes.
-
-## 25.4.19 release and runtime boundaries
-
-Select the Bun offline-only case [`14-memory-skills/catalog-normalization`](14-memory-skills.ts) for [constructor `skillsCatalog` normalization](../references/agent-memory-skills.md#static-catalog-no-callback): skip blank names and fall back from blank IDs. [#946](https://github.com/ax-llm/ax/pull/946) ships these previously post-tag rules and adds bounded upstream option-shape CI.
-
-See the [25.4.19 release](https://github.com/ax-llm/ax/releases/tag/25.4.19) and the [generated discovery recovery contract](../references/llm.md#generated-25419-contracts) ([#950](https://github.com/ax-llm/ax/pull/950)): discovery runtime failures become actor-step errors in the ports. This does not change TypeScript or add a local port fixture. [#949](https://github.com/ax-llm/ax/pull/949) renames GraphJin to DeepORG on the website and updates setup for that separate product; [#951](https://github.com/ax-llm/ax/pull/951) is release bookkeeping. Neither changes the SDK.
-
-## 25.4.18 release and runtime boundaries
-
-These seven Bun offline-only TypeScript cases originated in 25.4.18. Select one exact ID and its owning guide.
-
-| Exact case ID / module | Contract to inspect |
-| --- | --- |
-| [`04-providers/workers-ai-tool-call-content`](04-providers.ts) | [Workers AI tool-call replay](../references/ai.md#workers-ai-tool-call-replay): replay assistant tool calls with string content, including empty text. |
-| [`03-tools-streaming/stream-tool-argument-deltas`](03-tools-streaming.ts) | [Streamed tool-call arguments](../references/gen.md#streamed-tool-call-arguments): join later argument fragments when the first chunk omits arguments. |
-| [`14-memory-skills/catalog-metadata-only`](14-memory-skills.ts) | [Memory and skills](../references/agent-memory-skills.md): list skill metadata without requiring inline content. |
-| [`14-memory-skills/responder-memories`](14-memory-skills.ts) | [Responder memories](../references/agent-memory-skills.md#responder-memories): opt in to answer-stage access; recall and replay are separate. |
-| [`14-memory-skills/unloadable-memory-catalog`](14-memory-skills.ts) | [Memory and skills](../references/agent-memory-skills.md): unloadable rows are dropped without breaking recall of valid rows. |
-| [`09-agents/authoring-option-boundaries`](09-agents.ts) | [Agent authoring option boundaries](../references/agent.md#agent-authoring-option-boundaries): inspect the scoped TypeScript option contracts separately from port alignment. |
-| [`17-events/array-path-mapping`](17-events.ts) | [Array path mapping](../references/event-runtime.md#array-path-mapping): route mappings can select elements by index. |
-
-The [25.4.18 release](https://github.com/ax-llm/ax/releases/tag/25.4.18) and [generated contracts](../references/llm.md#generated-25418-contracts) describe release and port scope, not local generated or live acceptance. The catalog rules in the [post-tag publication](https://github.com/ax-llm/ax/commit/7f246d26619854097c66e05f59a89b58408fab04) first shipped in [25.4.19](#25419-release-and-runtime-boundaries).
-
-## 25.4.15 to 25.4.17 release and runtime boundaries
-
-These five Bun offline-only routes record their release origin. Select one exact ID and its owning guide.
-
-| Release / case | Contract to inspect |
-| --- | --- |
-| [25.4.15](https://github.com/ax-llm/ax/releases/tag/25.4.15), **new:** [`03-tools-streaming/tool-content-results`](03-tools-streaming.ts) | [Tool content returns](../references/gen.md#returning-media-from-a-tool): plain tools preserve typed parts and call IDs through provider mapping and Responses continuation. |
-| [25.4.17](https://github.com/ax-llm/ax/releases/tag/25.4.17), **updated:** [`04-providers/gemini-tool-media`](04-providers.ts) | [Gemini tool results](../references/ai.md#gemini-multimodal-tool-results): text appears once; media placement remains model-specific. |
-| 25.4.17, **updated:** [`32-executor-context/dynamic-output-truncation`](32-executor-context.ts) | [Runtime truncation](../references/agent-rlm.md#dynamic-output-truncation): explicit cutoff notices, feedback budgets and retained live values. |
-| 25.4.17, **new:** [`32-executor-context/responder-cutoff-retry`](32-executor-context.ts) | [Responder cutoff](../references/agent-rlm.md#actor-output-cutoff-versus-runtime-replay-truncation): retry synthesis without repeating upstream work; replace partial output on a new stream version. |
-| 25.4.17, **new:** [`24-agent-optimize/stage-components`](24-agent-optimize.ts) | [Stage-specific actor components](../references/agent-optimize.md#stage-specific-actor-components): saved instructions reach their owning actor stage. |
-
-[25.4.16](https://github.com/ax-llm/ax/releases/tag/25.4.16) restored the custom-runtime pause protocol opt-in; 25.4.17 also gates the observation limit. See [generated runtime scope](../references/agent-rlm.md#generated-runtime-scope) and [generated contracts](../references/llm.md#generated-25417-contracts) for source-backed port behavior, not another fixture or local port acceptance.
-
-## 25.4.14 release and runtime boundaries
-
-These seven Bun offline IDs originated in 25.4.14. They run on the current pin with injected I/O; no credentials, billed models or external services are needed.
-
-| Exact case ID / module | Contract to inspect |
-| --- | --- |
-| [`15-observability/attributed-execution-guard`](15-observability.ts) | [Observability](../references/agent-observability.md): the awaited global gate receives merged attribution; denial is distinct from best-effort usage observation. |
-| [`16-flow/execution-guard-before-cache`](16-flow.ts) | [Flow](../references/flow.md): the run gate executes before cache lookup and node work. |
-| [`32-executor-context/stage-description-isolation`](32-executor-context.ts) | [RLM](../references/agent-rlm.md): the distiller receives `contextOptions.description`; each stage keeps its own prompt addendum. |
-| [`04-providers/gemini-tool-media`](04-providers.ts) | Origin: provider-specific media wire parts. See the [25.4.17 update](#25415-to-25417-release-and-runtime-boundaries) for the current once-only text contract. |
-| [`04-providers/openai-routed-chat-state`](04-providers.ts) | [Providers](../references/ai.md): OpenAI Chat's Responses route preserves response state for continuation. |
-| [`03-tools-streaming/responses-optional-arguments`](03-tools-streaming.ts) | [Generators](../references/gen.md): Responses function tools send `strict: false` so optional arguments may be omitted; strict structured response schemas remain separate. |
-| [`27-provider-replay/native-session-guard`](27-provider-replay.ts) | [Providers](../references/ai.md): the native OpenAI Responses session checks response requests before transport, including continuation. |
-
-Use the separate [native AWS guide](../references/ai.md#aws-bedrock) for `@ax-llm/ax-ai-aws-bedrock` GPT-6.2 Sol/Astra; these cases neither install that optional package nor qualify AWS or Mantle. Generated-language parity and the internal LRU change are source scope, not additional runnable cases.
-
-## 25.4.13 release and runtime boundaries
-
-These routes record the historical 25.4.13 release origin. The four IDs marked **New** were new in that release; the other IDs retained or amended existing routes.
-
-| Exact case ID / module | Contract to inspect |
-| --- | --- |
-| **New:** [`04-providers/deepseek-flash-capability-boundaries`](04-providers.ts) | [Flash](../references/ai.md#deepseek-notes) defaults in Chat and Responses; native Chat reports images unsupported despite catalog text/image input and wire serialization. Structured native Chat selects the function rung, not singleton `json_object`; forced raw choice rejects. No live image or alias qualification. |
-| **New:** [`32-executor-context/actor-cutoff-recovery`](32-executor-context.ts) | [Same-turn recovery](../references/agent-rlm.md#actor-output-cutoff-versus-runtime-replay-truncation) for distiller and executor: unchanged first reask, then a shorter-step note, then ordinary continuation when a reply succeeds. Responder retry has a separate 25.4.17 case. |
-| **New:** [`32-executor-context/fresh-evidence-handoff`](32-executor-context.ts) | [Default inspection and replay](../references/agent-rlm.md#rlm-actor-code-rules): automatic fresh evidence, guarded dispatch pause, and older observation excerpting under `checkpointed` versus `full`; saved values survive. |
-| **New:** [`32-executor-context/batch-evidence-handoff`](32-executor-context.ts) | [Batch](../references/agent-rlm.md#executor-batches) preflight pauses for missing contracts, then authorized independent calls yield ordered evidence; retain successful siblings and retry only needed failed work. No transaction or rollback. |
-| [`32-executor-context/actor-cutoff-no-execution`](32-executor-context.ts) | Distiller and executor exhaust after three extra requests and throw the last error. Rejected ordinary code does not execute; earlier effects remain. Do not generalize to native tool dispatch. |
-| [`32-executor-context/dynamic-output-truncation`](32-executor-context.ts) | Origin: default 12,000-character feedback ceiling, explicit caps, `full` without decay, and smaller checkpointed feedback without loss of live values. Not a token, cost or memory bound. See the [25.4.17 update](#25415-to-25417-release-and-runtime-boundaries) for current cutoff notices. |
-| [`32-executor-context/prompt-detail-comparison`](32-executor-context.ts) | Shipped actor prompts preserve original instructions and add only relevant facts. Scripted delivery is not semantic compliance; bundled templates do not read `promptLevel`. |
-| [`04-providers/deployment-reasoning-dialects`](04-providers.ts) | Native, hosted and custom reasoning conventions differ; a model-like ID does not confer a deployment's privileges or capabilities. |
-| [`12-runtime/regex-completion-boundaries`](12-runtime.ts), [`12-runtime/division-state-boundaries`](12-runtime.ts) | Limited scanner, not a parser or sandbox proof. Postfix probe reads live `units: 25` but exports `units: 24`; snapshot restoration is a separate contract. |
-| [`17-events/invalid-envelope-before-routing`](17-events.ts) | [Typed event checks](../references/event-runtime.md#rules) reject non-string and blank `id`, `source` and `type` before routing/enqueue, preserve valid padded strings, and do not authenticate identity. |
-
-Read [RLM stage limits](../references/agent-rlm.md#mental-model) before treating responder output as completion: the real pipeline can synthesize a fallback after exhausting `maxTurns` with no explicit final. Confirm tool outcomes and effects in the host; prefer existing sufficient evidence or an authorized inspection before [clarification](../references/agent.md#clarification-and-resume-state). Generated-source observation and cutoff contracts and [Docker fixes](../references/llm.md#docker-session-fixes-25413) are not exercised by these TypeScript fixtures.
-
-## Exact Release and Source-Backed Cases
+## Selected offline cases
 
 These case IDs route to source-backed SDK and interaction contracts, including the protocol and playbook cases below. A listed contract is not a recorded execution result; inspect current `list` metadata before running it. Each case is scoped to offline scripted/injected I/O, not live provider quality. Select its guide section and module only; no extra skill installation is required.
 
 | Exact case ID / module | Contract to inspect |
 | --- | --- |
+| [`04-providers/openai-current-defaults`](04-providers.ts) | Native OpenAI Chat presets, direct Responses and Azure request model versus deployment routing. |
+| [`14-memory-skills/catalog-metadata-only`](14-memory-skills.ts) | Successful and repeated discovery names the returned guides in actor feedback; metadata-only misses do not. |
+| [`41-docker-session/framed-output`](41-docker-session.ts) | Decode exec output and logs in frame order; preserve plain or malformed bodies as text. |
+| [`12-runtime/division-state-boundaries`](12-runtime.ts) | Compare live runtime bindings with exported snapshots; verify division parsing without relying on postfix state export. |
+| [`32-executor-context/actor-cutoff-recovery`](32-executor-context.ts), [`32-executor-context/responder-cutoff-retry`](32-executor-context.ts) | Recover within the affected stage after a cutoff; replace partial streamed responder output. |
+| [`17-events/invalid-envelope-before-routing`](17-events.ts) | Reject blank or non-string IDs, sources and types before routing; valid padded values remain unchanged. |
 | [`03-tools-streaming/mixed-tool-text-history`](03-tools-streaming.ts) | Tool-call text retained in next-request history, once-only fixture tool execution and merged deltas. |
 | [`04-providers/hydrogen-thinking-and-limits`](04-providers.ts) | Logical/native thinking mapping, preset override, explicit cap, local unsupported-budget/cache/oversize rejection. |
 | [`04-providers/hydrogen-schema-tools-stream`](04-providers.ts) | Native schema/tool request adaptation, streaming and omission of unsupported sampling controls. |
@@ -280,14 +181,6 @@ For citations, native provenance is attribution, not truth; document indices bel
 
 The protocol/playbook rows need only the pinned SDK, scripted AI and owned local/injected peers; no OAuth credential, external MCP endpoint or billed model is required. Their IDs are **offline-only** despite `live-evaluation-guard` naming the denied transport mode. They mutate fixture catalogs/subscriptions, continuation stores and in-memory playbook snapshots, not external business records. Close sources/runtimes/listeners before caller-owned clients, stop runtime workers, restore injected globals and remove only owned scratch. Playbook automatic adaptation is trusted feedback, not held-out proof; the existing verified-retain/reject cases cover verification.
 
-## Observed acceptance boundary
+## Verification scope
 
-Use the in-tree [examples audit](../assets/examples-audit.json) and [coverage audit](../assets/coverage-audit.json) to check recorded commands, revisions, runtime scope and results. The declared inventory above is not an execution receipt.
-
-The [25.6.2 receipts](https://github.com/PhilosophiMoonbeam/ax-skills/tree/7836e61d253e70e474190581b62c09242142a7f8/skills/ax-skills/assets) are historical. They do not accept the 25.6.4 inventory or changed contracts.
-
-The [25.4.19 receipt commit](https://github.com/PhilosophiMoonbeam/ax-skills/commit/566321249c8b26ff6a8de31756a19b65a9792b3c) and [25.4.18 receipt commit](https://github.com/PhilosophiMoonbeam/ax-skills/commit/9bce963b32764e3fd21328971aa28bb8b9039f17) remain historical, not 25.4.20 acceptance.
-
-The historical [examples audit](https://github.com/PhilosophiMoonbeam/ax-skills/blob/746b05a20856db0e835ca1e0307c797e6e8f571d/skills/ax-skills/assets/examples-audit.json) and [coverage audit](https://github.com/PhilosophiMoonbeam/ax-skills/blob/746b05a20856db0e835ca1e0307c797e6e8f571d/skills/ax-skills/assets/coverage-audit.json) receipts for root task `ax-skills-b6v` cover the published 25.4.13 integration at `8488a0f9afea4af0ca482a0eb8503cb3e7ba7b34`, not the Bun 1.4.5/Biome migration or later edits. On **2026-11-19 UTC**, CLI discovery listed **242 cases in 39 modules**; the separate full offline run used the old `node --import tsx run.ts` script, executed all 242 and exited 0. It recorded **zero model HTTP requests**, 197 fixture HTTP requests and 53 loopback connections. Strict TypeScript and the then-esbuild browser build also exited 0; the build does not qualify browser inference. None of these results establishes live quality, independent review, generated-language parity or whole-root semantic acceptance.
-
-Earlier receipts at `58063332e6433ad46c73bc5237478cb58eab68f2` separately record **238 offline cases in 39 modules** passing on **2026-11-17**, with zero model HTTP requests, 197 fixture HTTP requests and 53 loopback connections. Zero model HTTP is not zero network traffic. See the archived [examples audit](https://github.com/PhilosophiMoonbeam/ax-skills/blob/58063332e6433ad46c73bc5237478cb58eab68f2/skills/ax-skills/assets/examples-audit.json) and [coverage audit](https://github.com/PhilosophiMoonbeam/ax-skills/blob/58063332e6433ad46c73bc5237478cb58eab68f2/skills/ax-skills/assets/coverage-audit.json).
+A listed case is not an execution receipt. Run the selected case to verify the pinned SDK in your environment. Offline fixtures do not qualify live providers, generated runtimes or model quality.

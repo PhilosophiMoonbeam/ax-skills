@@ -1,6 +1,6 @@
 # Ax event ingestion, continuations, and safe output routing
 
-Use `AxEventRuntime` to react to notifications, webhooks, timers, queues, task completion, and application events: explicitly wake or resume AxGen, AxAgent, or AxFlow, restore/persist state and results, and safely route output. Program construction belongs in [Generators](gen.md), [Agents](agent.md), and [Flows](flow.md); MCP transport/authentication belongs in [MCP](mcp.md). Sources and subscriptions alone must not invoke programs. Source API snapshot: Ax 25.6.4.
+Use `AxEventRuntime` to react to notifications, webhooks, timers, queues, task completion, and application events: explicitly wake or resume AxGen, AxAgent, or AxFlow, restore/persist state and results, and safely route output. Program construction belongs in [Generators](gen.md), [Agents](agent.md), and [Flows](flow.md); MCP transport/authentication belongs in [MCP](mcp.md). Sources and subscriptions alone must not invoke programs. Source API snapshot: Ax 25.6.6.
 
 ## Mental Model
 
@@ -12,7 +12,7 @@ Sources never call an Ax program directly. A route must explicitly choose
 `observe`, `invalidate`, `wake`, or `resume`. Only the last two invoke a model.
 
 The application owns ingestion, route authorization, and delivery policy. A
-selected program can encounter the [execution guard](llm.md#generated-25414-contracts)
+selected program can encounter the [execution guard](agent-observability.md#global-execution-guard)
 at its supported operations; the guard does not authorize event ingestion,
 routing, or sink delivery.
 
@@ -77,7 +77,7 @@ await source.publish({ event, identity, trust: 'authenticated' });
 - The in-memory store is volatile and single-process.
 - For cooperating processes on one local disk, use `AxSQLiteEventStore` from
   `@ax-llm/ax-tools/event/sqlite` with explicit retention and
-  `coordination: 'multi-worker'`. The published [25.4.14 adapter](https://github.com/ax-llm/ax/blob/25.4.14/src/tools/event/sqlite.ts)
+  `coordination: 'multi-worker'`. The [SQLite adapter](https://github.com/ax-llm/ax/blob/25.6.6/src/tools/event/sqlite.ts)
   opens `options.filename` with the native `better-sqlite3` driver. Its options
   do not accept a connection or alternate driver; neither `bun:sqlite` nor
   `node:sqlite` can be injected. Use Node 24.15.0 for the SQLite examples: from
@@ -102,9 +102,8 @@ An out-of-range index or an ordinary named key such as `'name'` on the array
 does not resolve. An unresolved explicit field is omitted if optional; a
 required input that remains missing dead-letters before invocation. TypeScript
 also resolves own JavaScript array properties such as `'1'` and `'length'`;
-do not use them in portable paths. [#947](https://github.com/ax-llm/ax/pull/947)
-fixes numeric list lookup in Go, Rust, Java, and C++; Python already resolved
-numeric indexes. It does not change TypeScript path behavior.
+do not use them in portable paths. Use numeric segments for array lookup and
+projection in the generated bindings.
 
 [`17-events/array-path-mapping`](../examples/17-events.ts) checks the mapped
 inputs at the TypeScript invocation boundary offline, not in generated runtimes.
@@ -120,9 +119,8 @@ delivery ledger. Establish completion from the accepted business output in the
 sink callback, current delivery/run state, and removal of the sink dead letter;
 a succeeded run alone does not establish successful sink delivery.
 
-See the [25.4.13 TypeScript source map](https://unpkg.com/@ax-llm/ax@25.4.13/index.js.map)
-(embedded `../event/runtime.ts`, `redrive`, lines 301–344) and the
-wake → pause → resume → sink-redrive composition in
+See the [runtime implementation](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/event/runtime.ts)
+and the wake → pause → resume → sink-redrive composition in
 [`26-architecture.ts`](../examples/26-architecture.ts). This does not add durability
 to the in-memory store or guarantee cross-system exactly-once effects.
 
@@ -152,7 +150,7 @@ only their own subscriptions on close. Identity must come from the
 application's authenticated client or token mapping; a bare MCP session is
 anonymous. Add `...axMCPEventRoutes({ client })` for catalog invalidation,
 progress/log observation, and task resume. Resource notifications never get an
-implicit wake route. Historical upstream reference: [MCP subscription lifecycle](https://github.com/ax-llm/ax/blob/007ab8366e5bfa98d871feb1af188cc029295c58/docs/MCP_SUBSCRIPTIONS.md).
+implicit wake route. See the [MCP subscription lifecycle](https://github.com/ax-llm/ax/blob/25.6.6/docs/MCP_SUBSCRIPTIONS.md).
 
 ## UCP Adapter
 
@@ -175,22 +173,20 @@ The [verified webhook example](../examples/35-ucp.ts) also covers real client
 verification, key rotation, tamper/replay rejection and host-bound tenant routing.
 Its volatile replay state is not restart durability; production hosts need
 durable replay/idempotency policy. See the
-[25.4.13 TypeScript source map](https://unpkg.com/@ax-llm/ax@25.4.13/index.js.map):
-embedded `../ucp/client.ts` (`verifyOrderEvent`) and `../ucp/signing.ts`
-(`verifyRequest`).
+[UCP client](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/ucp/client.ts)
+and [request verifier](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/ucp/signing.ts).
 
 Native UCP attachment is independent of transport. The same example carries
 UCP through Flow → Agent/Gen and preserves structured results; MCP-backed UCP
 also reuses protocol sessions and propagates cancellation. Attaching a client
 does not itself authorize purchases or establish tenant isolation.
 
-The generated-language statements below describe tagged source scope, not runtime qualification performed by this collection.
+## Generated event runtimes
 
-The [tagged event-runtime guide](https://raw.githubusercontent.com/ax-llm/ax/25.4.14/src/ax/skills/ax-event-runtime.md) specifies field-specific
-`id`/`source`/`type` validation before routing or enqueue in generated runtimes;
-Python dictionary envelope fields are not string-coerced. This describes source
-scope, not independently exercised generated-runtime parity. The TypeScript case
-below exercises only the released TypeScript boundary.
+The [upstream event-runtime guide](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/skills/ax-event-runtime.md)
+describes generated behavior; the local cases exercise TypeScript only.
+Generated runtimes validate `id`, `source`, and `type` before routing or
+enqueue. Python does not coerce dictionary envelope fields to strings.
 
 Generated Python, Java, C++, Go, and Rust packages expose the same Core-owned
 single-worker event state machine plus functioning inline lifecycle dispatch,

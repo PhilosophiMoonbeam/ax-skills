@@ -1998,7 +1998,7 @@ export const examples: readonly Example[] = [
   },
   {
     id: '04-providers/openai-current-defaults',
-    title: 'Check OpenAI defaults and presets on the wire',
+    title: 'Check OpenAI presets and OpenAI and Azure defaults',
     features: ['openai-chat-default', 'openai-config-presets', 'provider-specific-defaults'],
     modes: ['offline'],
     async run(ctx) {
@@ -2039,6 +2039,12 @@ export const examples: readonly Example[] = [
       };
       const common = { apiKey: 'fixture-only', options: { fetch } };
       const openai = { ...common, name: 'openai', apiURL } as const;
+      const azure = ai({
+        ...common,
+        name: 'azure-openai',
+        resourceName: 'fixture',
+        deploymentName: 'fixture-deployment',
+      });
       const services = [
         ai(openai),
         ai({ ...openai, config: axAIOpenAICreativeConfig() }),
@@ -2046,12 +2052,7 @@ export const examples: readonly Example[] = [
         ai({ ...openai, config: axAIOpenAIFastConfig() }),
         ai({ ...openai, config: { model: AxAIOpenAIModel.GPT5Mini } }),
         ai({ ...common, name: 'openai-responses', apiURL }),
-        ai({
-          ...common,
-          name: 'azure-openai',
-          resourceName: 'fixture',
-          deploymentName: 'fixture-deployment',
-        }),
+        azure,
       ];
       for (const service of services) {
         const response = completed(
@@ -2061,6 +2062,9 @@ export const examples: readonly Example[] = [
           ),
         );
         assert.equal(response.results[0]?.content, 'Answer: 4');
+        if (service === azure) {
+          assert.equal(response.modelUsage?.model, 'gpt-5.4-mini');
+        }
       }
       assert.deepEqual(requests, [
         { endpoint: chatURL, model: 'gpt-5.4-mini' },
@@ -2069,9 +2073,9 @@ export const examples: readonly Example[] = [
         { endpoint: chatURL, model: 'gpt-5.4-nano' },
         { endpoint: chatURL, model: 'gpt-5-mini' },
         { endpoint: responsesURL, model: 'gpt-4o' },
-        { endpoint: azureURL, model: 'gpt-5-mini' },
+        { endpoint: azureURL, model: 'gpt-5.4-mini' },
       ]);
-      return { requests, scope: 'Offline TypeScript request serialization only.' };
+      return { requests, scope: 'Offline TypeScript requests and Ax usage label only.' };
     },
   },
   {

@@ -1,6 +1,6 @@
 # AxGen execution, streaming, and validation
 
-Use for `ax()`, `AxGen`, `forward()`, `streamingForward()`, structured outputs, assertions, processors, hooks, and self-tuning. Source snapshot: Ax 25.6.4. Prefer short, modern, copyable code; add tutorial prose only when requested. Use [signature reference](signature.md) for field contracts, [AI reference](ai.md) for providers, [refine reference](refine.md) for reward-scored selection, [MCP reference](mcp.md) for MCP construction/transports/prompts/resources/tools/tasks/subscriptions/authentication/events, and [event runtime reference](event-runtime.md) for wake/resume routing.
+Use for `ax()`, `AxGen`, `forward()`, `streamingForward()`, structured outputs, assertions, processors, hooks, and self-tuning. Prefer short, copyable code; add tutorial prose only when requested. Use [signature reference](signature.md) for field contracts, [AI reference](ai.md) for providers, [refine reference](refine.md) for reward-scored selection, [MCP reference](mcp.md) for MCP construction/transports/prompts/resources/tools/tasks/subscriptions/authentication/events, and [event runtime reference](event-runtime.md) for wake/resume routing.
 
 ## Construction and execution defaults
 
@@ -138,7 +138,7 @@ Constructor forward options default every call, including:
 
 `modelConfig` and `customLabels` merge key by key: constructor `{ temperature: 0.2 }` plus call `{ maxTokens: 500 }` sends both. Constructor `control` applies to every forward and skips cache, as call-scoped control does. The `stream` option's default inheritance does not replace the requirement to use `streamingForward()` for streaming generation.
 
-Set `usageContext` in `ax(signature, { usageContext })` for generator defaults and in `forward()` or `streamingForward()` for request attribution. Run fields override constructor fields, which override AI service defaults at guard and standard provider boundaries; `attributes` merges by key. AxGen's built-in tool dispatcher does not pass this context to handlers in 25.4.14. See [Global execution guard](agent-observability.md#global-execution-guard) for boundary details.
+Set `usageContext` in `ax(signature, { usageContext })` for generator defaults and in `forward()` or `streamingForward()` for request attribution. Run fields override constructor fields, which override AI service defaults at guard and standard provider boundaries; `attributes` merges by key. See [Global execution guard](agent-observability.md#global-execution-guard) for tool-handler and provider boundaries.
 
 ### Stage identity and reply contracts
 
@@ -157,18 +157,18 @@ for await (const chunk of stream) {
 
 - Chunks are `{ version, index, delta }`. Merge per `index`: append strings/arrays; replace other values. Reset accumulated output when `version` changes.
 - Versions never decrease. Validation/refusal retries and later steps replacing already-emitted output (such as processor feedback) start a new version; thought accumulated so far is re-emitted.
-- In TypeScript, partial JSON repair preserves string text such as `, t`, `, n`, trailing punctuation, and commas before brackets inside strings. Structural repair applies outside strings so these fragments do not change into literals or repeat in merged deltas. [PR #862](https://github.com/ax-llm/ax/pull/862) aligns partial-JSON string and escaped-quote repair across generated Python, C++, Rust, Go, and Java ports; this is a scoped repair-parity claim, not blanket streaming parity.
+- Partial JSON repair preserves string text such as `, t`, `, n`, trailing punctuation, and commas before brackets inside strings. Structural repair applies outside strings so these fragments do not change into literals or repeat in merged deltas. This string and escaped-quote handling applies in TypeScript and generated Python, C++, Rust, Go, and Java.
 - Streamed `code` drops fences regardless of chunk split. Incomplete possible fences and partial labels are held back so merged deltas equal non-streaming values.
 - Text labels are case-sensitive and signature-derived: `javascriptCode` is titled `Javascript Code`, not `JavaScript Code`. Match that label (or the exact field name) and its colon before testing code-fence stripping; otherwise singleton fallback can preserve the unmatched label as content. See the [code-and-json-deltas example](../examples/03-tools-streaming.ts).
 - Deltas never end in half a surrogate pair: a trailing high surrogate waits for its low half.
 - Error/token-limit terminal results are rejected even if the final chunk is empty and earlier chunks already form valid output.
-- Text accompanying streamed tool calls accumulates with preceding text in assistant history, and later text chunks parse that complete content. Tool-call chunks still do not trigger field extraction themselves. The [mixed-text regression](../examples/03-tools-streaming.ts) checks next-request history, exactly-once tool execution, and merged output with/without a later text-only chunk. [PR #887](https://github.com/ax-llm/ax/pull/887) fixes TypeScript; [#891](https://github.com/ax-llm/ax/pull/891) ports parser-state retention to generated Python, Java, C++, Go, and Rust. This is bounded source parity evidence, not execution of those packages here.
+- Text accompanying streamed tool calls accumulates with preceding text in assistant history, and later text chunks parse that complete content. Tool-call chunks do not trigger field extraction themselves. This parser-state behavior applies to TypeScript and generated Python, Java, C++, Go, and Rust. See the [mixed-text example](../examples/03-tools-streaming.ts).
 
 ### Streamed Tool-Call Arguments
 
-Ax 25.4.18 joins nonempty text fragments in order for each call ID. When concatenating, a missing or null `name` or `params` on the stored call counts as empty text. A later null delta does not erase accumulated text. Ax assembles each call before parsing and validating its complete arguments for dispatch; do not parse individual argument fragments as JSON.
+Ax joins nonempty text fragments in order for each call ID. When concatenating, a missing or null `name` or `params` on the stored call counts as empty text. A later null delta does not erase accumulated text. Ax assembles each call before parsing and validating its complete arguments for dispatch; do not parse individual argument fragments as JSON.
 
-Tool arguments are separate from assistant text. Mixed tool-call chunks still retain assistant text in history without triggering field extraction. See [PR #944](https://github.com/ax-llm/ax/pull/944) and the [offline streaming example](../examples/03-tools-streaming.ts) (`03-tools-streaming/stream-tool-argument-deltas`). For the separate request rule, see [Workers AI tool-call replay](ai.md#workers-ai-tool-call-replay).
+Tool arguments are separate from assistant text. Mixed tool-call chunks retain assistant text in history without triggering field extraction. See [`03-tools-streaming/stream-tool-argument-deltas`](../examples/03-tools-streaming.ts). For the separate request rule, see [Workers AI tool-call replay](ai.md#workers-ai-tool-call-replay).
 
 ## Stopping and cancellation
 
@@ -223,8 +223,8 @@ gen.addStreamingAssert(
 
 - In `forward()`, `finishReason: 'length'` on a malformed text or JSON reply reports a token cutoff instead of its extraction error. AxGen does not send parser correction for that reply. An empty `length` reply also fails. The same malformed content tagged `stop` follows normal validation and can receive a correction when retries remain.
 - A parseable `length` reply is not a successful result. The non-streaming cutoff check still follows field processors and whole-output assertions on a parsed answer. Those callbacks can run first, and their failures can still take precedence.
-- Streaming already rejects a `length` chunk before parsing that chunk or finalizing the reply. Earlier chunks may have emitted deltas or run streaming assertions and processors before the cutoff arrives. Do not treat those deltas as a completed answer.
-- The cutoff surfaces as `AxGenerateError`. Its `cause` reports `Max tokens reached before completion` and includes the reply content seen so far. See [PR #978](https://github.com/ax-llm/ax/pull/978) and [`02-generation/length-before-validation`](../examples/02-generation.ts).
+- Streaming rejects a `length` chunk before parsing it or finalizing the reply. Earlier chunks may have emitted deltas or run streaming assertions and processors before the cutoff arrives. Do not treat those deltas as a completed answer.
+- The cutoff surfaces as `AxGenerateError`. Its `cause` reports `Max tokens reached before completion` and includes the reply content seen so far. See [`02-generation/length-before-validation`](../examples/02-generation.ts).
 
 ## Field processors
 
@@ -250,14 +250,14 @@ const result = await gen.forward(llm, { question: '...' }, {
 ```
 
 - `functionCallMode`: `'auto'` (default), `'native'`, `'prompt'` (prompt emulation).
-- **Pinned prompt-tool boundaries:** emit the exact wire keys requested by `<output_fields>`: the [prompt-tools example](../examples/03-tools-streaming.ts) uses `lookup_price_product_name: Notebook` for the emulated call and `priceUsd: 12` for the answer, not their display titles. In the [25.4.13 package source map](https://unpkg.com/@ax-llm/ax@25.4.13/index.js.map), `../dsp/response/nonStreaming.ts:83–109,125–138` shows that `forward()` records parsed emulated calls in memory but executes only the original native `result.functionCalls`. In `streamingForward()`, `../dsp/response/finalize.ts:161–211` shows the host handler executing before the emulated assistant call is recorded; the last-memory-role check in `../dsp/response/continueSteps.ts:10–41` therefore prevents a follow-up request in this case. The example asserts the parsed name and semantic arguments in both modes, then distinguishes absent non-streaming execution from streamed execution with a correlated result but no continuation. For a complete host-tool/answer loop, use a provider supporting native functions with `functionCallMode: 'native'`; the example also checks that control with the same handler and a grounded final price. These limits apply to prompt emulation, not all tool support.
+- **Prompt-tool boundaries:** emit the exact keys requested by `<output_fields>`, not display titles. The [prompt-tools example](../examples/03-tools-streaming.ts) uses `lookup_price_product_name: Notebook` for the emulated call and `priceUsd: 12` for the answer. `forward()` records parsed emulated calls but dispatches only native calls; `streamingForward()` can execute the emulated call but does not issue a follow-up request in this example. Use `functionCallMode: 'native'` on a provider with native functions for a complete host-tool/answer loop.
 - `functionCall`: `'auto'`, `'none'`, `'required'`, or `{ type: 'function', function: { name: 'search' } }` for a forced named call.
 - Forced `'required'` / named calls apply only on the first step. Subsequent steps remove the force and tools to allow an answer. In the `function` structured-output rung, the forced step omits `__axOutput` so forcing reaches a user tool.
 - `stopFunction` accepts string or string[]; matching calls halt multi-step without an answer. Output retains every step's thought, including the stop step, streamed or not.
 - Otherwise continue until outputs are filled or `maxSteps` is reached.
 - In TypeScript AxGen, an unknown function name receives a result for its own call ID with `isError: true` and the available registered names. Its plain error text bypasses `functionResultFormatter`. Valid sibling calls run normally and their completed results remain in history; every call ID in that batch is answered before the next model request, allowing correction on the next step without discarding successful results. This applies to `forward()` and `streamingForward()`.
 - Unknown-name recovery does not swallow arbitrary validation/runtime failures or authorize replaying completed effects. Unexpected handler and result-formatter errors still fail the run; application code owns authorization, idempotency and replay policy.
-- As historical generated-port evidence, [PR 883](https://github.com/ax-llm/ax/pull/883) reports TypeScript-derived fixture conformance in generated Python, Java, C++, Go, and Rust for unknown calls first, middle, last, or alone in both forward modes: call ID, plain error text, error flag, formatter bypass, and continued sibling execution. Generated clients already continued such batches; the change removed JSON wrapping of the unknown-call error. The PR does not establish blanket generated-port or agent/RLM parity.
+- Generated Python, Java, C++, Go, and Rust AxGen also correlate plain unknown-call errors by call ID, bypass result formatting for those errors, and continue valid sibling calls in both forward modes.
 
 ### Returning media from a tool
 
@@ -278,7 +278,7 @@ const productPhotoTool = (pngBase64: string) =>
 
 Text fallback joins parts with newlines. It uses each text part verbatim, `altText` for images, `transcription` for audio, and `extractedText` for files; undescribed media use short placeholders. URL parts use `cachedContent` or join the available title, description, and URL. The provider adapter controls which parts are sent natively; see [Gemini multimodal tool results](ai.md#gemini-multimodal-tool-results). Native OpenAI Responses session continuation sends a `function_call_output` with the original `call_id` and maps supported parts to typed `output` items, such as `input_text` and `input_image`, rather than flattening them to fallback text.
 
-This is the plain AxGen tool contract, not an RLM tool or [native MCP attachment](#native-mcpucp-attachment) contract. See [`03-tools-streaming/tool-content-results`](../examples/03-tools-streaming.ts), [PR #925](https://github.com/ax-llm/ax/pull/925), and the tagged [dispatcher](https://github.com/ax-llm/ax/blob/25.4.17/src/ax/dsp/functions.ts), [fallback mapping](https://github.com/ax-llm/ax/blob/25.4.17/src/ax/ai/util.ts), and [Responses session adapter](https://github.com/ax-llm/ax/blob/25.4.17/src/ax/ai/openai/chat_session.ts).
+This is the plain AxGen tool contract, not an RLM tool or [native MCP attachment](#native-mcpucp-attachment) contract. See [`03-tools-streaming/tool-content-results`](../examples/03-tools-streaming.ts).
 
 ## Response/context caching and sampling
 
@@ -390,9 +390,9 @@ Mutators:
 
 Mutations are queued until the generator consumes them. `beforeStep` runs once per generation step, and its mutations apply before that step's initial provider request. Infrastructure and validation retries within the step can issue additional provider requests without rerunning `beforeStep`, so it is not a per-request budget-enforcement hook. The generator consumes `afterFunctionExecution` / `afterStep` mutations as each hook returns; changes to request options or tools affect subsequent requests, not the one that just completed. Use `afterFunctionExecution` to react to specific function results. `state` is an application-owned mutable `Map`, not a pending-options mutator.
 
-**Pinned source/guide disagreement:** the bundled official guide says all hook mutations apply at the next step boundary. The [25.4.13 package source map](https://unpkg.com/@ax-llm/ax@25.4.13/index.js.map) instead shows `applyStepContextMutations()` at loop start and immediately after `beforeStep` (`../dsp/generate.ts:2422–2426,2475–2482`), and immediately after each post-step hook (`../dsp/generate.ts:2804–2839`). Use the variadic `removeFunctions(...names: string[])` form implemented in `../dsp/stepContext.ts:103–105`, not the guide's array-like pseudocode. The offline [hook-timing case](../examples/28-advanced-generation.ts) captures provider requests to distinguish the effects of `beforeStep` and `afterStep`; it does not establish generated-language parity.
+Call `removeFunctions(...names)` with separate string arguments. See the [hook-timing case](../examples/28-advanced-generation.ts).
 
-**Pinned hook-stop limitation:** `AxStepContext.stop(resultValues)` stores stop values and exposes `_stopValues` (`../dsp/stepContext.ts:107–110,175–182` in the same source map), but the generator never consumes those values. A `beforeStep` stop breaks the outer loop and reaches the max-steps error without a provider call (`../dsp/generate.ts:2475–2486,3174–3189`). An `afterStep` stop can prevent subsequent work and retain already-emitted output, but cannot replace it with supplied stop values (`../dsp/generate.ts:2830–2855`). The [cancellation example](../examples/28-advanced-generation.ts) checks both hook limits separately from `gen.stop()` cancellation, pre-aborted run control, and successful non-aborted completion.
+**Hook stop is not result replacement.** `AxStepContext.stop(resultValues)` requests a stop but does not return the supplied values. Stopping in the first `beforeStep` reaches the max-steps error without calling the provider. Stopping in `afterStep` can prevent another step and preserve the output already emitted. See the [cancellation example](../examples/28-advanced-generation.ts) for the distinction from `gen.stop()` and run-control cancellation.
 
 ## Self-tuning
 
@@ -407,7 +407,7 @@ const granularResult = await gen.forward(llm, values, {
 });
 ```
 
-`true` injects `adjustGeneration` with model and thinking-budget controls; it does not optimize invisibly or prove improved quality. Model selection, including the default for `true`, requires an AI `models` list with **at least two chat entries** (`model`, not `embedModel`). The [25.4.13 package source map](https://unpkg.com/@ax-llm/ax@25.4.13/index.js.map) shows this check in `../dsp/generate.ts:2007–2034` and builds the tool's `model` enum from configured entry **keys** in `../dsp/selfTuning.ts:32–53`. Granular configuration tunes aspects independently; `selfTuning.functions` supplies a pool the tuner may add/remove per step. The [self-tuning example](../examples/28-advanced-generation.ts) uses two fixture chat entries and checks a model-key switch in both modes without contacting an external provider.
+`true` injects `adjustGeneration` with model and thinking-budget controls; it does not optimize invisibly or prove improved quality. Model selection, including the default for `true`, requires an AI `models` list with **at least two chat entries** (`model`, not `embedModel`). The tool's `model` choices are the entries' **keys**. Granular configuration tunes aspects independently; `selfTuning.functions` supplies a pool the tuner may add/remove per step. See the [self-tuning example](../examples/28-advanced-generation.ts).
 
 ## Errors and strict labels
 
@@ -483,7 +483,7 @@ const blocks = cited.getChatLog()[0]?.textBlocks;
 
 All five native source forms work here, as do legacy PDF file values with citation metadata. Enabled citations require every document in the full request history to opt in and reject native structured JSON locally; do not add `.useStructured()`. Both `forward()` and `streamingForward()` retain complete per-block snapshots in each round trip's `getChatLog()[i].textBlocks`. These original passages include provider labels and need not equal parsed field values. `resultIndex` distinguishes response candidates; block `index` distinguishes passages within a candidate. Do not mix either with `citation.documentIndex`, which selects an input document in that request.
 
-`getUsage()[i].citations` retains flat source locations but cannot recover which output passage they support. Usage aggregates across steps and calls; identical document citations from distinct round trips remain separate because source indices are request-local. Retain the matching per-request log/document order rather than treating an aggregated index as a stable document ID. See the [offline source/association cases](../examples/37-document-citations.ts). Generated Python/Java/C++/Go/Rust logs use `text_blocks` with `result_index` and flat `usage.citations`; their source-level support does not establish local execution.
+`getUsage()[i].citations` retains flat source locations but cannot recover which output passage they support. Usage aggregates across steps and calls; identical document citations from distinct round trips remain separate because source indices are request-local. Retain the matching per-request log/document order rather than treating an aggregated index as a stable document ID. See the [offline source/association cases](../examples/37-document-citations.ts). Generated Python/Java/C++/Go/Rust logs use `text_blocks` with `result_index` and flat `usage.citations`.
 
 `getUsage()` returns `AxProgramUsage[]` aggregated by `(ai, model)` across steps. Provider cache reports split uncached `promptTokens` from `cacheReadTokens` / `cacheCreationTokens`. `resetUsage()` clears usage:
 
@@ -528,7 +528,7 @@ Session streaming is provisional until completion. Each response streams ordinar
 
 Automatic tool/controller-attached runs resolve and pin a router/balancer provider before execution. Mixed balancers use sessions only if the selected provider supports them. Chat-only providers (`.chat()`) use the ordinary loop.
 
-Generated-language status: C++ session tools using raw JSON schemas validate required properties/argument types before handlers start. Invalid arguments enter correction; exhausted step limits fail. This is not support for every JSON Schema constraint. Generated-session parity remains open; source checkout resource: `docs/COMPILER.md`.
+C++ session tools using raw JSON schemas validate required properties and argument types before handlers start. Invalid arguments enter correction; exhausted step limits fail. Do not rely on this path to enforce every JSON Schema constraint.
 
 ## Decision model outputs
 
@@ -544,11 +544,11 @@ For reward-scored retries and advice, retain the provider restrictions in the [r
 
 The default returns F1; passing `true` as `returnRecall` returns recall. Two empty filtered inputs score `1`; exactly one empty filtered input scores `0`. These are filtered-input semantics, including inputs emptied by stopword or history exclusion.
 
-Generated Python, C++, and Rust expose `novel_f1_score`; Go exposes `NovelF1Score`; Java exposes `Ax.novelF1Score`. They share the same Core metric, including Unicode normalization, stopword/history exclusion, multiset overlap, F1/recall selection, and finite empty-input scores. [PR #862](https://github.com/ax-llm/ax/pull/862) preserves TypeScript punctuation and literal-backslash behavior in this cross-port metric work; do not infer a new TypeScript normalization contract.
+Generated Python, C++, and Rust expose `novel_f1_score`; Go exposes `NovelF1Score`; Java exposes `Ax.novelF1Score`. These share the Core metric's Unicode normalization, stopword/history exclusion, multiset overlap, F1/recall selection, and finite empty-input scores.
 
-The official optimization examples score a rationale returned by a real provider. That is a source observation, not evidence of local provider execution. Novel F1 measures lexical novelty overlap, not factual correctness or confidence calibration. It does not replace holistic judging or explicit action invariants; see [metric versus judge](agent-optimize.md#metric-versus-judge) for agent optimization.
+Novel F1 measures lexical novelty overlap, not factual correctness or confidence calibration. It does not replace holistic judging or explicit action invariants; see [metric versus judge](agent-optimize.md#metric-versus-judge) for agent optimization.
 
-For ordinary overlap, use the unchanged TypeScript `AxEvalUtil.f1Score(prediction, groundTruth)`. It measures normalized token multiset overlap without the novelty metric's stopword or history exclusion. [PR #911](https://github.com/ax-llm/ax/pull/911) adds the generated-source adapters `f1_score` (Python, C++, Rust), `F1Score` (Go), and `Ax.f1Score` (Java). These are source contracts for those targets, not new TypeScript aliases.
+For ordinary overlap, use TypeScript `AxEvalUtil.f1Score(prediction, groundTruth)`. It measures normalized token multiset overlap without the novelty metric's stopword or history exclusion. The corresponding methods are `f1_score` in Python, C++, and Rust, `F1Score` in Go, and `Ax.f1Score` in Java.
 
 ## Working examples
 

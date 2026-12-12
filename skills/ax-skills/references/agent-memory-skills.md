@@ -1,6 +1,6 @@
 # AxAgent Context Maps, Memory Retrieval, and Dynamic Skills
 
-Source API snapshot: `@ax-llm/ax` 25.6.4. Use for `contextMap` / `AxAgentContextMap`, memory catalogs/search/recall, `inputs.memories`, memory carryover and preloading, [responder memories](#responder-memories), skill catalogs/search/discovery/preloading, loaded/used IDs and observers, and `relevanceRanking`. For ordinary setup see [agent setup](agent.md); for observation budgets and replay policy see [RLM Context Policy Presets](agent-rlm.md#context-policy-presets); for callbacks/telemetry see [observability](agent-observability.md).
+Source API snapshot: `@ax-llm/ax` 25.6.6. Use for `contextMap` / `AxAgentContextMap`, memory catalogs/search/recall, `inputs.memories`, memory carryover and preloading, [responder memories](#responder-memories), skill catalogs/search/discovery/preloading, loaded/used IDs and observers, and `relevanceRanking`. For ordinary setup see [agent setup](agent.md); for observation budgets and replay policy see [RLM Context Policy Presets](agent-rlm.md#context-policy-presets); for callbacks/telemetry see [observability](agent-observability.md).
 
 `contextMap` persists prompt-resident corpus orientation across successful runs; `contextPolicy` compresses within-run actor replay without deleting runtime state; memories are retrieved task context whose loaded collection resets each run. Loaded skills are actor prompt guides retained on the agent across runs. None is a substitute for the others.
 
@@ -8,7 +8,7 @@ Source API snapshot: `@ax-llm/ax` 25.6.4. Use for `contextMap` / `AxAgentContext
 
 - Use `skillsCatalog` / `memoriesCatalog` for small arrays with bodies. Use `onSkillsSearch` / `onMemoriesSearch` for external retrieval, including semantic search over large stores. The host callback takes precedence over local search. Pair a metadata-only `skillsCatalog` with `onSkillsSearch` to list skills whose bodies the host serves.
 - The distiller and executor can `recall(...)` with a memory backend and `discover({ skills })` with a skill callback or a catalog with entries left after normalization. The responder runs neither lookup and has no skill catalog or loaded skill field. It sees loaded memories only by [opt-in](#responder-memories). Discovery loads guidance; it does not grant the distiller tool-execution authority.
-- Each successful lookup pauses the current generated execution, even if the search completes without a match. Await one batched lookup per turn; use separate turns for `recall(...)` and `discover({ skills })`, not a loop or `Promise.all(...)`. Neither returns a value to assign. Read new content in the next actor prompt before issuing dependent actions. For same-stage JavaScript memory reads, see the worker visibility note below.
+- With `AxJSRuntime` or a generated runtime that [opts into observation boundaries](agent-rlm.md#generated-runtime-scope), each successful lookup pauses execution, even if the search finds no match. Await one batched lookup per turn; use separate turns for `recall(...)` and `discover({ skills })`, not a loop or `Promise.all(...)`. Neither returns a value to assign. Read the next actor prompt before issuing dependent actions. For same-stage JavaScript memory reads, see the worker visibility note below.
 - Child agents inherit neither search callback; configure each agent explicitly. Use `recall(...)`, not shared fields, to deliver search results.
 - `onLoadedMemories` / `onLoadedSkills` report retrieval, not evidence of actor reliance. `onUsedMemories` / `onUsedSkills` track the actor's declared reliance, not independent proof of use.
 
@@ -16,7 +16,7 @@ Source API snapshot: `@ax-llm/ax` 25.6.4. Use for `contextMap` / `AxAgentContext
 
 Use `contextMap` when repeated runs ask different questions over the same long context, document set, or repository. The map is prompt-resident orientation knowledge: structure, concepts, constants, parsing schema, reusable aggregate results, and concrete error patterns. It is not a task-specific answer cache.
 
-Runnable example: [`src/examples/rlm-context-map-live.ts`](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/rlm-context-map-live.ts) demonstrates a provider-backed context-map update, `onUpdate` snapshot persistence, finite evolve, and frozen map reuse.
+Runnable example: [`rlm-context-map-live.ts`](https://github.com/ax-llm/ax/blob/25.6.6/src/examples/rlm-context-map-live.ts) demonstrates a provider-backed context-map update, `onUpdate` snapshot persistence, finite evolve, and frozen map reuse.
 
 When `contextMap` is configured:
 
@@ -73,12 +73,9 @@ With an `onMemoriesSearch` function or a `memoriesCatalog` containing at least o
 
 `noteLoadedMemories` updates host-owned inputs, while `runActorTurn` calls `syncRuntimeInputsToSession` only when an `inputUpdateCallback` is configured. Without that synchronization, a same-stage worker can still hold its pre-recall memory array even though `onLoadedMemories` fired and the next model prompt includes the loaded content. Loaded-memory analytics and prompt visibility are therefore not proof that actor JavaScript can read the new entries.
 
-Distiller-to-executor handoff merges the host snapshot into the executor's worker inputs. Recall in the distiller, hand off without reading its stale worker array, then consume `inputs.memories` in the executor. Alternatively, preload application-owned memories at forward time. Do not add a dummy update callback merely to hide this version-bound limitation.
+Distiller-to-executor handoff merges the host snapshot into the executor's worker inputs. Recall in the distiller, hand off without reading its stale worker array, then consume `inputs.memories` in the executor. Alternatively, preload application-owned memories at forward time. Do not use a dummy update callback as a recall contract.
 
 The finite [`catalog-recall-discover` control](../examples/14-memory-skills.ts) separately asserts host-loaded/prompt visibility, the distiller worker's pre-handoff snapshot, and the executor worker's post-handoff memory read before creating a real proposal. It does not simulate memory retrieval or substitute hardcoded memory content for that read.
-
-Exact release source: [`@ax-llm/ax@25.4.13/index.js.map`](https://unpkg.com/@ax-llm/ax@25.4.13/index.js.map), embedded under `../agent/agentInternal/`: `runtimeGlobals.ts:795–815` (recall pause), `runtimeExecutionNotes.ts:115–134` (host snapshot), `actorLoopTurn.ts:472–474` (worker sync condition), `runtimeExecutionSession.ts:380–398,419–428` (input sync), and `pipelineForward.ts:577–593` (executor handoff).
-
 
 ### Enabling
 
@@ -132,7 +129,7 @@ Rules:
 
 - If both `memoriesCatalog` and `onMemoriesSearch` are set, the host callback handles all `recall(...)` searches; the catalog still powers the advisory `relevanceRanking` hint.
 - Catalog content is NOT preloaded into the prompt; entries load only when recalled.
-- Unlike skill catalogs, memory catalogs cannot list metadata-only rows. In 25.4.18, rows from untyped input without a nonblank string `id` or a string `content` are dropped before local search and relevance ranking. An all-invalid catalog does not provide a `recall(...)` backend. See [upstream #945](https://github.com/ax-llm/ax/pull/945).
+- Unlike skill catalogs, memory catalogs cannot list metadata-only rows. Rows from untyped input without a nonblank string `id` or a string `content` are dropped before local search and relevance ranking. An all-invalid catalog does not provide a `recall(...)` backend.
 
 ### Preloading memories at forward time
 
@@ -183,7 +180,7 @@ ID: `mem:user-prefs-v2`
 
 ## Responder Memories
 
-`responderMemories?: boolean` defaults to off. Set it to `true` when the final answer needs loaded facts or preferences, such as currency or units. With memory configured, the responder gets an optional `memories` input with the run's forward-time and recalled entries in the same Markdown format as the actor prompts. `responderOptions.excludeFields: ['memories']` removes that input. With neither a memory callback nor a catalog, the flag has no effect, even if the caller passes forward-time memories. See [upstream #943](https://github.com/ax-llm/ax/pull/943).
+`responderMemories?: boolean` defaults to off. Set it to `true` when the final answer needs loaded facts or preferences, such as currency or units. With memory configured, the responder gets an optional `memories` input with the run's forward-time and recalled entries in the same Markdown format as the actor prompts. `responderOptions.excludeFields: ['memories']` removes that input. With neither a memory callback nor a catalog, the flag has no effect, even if the caller passes forward-time memories.
 
 This controls the dedicated field, not details the actor explicitly hands to the responder as evidence.
 
@@ -296,9 +293,9 @@ type AxAgentCatalogSkill = {
 
 Rules:
 
-- Both actor prompts contain a static, cache-stable `### Available Skills` index sorted by ID. It lists `id`, `name`, and optional `description` whether or not `content` is present; it does not load guides. The dynamic, advisory `relevanceRanking` hint is separate and can also surface metadata-only entries. See [upstream #943](https://github.com/ax-llm/ax/pull/943).
+- Both actor prompts contain a static, cache-stable `### Available Skills` index sorted by ID. It lists `id`, `name`, and optional `description` whether or not `content` is present; it does not load guides. The dynamic, advisory `relevanceRanking` hint is separate and can also surface metadata-only entries.
 - Built-in search never returns an entry without `content`. Omit `content` when the catalog advertises guides whose bodies `onSkillsSearch` supplies. When a callback is present, it handles all skill searches, including entries with a local body. Use `skills` rather than `skillsCatalog` to preload guides.
-- Since 25.4.19, Ax drops constructor catalog rows with an empty or whitespace-only `name`. An empty or whitespace-only `id` falls back to the supplied `name`. Ax trims only to detect blanks; it preserves nonblank strings as supplied. Both fields must be strings. The normalized catalog feeds both actors' index, advisory ranking, and built-in search. This does not change callback handling or loaded-result normalization. See [upstream #946](https://github.com/ax-llm/ax/pull/946) and the [shipped source](https://unpkg.com/@ax-llm/ax@25.4.19/index.js.map).
+- Ax drops constructor catalog rows with an empty or whitespace-only `name`. An empty or whitespace-only `id` falls back to the supplied `name`. Ax trims only to detect blanks; it preserves nonblank strings as supplied. Both fields must be strings. The normalized catalog feeds both actors' index, advisory ranking, and built-in search. Callback and loaded-result normalization are separate.
 
 The offline [`catalog-normalization` case](../examples/14-memory-skills.ts) checks the actor listings and discovery of inline bodies.
 
@@ -320,6 +317,12 @@ Rules:
 - Skills persist on the agent's `currentSkillsPromptState` across `.forward()` calls, unlike memories.
 - Use `agent.getState()` / `setState(...)` to serialize/restore loaded skills.
 - `discover({ skills })` may be called multiple times across turns.
+
+### Actor action-log feedback
+
+When a `discover({ skills })` lookup finds guides, the next actor prompt's action log confirms which ones: `Discovery loaded skill guides: release-checklist. Their text is under Loaded Skills.` It lists the guide IDs from that lookup even if the same guides are already loaded. Read the guide bodies under **Loaded Skills**; `discover(...)` returns `void`. This is feedback for the actor, not an application API or a guarantee that the model will stop repeating a lookup. Use `onLoadedSkills` for host-side load observation.
+
+The TypeScript runtime records the IDs even on repeat loads. In generated bindings, the [AxIR discovery implementation](https://github.com/ax-llm/ax/blob/25.6.6/ir/axcore/agent.axir) sets the line as action-log feedback and output. The [generated conformance fixture](https://github.com/ax-llm/ax/blob/25.6.6/ir/conformance/axagent/discover-skills-mutates-next-prompt-state.json) expects both fields, the loaded guide body, and a null discovery result. The local [`catalog-metadata-only` case](../examples/14-memory-skills.ts) checks the first and repeated lookups in TypeScript only.
 
 ## Preloading Skills
 
@@ -361,7 +364,7 @@ You can use `skills` without setting `onSkillsSearch` at all. That is useful for
 
 ## Advisory Relevance Hints (`relevanceRanking`)
 
-`relevanceRanking` is ON by default — leave it unset; set `relevanceRanking: false` to opt out. Upstream reports successful A/B evaluations and generated-language parity through AxIR Core; those reported results are not a model-quality or cross-language guarantee from the TypeScript fixtures.
+`relevanceRanking` is on by default; set `relevanceRanking: false` to opt out.
 
 When enabled, a deterministic local ranker scores the agent's discoverable capabilities against the task once per `forward(...)` and injects a short advisory `### Likely Relevant` shortlist into the executor turn — modules (needs `functionDiscovery`), catalog skills (needs `skillsCatalog`), and catalog memories (needs `memoriesCatalog`). The hint is non-authoritative: the full lists still apply and the actor may `discover`/`recall` anything else.
 
@@ -446,5 +449,5 @@ TypeScript uses `getState()` / `setState()` for continuation state, including lo
 Full working examples:
 
 - [`14-memory-skills`](../examples/14-memory-skills.ts) - offline TypeScript cases for catalog metadata and loading, responder exposure, and untyped memory rows.
-- [RLM Memories and Skills](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/rlm-memories-and-skills.ts) - `onMemoriesSearch` + `recall()` and `onSkillsSearch` + `discover({ skills })` with load observability and actual usage tracking via `onUsedMemories` / `onUsedSkills`
-- [Skills + Memory Ops Assistant](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/typescript/long-agents/skills-and-memory-assistant.ts) - an on-call assistant that recalls prior decisions and loads runbook skills. Upstream reports Python/Go/Rust/Java/C++ ports, native callback constructors/helpers, and static `memory_search_results` / `skill_search_results` configuration; these generated-language APIs are not verified by the TypeScript fixtures.
+- [RLM Memories and Skills](https://github.com/ax-llm/ax/blob/25.6.6/src/examples/rlm-memories-and-skills.ts) - `onMemoriesSearch` + `recall()` and `onSkillsSearch` + `discover({ skills })` with load observation and actor-declared reliance via `onUsedMemories` / `onUsedSkills`.
+- [Skills + Memory Ops Assistant](https://github.com/ax-llm/ax/blob/25.6.6/src/examples/typescript/long-agents/skills-and-memory-assistant.ts) - an on-call assistant that recalls prior decisions and loads runbook skills. For other languages, see [generated language bindings](llm.md#generated-language-bindings).

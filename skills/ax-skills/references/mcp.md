@@ -1,6 +1,6 @@
 # Native MCP integration with Ax
 
-Use for `AxMCPClient`, transports, catalogs, tools/prompts/resources, tasks, subscriptions, host requests, authentication/OAuth, MCP Apps, replay, and native integration with Gen, Agent, Flow, chat, optimization, and event runtimes. Source API snapshot: 25.6.4. MCP is a live protocol client, not a function-conversion utility: preserve client/session ownership, catalogs, raw content, tasks, notifications, identity policy, and cancellation context. Generated-language notes describe the supplied source's bounded scope, not executed cross-language qualification by this collection.
+Use for `AxMCPClient`, transports, catalogs, tools/prompts/resources, tasks, subscriptions, host requests, authentication/OAuth, MCP Apps, replay, and native integration with Gen, Agent, Flow, chat, optimization, and event runtimes. MCP is a live protocol client, not a function-conversion utility: preserve client/session ownership, catalogs, raw content, tasks, notifications, identity policy, and cancellation context.
 
 ## Integration and safety rules
 
@@ -50,7 +50,7 @@ TypeScript Streamable HTTP retries HTTP `429`, `502`, `503`, and `504` for `init
 
 The defaults are three total attempts, exponential backoff starting at 250 ms, and a 30 s delay cap. A valid `Retry-After` replaces the backoff, subject to the cap. Set `retry: false` to disable status retries. Override defaults with `retry.maxAttempts`, `retry.baseDelayMs`, `retry.maxDelayMs`, or `retry.statuses`.
 
-Before a retry, the transport starts cancelling the unread response body to release its connection without relying on garbage collection. The next attempt does not wait for cancellation to settle. The retry loop leaves final responses and responses that are not retried to normal handling. The generated Python, Java, C++, Go, and Rust transports in these tags do not retry these statuses, so [PR #971](https://github.com/ax-llm/ax/pull/971) required no port change.
+Before retrying, the transport starts cancelling the unread response body to release its connection. The next attempt does not wait for cancellation to settle. Responses that are not retried follow normal handling. Generated Python, Java, C++, Go, and Rust transports do not retry these statuses.
 
 TypeScript supports two wire models through one API:
 
@@ -80,15 +80,15 @@ const stdio = new AxMCPStdioTransport({
 const local = new AxMCPClient(stdio, { namespace: 'local' });
 ```
 
-Stdio owns its child process. After `local.close()`, also call `stdio.terminate()` until the transport directly exposes the common `close()` lifecycle.
+Stdio owns its child process. After `local.close()`, also call `stdio.terminate()`.
 
-On Windows, the stdio transport resolves commands using the effective child environment (`PATH`, `PATHEXT`, `ComSpec`). For an installed CLI, configure `command: 'bun.exe'` with `args: ['x', '--no-env-file', '--no-install', '--bun', 'owned-mcp-server']`. Batch files such as `.cmd` launch through `cmd.exe` with argument escaping; native `.exe` / `.com` programs spawn directly. This behavior belongs to the separate [Ax tools stdio transport](https://unpkg.com/@ax-llm/ax-tools@25.4.13/index.js.map) (embedded `../mcp/windowsSpawn.ts`), not portable AxIR clients. The transport uses Node-compatible APIs, but that does not require the Node runtime for these examples. See [PR #870](https://github.com/ax-llm/ax/pull/870) for the fix history. Windows execution was not verified.
+On Windows, the [`@ax-llm/ax-tools` stdio transport](https://github.com/ax-llm/ax/blob/25.6.6/src/tools/mcp/windowsSpawn.ts) resolves commands using the effective child environment (`PATH`, `PATHEXT`, `ComSpec`). For an installed CLI, configure `command: 'bun.exe'` with `args: ['x', '--no-env-file', '--no-install', '--bun', 'owned-mcp-server']`. Batch files such as `.cmd` launch through `cmd.exe` with argument escaping; native `.exe` / `.com` programs spawn directly. This is the TypeScript transport, not a portable AxIR contract. Its Node-compatible APIs do not require the Node runtime for the Bun examples.
 
 ## Gen, Agent, Flow, and chat
 
 Gen accepts clients in constructor or forward options; per-call options override defaults. `mcpContext` resolves selected prompts/resources before the first model call and adds attributed untrusted context. Native calls retain client identity and raw results in memory. `streamingForward()` separates Ax output streaming from MCP progress/task events.
 
-Keep the raw MCP result in Ax's protocol state; do not pre-flatten structured content or attachments. In Gemini GenerateContent, non-empty typed MCP content determines the wire result instead of raw JSON or a custom `functionResultFormatter`. The adapter sends `structuredContent` and attachments separately without duplicating attachment base64 in the result string. See [Gemini multimodal tool results](ai.md#gemini-multimodal-tool-results) and [PR #932](https://github.com/ax-llm/ax/pull/932).
+Keep the raw MCP result in Ax's protocol state; do not pre-flatten structured content or attachments. In Gemini GenerateContent, non-empty typed MCP content determines the wire result instead of raw JSON or a custom `functionResultFormatter`. The adapter sends `structuredContent` and attachments separately without duplicating attachment base64 in the result string. See [Gemini multimodal tool results](ai.md#gemini-multimodal-tool-results).
 
 ```ts
 const gen = ax('question:string -> answer:string', { mcp: docs });
@@ -221,23 +221,19 @@ Legacy listening maintains `resources/subscribe` and optionally resumes GET/SSE 
 
 Own the listener's `done` promise immediately. During cleanup, collect unexpected listener failures and rethrow them only after a successful operation; never replace the primary operation failure from `finally`. Track failure separately from its `unknown` value because a rejection may be `undefined`. Exclude cancellation only when its rejection is the exact reason from the host-owned close signal; cleanup timing and an `AbortError` name do not establish cause. Always close the owned client and fixture.
 
-Generated transports supervise legacy long-lived GET/SSE and resume where supported. Generated runtimes are host-driven: use `nextDueAt()` and `runDue()` for delayed work. Rust hosts also call `AxMCPEventSource.poll()` to drain callbacks on the host thread. Close source/runtime before caller-owned client so unsubscribe/cancellation can still be sent. For inbox, continuations, stores, and sinks see [event runtime](event-runtime.md). For lifecycle and troubleshooting background, see the [historical upstream MCP subscriptions guide](https://github.com/ax-llm/ax/blob/007ab8366e5bfa98d871feb1af188cc029295c58/docs/MCP_SUBSCRIPTIONS.md) and the Ax repository's six-language MCP examples.
-
-[PR #862](https://github.com/ax-llm/ax/pull/862) documents the generated Rust and C++ fix: closing the client interrupts reconnect-delay waits rather than waiting for the retry delay to expire. Generated synchronous ping calls do not create JavaScript deadline timers or abort listeners; do not apply the TypeScript cleanup mechanism literally to those runtimes. This source scope does not qualify generated package execution or establish unrelated session or transport parity.
+Generated transports supervise legacy long-lived GET/SSE and resume where supported. Closing generated Rust and C++ clients interrupts the reconnect delay. Generated runtimes are host-driven: use `nextDueAt()` and `runDue()` for delayed work. Rust hosts also call `AxMCPEventSource.poll()` to drain callbacks on the host thread. Close source/runtime before caller-owned client so unsubscribe and cancellation can still be sent. See [event runtime](event-runtime.md) for inbox, continuations, stores, and sinks, and the [upstream MCP subscriptions guide](https://github.com/ax-llm/ax/blob/25.6.6/docs/MCP_SUBSCRIPTIONS.md) for lifecycle and troubleshooting.
 
 ## Authentication and OAuth
 
 HTTP simple authentication composes `axMCPBearerAuthentication`, `axMCPBasicAuthentication`, `axMCPAPIKeyAuthentication`, `axMCPHMACAuthentication`, or a caller strategy.
 
-Transport `oauth` supports protected-resource discovery, PKCE, client metadata/dynamic registration, refresh, challenge-driven scope step-up, DPoP, PAR/JAR/RAR, mTLS, client credentials, and enterprise-managed authorization. Distributed deployments need persistent token/registration stores. Never serialize tokens into Ax program/event state. The released TypeScript OAuth helper implements revocation/introspection internally, but `AxMCPOAuthOptions` and the public HTTP transport expose no corresponding methods; do not invent a public transport call for them.
+TypeScript transport `oauth` supports protected-resource discovery, PKCE, client metadata/dynamic registration, refresh, challenge-driven scope step-up, DPoP, PAR/JAR/RAR, mTLS, client credentials, and enterprise-managed authorization. Distributed deployments need persistent token/registration stores. Never serialize tokens into Ax program/event state. `AxMCPOAuthOptions` and the public HTTP transport do not expose token revocation or introspection.
 
 Generated Python/Java/C++/Go/Rust transports implement the portable middle tier: RFC 9728 well-known/challenge discovery, RFC 8414/OIDC server metadata, PKCE S256 authorization-code exchange, RFC 8707 resource binding, refresh with 60-second skew, client credentials, and RFC 9207 `iss`. Configure language `AxMCPOAuthOptions` with `clientId`, endpoint-keyed `tokenStore`, `onAuthCode`, and `requireIss`. The callback receives an authorization URL and returns `code`, `state`, and `iss`; host owns browser/headless interaction. Only `none` and `client_secret_post` client-authentication modes exist in generated ports.
 
-Do not recommend TypeScript-only DPoP, CIMD/DCR, JAR/PAR/RAR, mTLS, revocation/introspection, JWT validation, or enterprise-managed authorization in generated clients. In an Ax checkout, use the Bun equivalent `bun run test:mcp-oauth` for its credential-free cross-language gate; that command was not executed here. For per-language configuration background, see the [historical upstream native MCP/UCP guide](https://github.com/ax-llm/ax/blob/007ab8366e5bfa98d871feb1af188cc029295c58/docs/MCP_UCP.md).
+Generated clients do not support DPoP, CIMD/DCR, JAR/PAR/RAR, mTLS, revocation/introspection, JWT validation, or enterprise-managed authorization. For per-language configuration, see the [upstream native MCP/UCP guide](https://github.com/ax-llm/ax/blob/25.6.6/docs/MCP_UCP.md).
 
 Keep SSRF protections enabled for remote discovery/redirects. Relax HTTP/loopback only for controlled local development. Checked-in Streamable HTTP examples use `AX_MCP_ENDPOINT`; localhost TypeScript demos explicitly use `ssrfProtection: { allowHTTP: true, allowLoopback: true }`, never for remote endpoints. Generated equivalents `requireHttps`, `allowLocalhost`, and `allowPrivateNetworks` are used only for `127.0.0.1`.
-
-For checks in the Ax repository, run `src/examples/mcp-event-demo-server.ts`, set `AX_MCP_ENDPOINT=http://127.0.0.1:3001/mcp`, and trigger `/control/resource` or `/control/task/complete`. Use `bun run test:mcp-events:generated` for its mandatory credential-free matrix, not a gate executed by this collection. Provider-backed examples are advisory and need documented API keys.
 
 ## Apps, replay, evaluation, and testing
 
@@ -264,6 +260,6 @@ Read the [example index](../examples/INDEX.md#modes-prerequisites-and-effects) f
 | [`38-mcp-events/managed-subscriptions`](../examples/38-mcp-events.ts) | Concrete-resource selectors, catalog diff/failure recovery, manual plus two-source ownership and reconnect; templates do not expand and notifications do not implicitly invoke a model. |
 | [`38-mcp-events/owned-task-resume`](../examples/38-mcp-events.ts) | Task notifications resume only the trusted owner and matching namespace/task continuation; working/progress observes, foreign ownership and consumed continuation cannot repeat effects. |
 
-All six are **offline-only**: scripted AI and owned local/injected peers run under Bun with the pinned Ax packages and need no external server, OAuth consent/credentials or live model. Effects stay inside fixture catalogs, synthetic HTTP responses, logical subscriptions, and volatile continuation state. Close sources/runtimes and listening handles before caller-owned clients, terminate workers and restore injected globals in `finally`; never remove unrelated data. Names and supported modes are contracts, not observed acceptance.
+These cases are **offline-only**: scripted AI and owned local/injected peers run under Bun with the pinned Ax packages and need no external server, OAuth consent/credentials, or live model. Effects stay inside fixture catalogs, synthetic HTTP responses, logical subscriptions, and volatile continuation state. Close sources/runtimes and listening handles before caller-owned clients, terminate workers, and restore injected globals in `finally`; never remove unrelated data.
 
-Other selected examples: [native catalogs/tasks, stdio and WebSocket](../examples/19-mcp.ts), [host requests, Apps policy and record/replay](../examples/20-mcp-host.ts), and [HTTP authentication, OAuth and listener ownership](../examples/29-mcp-oauth.ts). OAuth fixtures do not create public revocation/introspection APIs: those remain helper-internal in this release. These bounded TypeScript fixtures do not establish cross-language parity, browser rendering, credential security, remote-server interoperability or live model quality.
+Other selected examples: [native catalogs/tasks, stdio and WebSocket](../examples/19-mcp.ts), [host requests, Apps policy and record/replay](../examples/20-mcp-host.ts), and [HTTP authentication, OAuth and listener ownership](../examples/29-mcp-oauth.ts).

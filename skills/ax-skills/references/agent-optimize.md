@@ -1,6 +1,6 @@
 # AxAgent Optimization and Evaluation
 
-Use for `agent.optimize(...)`, task datasets, judge options, optimization targets, evaluation semantics, delegation tuning, and saved `optimizedProgram` artifacts in `@ax-llm/ax`. Source API snapshot: 25.6.4. Configure a runnable agent first; see [agent authoring](agent.md). Generic `ax(...)`/`flow(...)` tuning with top-level `optimize(program, train, metric, options)` belongs in [GEPA](gepa.md), not this agent workflow. Keep examples short and copyable; repeat general agent guidance only when needed.
+Use for `agent.optimize(...)`, task datasets, judge options, optimization targets, evaluation semantics, delegation tuning, and saved `optimizedProgram` artifacts in `@ax-llm/ax`. Source API snapshot: 25.6.6. Configure a runnable agent first; see [agent authoring](agent.md). Generic `ax(...)`/`flow(...)` tuning with top-level `optimize(program, train, metric, options)` belongs in [GEPA](gepa.md), not this agent workflow. Keep examples short and copyable; repeat general agent guidance only when needed.
 
 `agent.optimize(...)` changes exposed program components and can supply inference demos; it does not update weights. For backend SFT or RL, use [Training](train.md). A training `stages` selector routes model calls; the optimization `target` selects program components. For recurring feedback that should become reusable guidance rather than a model update, use [Playbooks](playbook.md).
 
@@ -17,7 +17,7 @@ Use for `agent.optimize(...)`, task datasets, judge options, optimization target
 
 ## Stage-specific actor components
 
-In TypeScript 25.4.17, the default `'actor'` target tunes components that the actor actually sees. For the default actor ID `root`, keys in the pipeline inventory and `optimizedProgram.componentMap` are:
+In TypeScript, the default `'actor'` target tunes stage-owned components. For the default actor ID `root`, keys in the pipeline inventory and `optimizedProgram.componentMap` are:
 
 | Stage | Instruction | Other actor components |
 | --- | --- | --- |
@@ -26,11 +26,11 @@ In TypeScript 25.4.17, the default `'actor'` target tunes components that the ac
 
 Each listed actor key is unique and affects only its owning stage. The optimizer wrappers for the base and `.actor` descriptors (for example, `ctx.root` and `ctx.root.actor`) read and write the same live stage settings, including `getInstruction()` and `setInstruction()`. They do not expose duplicate or ineffective split-program descriptions and instructions. Responder keys such as `root.responder::instruction` keep their untagged shape.
 
-When applying a map, TypeScript still sends untagged `root::instruction` to both actor stages. A tagged value overrides the untagged value for its own stage. Old `root.actor::instruction` and `root.actor::description` entries still have no effect on the rendered prompt. Rerun optimization and measure again; do not relabel those keys or carry over the old GEPA scores.
+When applying a map, TypeScript sends untagged `root::instruction` to both actor stages. A tagged value overrides the untagged value for its own stage. Do not use `root.actor::instruction` or `root.actor::description` for stage tuning; they have no effect on the rendered prompt.
 
 The generated Python, Java, C++, Go, and Rust ports recognize both tagged **instruction** keys. There, untagged `root::instruction` is an executor-only alias; `task.root::instruction` takes precedence. The ports do not accept TypeScript actor template or primitive keys, so a full TypeScript artifact is not portable to them.
 
-See [25.4.17 coordinator](https://github.com/ax-llm/ax/blob/25.4.17/src/ax/agent/agentInternal/coordinator.ts#L1001-L1045) for inventory and apply, [optimizer descriptors](https://github.com/ax-llm/ax/blob/25.4.17/src/ax/agent/agentInternal/coordinator.ts#L1320-L1344) and [Ax PR #933](https://github.com/ax-llm/ax/pull/933) for live TypeScript settings, [Ax PR #935](https://github.com/ax-llm/ax/pull/935) for the generated ports, and [`24-agent-optimize/stage-components`](../examples/24-agent-optimize.ts) for the offline prompt probe.
+See [`24-agent-optimize/stage-components`](../examples/24-agent-optimize.ts) for the TypeScript prompt probe.
 
 ## Make tasks and agents optimizable
 
@@ -114,7 +114,6 @@ const assistant = agent('query:string -> answer:string', {
   contextPolicy: { preset: 'checkpointed', budget: 'balanced' },
   judgeOptions: {
     description: 'Prefer correct tool use over polished wording.',
-    model: 'judge-model',
   },
 });
 
@@ -137,7 +136,7 @@ const restored = axDeserializeOptimizedProgram(saved);
 assistant.applyOptimization(restored);
 ```
 
-The original example also imports `axDefaultOptimizerLogger` but does not use it; it is not required for this pattern. The original `model: 'judge-model'` is retained as an example option, not a provider model recommendation.
+Use a provider-valid model in `judgeOptions.model`, or omit that override to use the judge service's configured model.
 
 ## Minimal normal-user pattern
 
@@ -156,7 +155,7 @@ assistant.applyOptimization(result.optimizedProgram!);
 
 Use for crisp correctness plus cost/behavior tradeoffs, including exact actions, tool/child-call counts, and turn budgets.
 
-`prediction.functionCalls` contains recorded tool and child-call attempts, not dispatch counts. For example, a batch member can be recorded when reauthorization fails after `onFunctionCall` but before its handler runs. Use handler-side evidence to verify dispatch, and verify actual effects in the application when they matter; a matching `qualifiedName` establishes only a recorded attempt ([25.4.13 source map](https://unpkg.com/@ax-llm/ax@25.4.13/index.js.map), `../agent/agentInternal/runtimeGlobals.ts:203–259,632–668`, `pipelineForwardForEvaluation.ts:201–214`).
+`prediction.functionCalls` contains recorded tool and child-call attempts, not dispatch counts. For example, a batch member can be recorded when reauthorization fails after `onFunctionCall` but before its handler runs. Use handler-side evidence to verify dispatch, and verify actual effects in the application when they matter; a matching `qualifiedName` establishes only a recorded attempt.
 
 A [global execution guard](agent-observability.md#global-execution-guard) can deny a child run after the parent has observed the call. In `batch(...)`, that denial is terminal, not an ordinary rejected member result. Neither the parent observer nor a call record proves the child ran.
 
@@ -245,9 +244,7 @@ const result = await optimizer.compile(program, train, metric, {
 - Each rollout starts from clean continuation state; saved `getState()`/`setState(...)` runtime state is not used.
 - During optimize/eval, `askClarification(...)` is a scored outcome, not routed through the responder. Custom metrics receive `prediction.completionType === 'askClarification'`, populated `prediction.clarification`, and absent `prediction.output`.
 - Final outcomes have `prediction.completionType === 'final'` and populated `prediction.output`. This can include [fallback synthesis after the actor exhausts its turn budget](agent-rlm.md#mental-model), not just explicit actor completion; verify required evidence or effects separately.
-- Responder targets still work but are usually low-signal for clarification-heavy tasks.
-
-Exact source: [25.4.13 package source map](https://unpkg.com/@ax-llm/ax@25.4.13/index.js.map), embedded `../agent/agentInternal/runtimeGlobals.ts:156–161,226–266` (dispatch and recording), `../agent/agentInternal/pipelineForwardForEvaluation.ts:114–163` (evaluation calls and turn count), and `../agent/agentInternal/cutOffReply.ts:39–59` (re-asks within one actor turn).
+- Responder targets are usually low-signal for clarification-heavy tasks.
 
 ## Delegation tuning
 
@@ -258,9 +255,9 @@ Tell the actor child-input fields and local-only tasks. For synthesis, state the
 ## Artifacts and replay
 
 - Save the full `result.optimizedProgram` for portable/reusable configurations; do not omit save/load when reuse is requested.
-- Serialize with `axSerializeOptimizedProgram(result.optimizedProgram!)`; deserialize with `axDeserializeOptimizedProgram(saved)` and apply with `agent.applyOptimization(...)`. The working agent example explicitly uses a component-only artifact, not a claimed bootstrapped-demo artifact; see the version-specific boundaries below.
+- Serialize with `axSerializeOptimizedProgram(result.optimizedProgram!)`; deserialize with `axDeserializeOptimizedProgram(saved)` and apply with `agent.applyOptimization(...)`. The agent example uses a component-only artifact; see the bootstrap and restoration boundaries below.
 - `result.optimizedProgram.componentMap` is the canonical saved agent-GEPA artifact and reapplies learned strings. Depending on selected targets, it can contain [stage-specific actor instructions, templates and runtime primitives](#stage-specific-actor-components), responder settings, or other exposed components. Preserve the full program, not just selected strings.
-- Bootstrap's implementation saves eligible successful fresh traces in `result.optimizedProgram.demos`, with a metric budget separate from regular evaluation. In this pipeline version, the trace filtering and context-demo routing defects below prevent a working end-to-end training recipe for this shape. Raw failed traces are not saved.
+- Bootstrap collects eligible fresh traces from successful rollouts in `result.optimizedProgram.demos`, with a metric budget separate from regular evaluation. The agent pipeline has filtering and routing limitations; use `bootstrap: false` for component tuning.
 - Auto-promoted undeclared inputs made runtime-only by `autoUpgrade` appear in captured traces/demos as truncated preview strings, not full values, just like declared truncate-style `contextFields`. This is expected, not corrupted saved demos; see [context handling](agent-context.md).
 - Serialized JSON can be stored in localStorage, IndexedDB, or a backend for browser-safe persistence.
 - Use fresh eval-safe tool state separately for baseline, optimize, and restored replay to prevent side-effect leakage. Compare the original and restored candidate under the same metric and settings on representative held-out tasks excluded from candidate selection. Inspect failed cases and enforce hard action invariants separately from the score.
@@ -268,28 +265,9 @@ Tell the actor child-input fields and local-only tasks. For synthesis, state the
 
 ### TypeScript bootstrap trace-ID boundary
 
-Source evidence in the [25.4.13 source map](https://unpkg.com/@ax-llm/ax@25.4.13/index.js.map):
+Agent optimization can filter out fresh traces when the selected descriptors carry `ctx.` or `task.` prefixes but the trace IDs do not. Selecting `'all'` does not necessarily remove the filter: that target selects staged programs without their containers. Selecting every descriptor via `target: assistant.namedPrograms().map(({ id }) => id)` removes the filter but is not a bootstrap fix: unprefixed distiller traces go to the task side during demo installation, where distinct distiller IDs are rejected. Adding a routing prefix to a saved artifact cannot repair a compile that already threw.
 
-- `../agent/optimize.ts:416–423`: `resolveAgentOptimizeTargetIds` makes `'all'` select staged actor/responder IDs, excluding their container descriptors.
-- `../agent/agentInternal/optimizer.ts:187–193,225–235`: `createOptimizationProgram` removes its trace-ID filter only when **every** descriptor is selected. Otherwise it filters `getTraces()` by those selected, stage-prefixed IDs.
-- `../agent/agentInternal/coordinator.ts:584–594,606–616`: the coordinator prefixes descriptors with `ctx.`/`task.`, but its evaluation fallback aggregates raw stage trace IDs. Thus switching from `'actor'` to `'all'` does not itself fix this mismatch.
-- `../dsp/optimizers/bootstrapTraces.ts:3–27` and `../dsp/optimizers/gepaBootstrap.ts:34–52,89–137`: bootstrap snapshots trace-object identities before each training rollout, scores it, then retains only fresh traces from successful runs, capped by `maxBootstrapDemos`. Demos are grouped from those real traces, not copied from expected outputs or merely inferred from successful scores.
-
-Selecting every public descriptor, including containers, removes the filter:
-`target: assistant.namedPrograms().map(({ id }) => id)`. **This is not a working
-bootstrap correction.** Bootstrap installs collected demos via `program.setDemos(...)` (`../dsp/optimizers/gepa.ts:400–413`).
-The coordinator routes raw unprefixed context traces to the task side, whose
-program validates IDs before accepting demos. With distinct public actor IDs,
-the reported execution rejects `stock-context.actor`, listing only
-`stock-task` and `stock-task.actor` as valid task-side IDs. Adding a routing
-prefix after optimization cannot repair a compile that already threw.
-
-The offline [`24-agent-optimize/bootstrap-boundaries`](../examples/24-agent-optimize.ts)
-case asserts both boundaries: a successfully scored training rollout produces
-no demos with the default target; explicitly selecting all descriptors with
-distinct actor IDs rejects the real context trace during demo installation.
-It bounds each path to one baseline evaluation and one training rollout with
-only in-memory inventory reads. Neither is an automatic fallback.
+The offline [`24-agent-optimize/bootstrap-boundaries`](../examples/24-agent-optimize.ts) case covers the default target yielding no demos despite a successful rollout and the all-descriptor selection rejecting a context trace with distinct stage IDs. Bootstrap selects fresh traces from successful rollouts, bounded by `maxBootstrapDemos`, not copies of expected outputs.
 
 Use `bootstrap: false` for the working agent component-artifact path, whose
 round-trip retains real GEPA components and replays a held-out task with fresh
@@ -300,28 +278,13 @@ artifact or representing an empty demo list as successful bootstrap.
 
 ### TypeScript component-and-demo restoration limitation
 
-In the [25.4.13 source map](https://unpkg.com/@ax-llm/ax@25.4.13/index.js.map),
-`../agent/agentInternal/coordinator.ts:919–924`, `AxAgent.applyOptimization` first calls
-`applyOptimizedComponents(optimizedProgram?.componentMap ?? {})` and delegates to
-`primaryAgent.applyOptimization(...)` only when `componentMap` is absent.
-Consequently, a GEPA artifact containing both `componentMap` and valid `demos`
-would not automatically restore both through that coordinator method.
-`agent.setDemos(...)` is a separate public operation (`coordinator.ts:618–651`), but it is not a blanket fix
-for the earlier bootstrap compile failure. Its context router requires a `ctx.`
-prefix, strips it, and matches underlying context IDs; unprefixed demos go to
-the task side, which rejects unknown IDs.
+The [TypeScript coordinator](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/agent/agentInternal/coordinator.ts) applies `componentMap` and delegates to the primary agent's `applyOptimization(...)` only when the map is absent. Do not expect one call to restore both components and demos in a combined artifact. `agent.setDemos(...)` is separate: use `ctx.`-prefixed IDs for distiller demos so the coordinator routes them to the distiller and strips the prefix. Unprefixed demos go to the task side, which rejects unknown IDs. This routing does not fix a bootstrap compile failure.
 
-This restoration omission is a source finding, not a completed rendered-prompt
-probe: the real pipeline bootstrap fails before a valid saved demonstration
-artifact is available in the distinct-stage shape. The working
-[`24-agent-optimize/action-metric-artifact`](../examples/24-agent-optimize.ts)
-round-trips and replays actual components with `bootstrap: false`; it does not
-claim demo exposure, demo restoration, or demonstrated quality improvement.
-The generic training example is the separate real-demonstration path.
+[`24-agent-optimize/action-metric-artifact`](../examples/24-agent-optimize.ts) exercises component round-trip and held-out replay, not demo restoration. The [generic demonstration training example](../examples/23-optimize.ts) covers demo restoration separately.
 
 Local cases in [`24-agent-optimize`](../examples/24-agent-optimize.ts): `action-metric-artifact` runs component tuning and restored held-out replay; `builtin-judge-validation` exhausts its one-evaluation budget on the baseline, not evolution; `bootstrap-boundaries` exposes the two demo boundaries; `dataset-boundary` rejects empty training data. Scripted responses demonstrate SDK behavior, not agent-quality improvement.
 
 ## Remote examples
 
-- [RLM Agent Optimize](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/rlm-agent-optimize.ts): Gemini office-assistant tuning with save/load.
-- [AxAgent GEPA Component Optimization](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/axagent-gepa-optimization.ts): compact support-agent GEPA run with deterministic metric and artifact replay.
+- [RLM Agent Optimize](https://github.com/ax-llm/ax/blob/25.6.6/src/examples/rlm-agent-optimize.ts): Gemini office-assistant tuning with save/load.
+- [AxAgent GEPA Component Optimization](https://github.com/ax-llm/ax/blob/25.6.6/src/examples/axagent-gepa-optimization.ts): compact support-agent GEPA run with deterministic metric and artifact replay.
