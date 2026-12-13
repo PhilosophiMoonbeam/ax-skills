@@ -10,7 +10,7 @@ Use `bd` for all project task tracking, not TodoWrite, TaskCreate, or Markdown T
 
 ---
 
-This repo is developing a robust (unofficial) skills collection for `ax-llm` JS. Use the `ax-skills` repository-level `README.md` as a concise context primer and progressive disclosure index to `docs/`, linking to detailed documentation as needed.
+This repo is developing a robust (unofficial) skills collection for `ax-llm` JS. Use the `ax-skills` repository-level `README.md` as a concise context primer and progressive disclosure index to `docs/`, linking to detailed documentation as needed. To ensure focused attention in your work we always prefer Terse-yet-complete Standard Technical English.
 
 - **Git & remote pushes:** Regularly push to the remote (`git push`, `bd dolt push`).
 - **Subagents:** Handle bounded changes directly. Delegate to subagents only when parallel work or isolated investigation genuinely helps, with clear file/task ownership; subagents should not spawn subagents.
