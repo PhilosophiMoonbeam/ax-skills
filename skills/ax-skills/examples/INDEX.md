@@ -1,6 +1,6 @@
 # Executable Ax Examples
 
-Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25.6.6**. The declared inventory is **41 flat modules** and **271 cases**; see the [selected cases](#selected-offline-cases) and the separate [acceptance boundary](#verification-scope). This is an executable layer beside the guides, not another skill or a replacement for API contracts. Links resolve relative to this file; run the commands below from the installed skill root.
+Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25.6.8**. The declared inventory is **41 flat modules** and **271 cases**; see the [selected cases](#selected-offline-cases) and the separate [acceptance boundary](#verification-scope). This is an executable layer beside the guides, not another skill or a replacement for API contracts. Links resolve relative to this file; run the commands below from the installed skill root.
 
 ## Select, then run
 

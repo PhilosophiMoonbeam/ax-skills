@@ -885,7 +885,7 @@ Responses uses string `tool_choice` values (`'auto'`, `'none'`, `'required'`) or
 
 ### Native AWS Converse
 
-Install the optional [`@ax-llm/ax-ai-aws-bedrock@25.6.6`](https://www.npmjs.com/package/@ax-llm/ax-ai-aws-bedrock/v/25.6.6) package when native AWS SDK authentication, regional fallback, or non-Mantle Bedrock behavior is required:
+Install the optional [`@ax-llm/ax-ai-aws-bedrock@25.6.8`](https://www.npmjs.com/package/@ax-llm/ax-ai-aws-bedrock/v/25.6.8) package for native `Converse` and `ConverseStream`, not Mantle Chat Completions or OpenAI Responses:
 
 ```typescript
 import { AxAIBedrock, AxAIBedrockModel } from '@ax-llm/ax-ai-aws-bedrock';
@@ -897,11 +897,13 @@ const bedrock = new AxAIBedrock({
 });
 ```
 
-The native client uses Bedrock `Converse` and `ConverseStream`. Claude models advertise native functions, streaming, image/document input, prompt-cache breakpoints, and their verified thinking modes. GPT-6 Sol, Luna, Astra, and GPT-6.1 Sol (`AxAIBedrockModel.Gpt6Sol`, `Gpt6Luna`, `Gpt6Astra`, `Gpt61Sol`) advertise native functions, streaming, image input, and reasoning effort. Structured-output and service-tier support remain model-specific; query `bedrock.getFeatures(model)` instead of assuming every Bedrock model has the same capabilities. The AWS SDK remains a dependency of `@ax-llm/ax-ai-aws-bedrock` only and is not pulled into `@ax-llm/ax`.
+The native client uses the [AWS SDK credential chain](https://github.com/ax-llm/ax/blob/25.6.8/src/aws-bedrock/README.md#authentication). GPT requests use `gptRegion` (default `us-west-2`) and `gptFallbackRegions` (default `['us-east-1']`), not the `region` and `fallbackRegions` in the Claude example. Confirm model entitlement for the AWS account and configured regions. The AWS SDK is a dependency of the optional package, not of `@ax-llm/ax`.
 
-The native Bedrock package exposes `AxAIBedrockModel.Gpt62Sol` (`us.openai.gpt-6.2-sol`) and `AxAIBedrockModel.Gpt62Astra` (`us.openai.gpt-6.2-astra`). Use these with native Converse, not as a capability guarantee on the `amazon-bedrock` Chat profile. Both advertise native tools, image input, reasoning, and streaming. `bedrock.getFeatures(model)` reports the `standard` service tier and `['native', 'function']` structured-output modes for these exact models. Check the [capability catalog](https://github.com/ax-llm/ax/blob/25.6.6/src/aws-bedrock/info.ts) for model limits, and check entitlement separately for the account and region.
+Claude models advertise native functions, streaming, image/document input, prompt-cache breakpoints, and model-specific thinking modes. The native GPT-6 family advertises native tools, image input, streaming, and reasoning. GPT-6.2 Sol (`AxAIBedrockModel.Gpt62Sol`, `us.openai.gpt-6.2-sol`), GPT-6.2 Astra (`Gpt62Astra`, `us.openai.gpt-6.2-astra`), and GPT-6.3 Astra (`Gpt63Astra`, `us.openai.gpt-6.3-astra`) advertise the Standard tier and `['native', 'function']` structured-output modes. Query `bedrock.getFeatures(model)` for the exact model; these capabilities do not carry over to the `amazon-bedrock` Chat profile. See the [model IDs](https://github.com/ax-llm/ax/blob/25.6.8/src/aws-bedrock/types.ts) and [capability catalog](https://github.com/ax-llm/ax/blob/25.6.8/src/aws-bedrock/info.ts).
 
-Native Converse omits `toolConfig` for `functionCall: 'none'` or no functions. With functions, it maps default/`'auto'` to `{ auto: {} }`, `'required'` to `{ any: {} }`, and a named choice to `{ tool: { name } }`. Keep these wire rules separate from Responses and the `amazon-bedrock` Chat profile. See the [tagged Converse mapper](https://github.com/ax-llm/ax/blob/25.6.6/src/aws-bedrock/api.ts).
+For strict JSON Schema with reasoning on GPT-6.3 Astra, choose `AxAIBedrockModel.Gpt63Astra` and call `chat()` with `responseFormat: { type: 'json_schema', schema }` and the option `stream: false`. Require every property in the object schema and set `additionalProperties: false`; no function tool is needed. Ax sets the Converse schema in `outputConfig.textFormat` and adds `text.format.strict: true` to `additionalModelRequestFields` without overwriting `reasoning.effort`. It does not send OpenAI `response_format`. The catalog lists ceilings of 1,050,000 context tokens and 130,000 output tokens. See the [tagged GPT-6.3 Astra example](https://github.com/ax-llm/ax/blob/25.6.8/src/examples/typescript/generation/aws-bedrock-gpt-63-astra.ts).
+
+Native Converse omits `toolConfig` for `functionCall: 'none'` or no functions. With functions, it maps default/`'auto'` to `{ auto: {} }`, `'required'` to `{ any: {} }`, and a named choice to `{ tool: { name } }`. Keep these wire rules separate from Responses and the `amazon-bedrock` Chat profile. See the [tagged Converse mapper](https://github.com/ax-llm/ax/blob/25.6.8/src/aws-bedrock/api.ts).
 
 In the separate AWS package, `AxAIBedrockModel.ClaudeHaiku55` is `us.anthropic.claude-haiku-5-5`. Haiku 5.5 uses adaptive thinking by default but permits `thinkingTokenBudget: 'none'`. It omits `temperature` and `topP` even with thinking disabled, and advertises both native and function structured-output modes (`['native', 'function']`). This applies to the native AWS client, not to generated packages or other profiles.
 
@@ -923,7 +925,7 @@ const response = await bedrock.chat(
 );
 ```
 
-On the native Bedrock client, Claude Sonnet 5 and Opus 5.5 always use adaptive thinking and reject `thinkingTokenBudget: 'none'`; Claude Opus 5 permits disabling it. On GPT-6, `thinkingTokenBudget` sets reasoning effort (`minimal` → `low`, `highest` → `max`). GPT-6 Astra, GPT-6.1 Sol, and both GPT-6.2 models reject `'none'` before sending; the other listed GPT-6 models permit it. GPT-6 requests omit `temperature` and `topP`.
+On the native Bedrock client, Claude Sonnet 5 and Opus 5.5 always use adaptive thinking and reject `thinkingTokenBudget: 'none'`; Claude Opus 5 permits disabling it. On GPT-6, `thinkingTokenBudget` sets reasoning effort (`minimal` → `low`, `highest` → `max`). GPT-6 Astra, GPT-6.1 Sol, both GPT-6.2 models, and GPT-6.3 Astra reject `'none'` before sending; GPT-6 Sol and Luna permit it. GPT-6 requests omit `temperature` and `topP`.
 
 ## Vercel AI SDK Integration
 

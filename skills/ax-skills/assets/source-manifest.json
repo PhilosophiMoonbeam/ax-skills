@@ -3,11 +3,11 @@
   "source_root": "upstream/ax-llm",
   "upstream": {
     "package": "@ax-llm/ax",
-    "version": "25.6.6",
-    "git_commit": "68fc50b43a59bdd8c5be2e9696bc62a28f2f4a70",
+    "version": "25.6.8",
+    "git_commit": "f4344799a3c20f0dcb2f36513578c18dab53a56b",
     "index_url": "https://axllm.dev/typescript/.well-known/agent-skills/index.json",
     "archive_url": "https://axllm.dev/typescript/.well-known/agent-skills/ax-llm/skill.tar.gz",
-    "archive_sha256": "0dfe3ee823ae536d7df99b060fffa2b432e5e79ae4ea92cd7873463e974bc723"
+    "archive_sha256": "98394238874a76dbb977ffde144a77f335e61e1e965ff9e1d031f6745b7d2b14"
   },
   "sources": [
     {
@@ -16,7 +16,7 @@
         "SKILL.md",
         "references/llm.md"
       ],
-      "sha256": "65433a2e6aac81a6646003ebb0bd3d2aaa31bcfa82b9189ee00867ae2f440528",
+      "sha256": "4e4243986574bea48eb8b5c47f7d3f5ca6ee6e0c08dce7b24c59a6a1fb2bf882",
       "original_bytes": 3484,
       "original_lines": 55
     },
@@ -106,9 +106,9 @@
       "destinations": [
         "references/flow.md"
       ],
-      "sha256": "906d468410fa4c64b702e78aa399aca80c38d4960fe02032bd807173c26ae585",
-      "original_bytes": 30289,
-      "original_lines": 742
+      "sha256": "036520ffbad8fd4ce049b56179b535d994e55a128bea0bff92c80e2e23c55a7e",
+      "original_bytes": 32670,
+      "original_lines": 784
     },
     {
       "source": "upstream/ax-llm/references/ax-gen.md",

@@ -1,6 +1,6 @@
 # AxFlow workflows, DAGs, and execution contracts
 
-Use `flow()` and `AxFlow` for workflows, DAG orchestration, parallel execution, conditional routing, and array/map-reduce processing. Source API snapshot: **25.6.6**. Prefer short, copyable patterns; provide tutorial prose only when requested. Provider setup belongs in [AI services](ai.md); generic generation in [Generators](gen.md); event ingestion, persistence, and safe routing in [Event runtime](event-runtime.md).
+Use `flow()` and `AxFlow` for workflows, DAG orchestration, parallel execution, conditional routing, and array/map-reduce processing. Source API snapshot: **25.6.8**. Prefer short, copyable patterns; provide tutorial prose only when requested. Provider setup belongs in [AI services](ai.md); generic generation in [Generators](gen.md); event ingestion, persistence, and safe routing in [Event runtime](event-runtime.md).
 
 ## Builder rules and boundaries
 
@@ -140,6 +140,8 @@ wf.execute('processor', (state) => ({ sourceText: state.data }), { ai: alternati
 
 ## Map (State Transformation)
 
+`.map()` is a barrier: later steps wait for a single transform or all parallel transforms. A single transform returns the next state. Parallel transforms share the same input state; Flow shallow-merges their outputs into it in declaration order, so later transforms win on duplicate keys. Return only changed or new fields from each parallel transform. Do not mutate the input or spread the full state into a parallel output.
+
 ```typescript
 // Sync
 wf.map((state) => ({ ...state, upperText: state.rawText.toUpperCase() }));
@@ -152,8 +154,8 @@ wf.map(async (state) => {
 
 // Parallel async transforms
 wf.map([
-  async (state) => ({ ...state, result1: await api1(state.data) }),
-  async (state) => ({ ...state, result2: await api2(state.data) }),
+  async (state) => ({ result1: await api1(state.data) }),
+  async (state) => ({ result2: await api2(state.data) }),
 ], { parallel: true });
 ```
 
@@ -287,6 +289,8 @@ Rules:
 
 ## Explicit Parallel Sub-Flows
 
+If a branch fails, the run rejects and skips the merge and later steps. Do not rely on branch failure to abort siblings already running. Pass a caller-owned `AbortController`'s signal as `abortSignal` to `forward()`, call `abort()` on the controller when the run rejects, and ensure in-flight work honors the signal and cleans up. Cancellation does not roll back effects.
+
 ```typescript
 wf
   .parallel([
@@ -303,6 +307,8 @@ wf
 
 ## Derive (Batch/Array Processing)
 
+The scheduler tracks only the declared input field, not reads through the callback's state argument. Keep `.derive()` synchronous and dependent only on that field. Scalar and serial array paths do not await transform results. Use `.map(async ...)` as a barrier for logic that reads multiple fields or needs `await`.
+
 ```typescript
 const wf = flow<{ items: string[] }, { processed: string[] }>({ batchSize: 3 })
   .derive('processed', 'items', (item, index) => `processed-${item}-${index}`, {
@@ -312,20 +318,20 @@ const wf = flow<{ items: string[] }, { processed: string[] }>({ batchSize: 3 })
 
 ## Dynamic AI Context (Multi-Model)
 
-Route nodes to different AI providers:
+Pass `{ ai: decisionAI }` to `.execute()` for a compatible decision node. Use a general AI service for prose; nodes without an override use the service passed to `.forward()`. See [Typesafe/Jev integration](typesafe.md) for compatible decision signatures and service setup.
 
 ```typescript
-import { ai, flow, AxAIOpenAIModel } from '@ax-llm/ax';
+const wf = flow<{ ticketText: string }, { replyText: string }>()
+  .node('classify', 'ticketText:string -> ticketClass:class "billing, support"')
+  .node('draft', 'ticketText:string, ticketClass:string -> replyText:string')
+  .execute('classify', (state) => ({ ticketText: state.ticketText }), { ai: decisionAI })
+  .execute('draft', (state) => ({
+    ticketText: state.ticketText,
+    ticketClass: state.classifyResult.ticketClass,
+  }))
+  .returns((state) => ({ replyText: state.draftResult.replyText }));
 
-const fast = ai({ name: 'openai', apiKey: '...', config: { model: AxAIOpenAIModel.GPT6Luna } });
-const smart = ai({ name: 'anthropic', apiKey: '...' });
-
-const wf = flow<{ sourceText: string }, { refinedText: string }>()
-  .node('draft', 'sourceText:string -> draftText:string')
-  .node('refine', 'draftText:string -> refinedText:string')
-  .execute('draft', (state) => ({ sourceText: state.sourceText }), { ai: fast })
-  .execute('refine', (state) => ({ draftText: state.draftResult.draftText }), { ai: smart })
-  .returns((state) => ({ refinedText: state.refineResult.refinedText }));
+const result = await wf.forward(generalAI, { ticketText });
 ```
 
 ## Description and toFunction
@@ -437,8 +443,11 @@ for (const entry of log) {
 Pass `cachingFunction` in `forward()` options, or set
 `axGlobals.cachingFunction`; the flow's factory options take none. The flow
 stores its returned output under a key of its signature and input values, and
-a stored output comes back without running any node. The flow ignores errors
-from its own cache reads and writes. The same function reaches AxGen nodes
+a stored output comes back without running any node. The key does not include
+the flow instance or AI routing policy. Use separate stores or namespace keys
+in `cachingFunction` when instances or policies must not share results.
+
+The flow ignores errors from its own cache reads and writes. The same function reaches AxGen nodes
 through the forward options, so each node caches its own output too, and a
 node's read error fails the run as AxGen `forward` does. A run with a
 `control` bypasses the cache. `streamingForward` returns a stored output as
@@ -477,7 +486,7 @@ Common errors:
 Use [MCP](mcp.md) for client construction, transport/authentication policy, subscriptions, tasks, event routing, and replay. This section covers how Flow
 inherits and coordinates the resulting live execution context.
 
-Set `mcp`/`ucp` on the flow or a node. Sequential nodes reuse sessions; parallel nodes multiplex through each client's concurrency policy. Branch cancellation and flow aborts propagate to outstanding requests and newly created remote tasks. Structured protocol values stay structured in flow state.
+Set `mcp`/`ucp` on the flow or a node. Sequential nodes reuse sessions; parallel nodes multiplex through each client's concurrency policy. If an explicit parallel branch fails, Flow attempts to cancel remote tasks registered since the group began. That cleanup is separate from aborting outstanding sibling requests. Structured protocol values stay structured in flow state.
 
 ```typescript
 const wf = flow({ mcp: [inventory], ucp: [merchant] })
