@@ -1,7 +1,7 @@
 ---
 name: ax-llm
 description: Build or debug TypeScript LLM applications with @ax-llm/ax. Use for Ax providers, structured generation, signatures, agents and tools, memory, MCP, workflows, audio, and optimization.
-version: "25.6.8"
+version: "25.6.14"
 ---
 
 # Ax For TypeScript
@@ -41,6 +41,8 @@ installation. Load additional guides when the task crosses into another area.
 - Check the installed package's types and version before borrowing an example
   from another release. These guides ship with the package version above.
 - Use provider credentials from the application's environment.
+- With `ax()`, queue work inside the tool handler. Chat history includes
+  requests that Ax rejects before the handler runs. See [Generation](references/ax-gen.md).
 
 ```typescript
 import { ai, ax } from '@ax-llm/ax';

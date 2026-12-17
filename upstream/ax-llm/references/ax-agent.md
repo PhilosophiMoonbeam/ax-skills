@@ -14,11 +14,26 @@ Your job is to choose the smallest correct `AxAgent` shape for the user's needs:
 
 ## Use These Defaults
 
-For Typesafe/Jev decisions inside an agent, keep a generative model for the
-actor's tools/code/prose and call Typesafe in a separate decision step. See the
-[ax-typesafe skill](https://github.com/ax-llm/ax/blob/main/src/ax/skills/ax-typesafe.md)
-for supported signatures and native questions; Jev cannot supply a general
-tool-using actor's output contract.
+Start with one generative model for the distiller, executor and responder.
+A Boolean output alone does not opt an AxAgent into Jev. In TypeScript, set
+`responderOptions: { ai: jev }` only when the entire final signature is
+[compatible with Typesafe](https://github.com/ax-llm/ax/blob/main/src/ax/skills/ax-typesafe.md)
+and you want Jev to make that decision. Forward-time model settings stay with
+the primary service. Configure a different service on its own stage.
+
+For discovery-heavy tasks in TypeScript, pass one optional service as
+`decisionOptions: { ai: selector }` on `agent(...)`. Either a Typesafe/Jev
+service or an OpenAI Decisions service can select initial skills, memories,
+namespace indexes and callable docs once per forward. Luna still writes code and answers.
+The option is independent of `responderOptions` and `axGlobals.decisionModel`.
+Omit it for self-contained tasks to avoid an extra call.
+See the [runnable example](https://github.com/ax-llm/ax/blob/main/src/examples/typescript/long-agents/context-selection.ts).
+
+- Supply the original notice, including exceptions and negations, when the responder needs to interpret wording. Calculate sums and counts in code.
+- To check a finished answer, validate the tool receipts in code. The [TypeScript verification flow](https://github.com/ax-llm/ax/blob/main/src/examples/typescript/flows/verified-routing.ts) sends only the original notice to an optional decision service. On disagreement, one explicitly chosen specialist can reassess it without tools. Handle `incomplete` and `manual` without using the draft.
+- If a decision gates a write, make and enforce that decision in the application before dispatch. A final responder cannot undo an earlier action.
+- When the TypeScript executor reaches `maxTurns` without finishing, handle `AxAgentTurnLimitError`. Inspect `getState()` and check any external effects before resuming. An incomplete run gives no clearance to proceed.
+- When using a context map, consume the response stream to completion for the answer to reach the map. Early cancellation skips that update.
 
 - Use `agent(...)`, not `new AxAgent(...)`.
 - Prefer string signatures or `f()` signatures over hand-written signature objects.
@@ -111,7 +126,7 @@ const result = await voiceAgent.forward(
   },
   {
     speech: {
-      transcribe: { model: 'gpt-4o-mini-transcribe' },
+      transcribe: { model: 'gpt-transcribe' },
       speak: { voice: 'alloy', format: 'mp3' },
     },
   }
@@ -217,6 +232,14 @@ Rules:
 - Tool observations are logged automatically; a literal `console.log(...)` is not required. Initialized values survive observation pauses, and code after a pause is never replayed automatically. In `AxJSRuntime`, pending calls and their continuations stay within the originating execution and its timeout.
 - `.arg()` and `.returns()` can use Ax field helpers or any Standard Schema v1 validator directly.
 
+### Tools that return a sequence
+
+Describe the first request, the next request and the end condition in the tool contract. Declare input and return fields with `.arg(...)` and `.returnsField(...)` when you own the tool. For an existing tool, read its actual schema and description. Never assume a field named `cursor`, a fixed page size, or that a short response means the sequence is complete.
+
+Adaptive context keeps the start and end of long observation previews and marks the omitted middle. Put a compact continuation cursor and recovery action at the end of a tool result. Keep the original page or cursor in runtime state. Avoid printing the full payload again. Checkpoint summaries can drop older details.
+
+Test one short run and a run long enough to cross a checkpoint. Interrupt a read halfway through. Assert the exact inputs sent, the accumulated result and the number of committed writes. A correct Boolean answer can hide a skipped page or a duplicate order.
+
 ## Grouped Function Modules
 
 For discovery mode, group functions into modules using the `AxAgentFunctionGroup` shape when you want a clean namespace tree such as `kb.find(...)` or `metrics.score(...)` without setting `namespace` on every individual `fn(...)`:
@@ -273,6 +296,7 @@ Rules:
 - `selectionCriteria` is optional but useful in discovery mode; it tells the actor when to choose that module.
 - The group's `namespace`, `title`, `selectionCriteria`, and `description` show up in `discover(...)` module docs.
 - `relevanceRanking` (default ON — set `false` to opt out): a deterministic local ranker that injects an advisory `### Likely Relevant` shortlist into the executor turn (dynamic, non-cached field — the cached prompt stays byte-stable). Enabled by default after its A/B gate passed on both small and frontier models and implemented in the generated language ports through AxIR Core. Details in `ax-agent-memory-skills`; outcomes observable via the `relevance_ranking` context event (`ax-agent-observability`).
+- TypeScript can rerank these hints with `agent(signature, { decisionOptions: { ai: decisionModel, mode: 'rank' } })`. Pass one decision service explicitly. Without it, ranking stays local. The model sees bounded task text, module and skill descriptions and memory previews. A second pass can rank tools inside chosen modules. Hints never grant access or execute a tool. Set `relevanceRanking: false` to disable both passes.
 - Add `alwaysInclude: true` to a group when discovery mode is on but the actor should always see that group's full callable definitions inline in the prompt.
 - Keep `functions: [...]` either flat or grouped. Runtime validation rejects mixed plain function entries and group objects.
 - In flat mode, pass `fn(...)` tools and child agents directly.
@@ -332,6 +356,10 @@ Rules:
 - `askClarification(...)` accepts either a simple string or a structured object with `question` plus optional UI hints such as `type: 'date' | 'number' | 'single_choice' | 'multiple_choice'` and `choices`.
 
 ## Clarification And Resume State
+
+Run one request at a time per agent instance. Wait for the active run to finish before replacing state. Use another instance for concurrent requests.
+
+Calling `stop()` during a run requests cancellation. Calling it while idle cancels the next run before the first model request. The agent can then run again. Go spells this `Stop()`. In Rust, take `let stop = agent.stop_token();` before the mutable borrow and call `stop.cancel("Canceled by user")` from the cancellation handler. A stop cannot undo a dispatched write. Check its receipt before retrying.
 
 Use this pattern when the actor should pause for user input and continue later from the same runtime state.
 
@@ -650,6 +678,10 @@ Rules:
 - Prefer `.forward(...)` for normal runs and `.streamingForward(...)` only when the caller needs streamed responder output.
 - `setSignature(...)` must preserve configured `contextFields`; it throws if a configured context field is missing from the new signature.
 - Treat low-level optimization component methods as advanced hooks; normal examples should use `agent.optimize(...)` and `agent.applyOptimization(...)`.
+
+## Stage execution in TypeScript
+
+`forward` and `streamingForward` run one AxFlow graph. Inspect `getExecutionPlan({ detail: true })` and observe `onProgress` or `onRun` for paths `root/distiller`, `root/executor` and `root/responder`. A direct response skips the executor. A cancelled stream does not train the context map. Pass `nodeModels` for per-run path overrides. Explicit stage services take priority. For top-level `optimize(agent, options)` execution search, see `ax-agent-optimize`.
 
 ## Tuning Hand-off
 

@@ -1,7 +1,7 @@
 ---
 name: ax-typesafe
 description: Use Typesafe Jev models with @ax-llm/ax in TypeScript. Covers images, box outputs, and boolean/class/rubric score signatures with decision evidence, value descriptions, provider trueThreshold, native Noul/Choice/Score questions, structured criteria, probability-based decisions, and explicit hybrid generation.
-version: "25.6.8"
+version: "25.6.14"
 ---
 
 <!-- cspell:ignore noul -->
@@ -85,6 +85,10 @@ or native request features, the direct provider client remains available.
 Label-only examples are accepted without manufactured distributions. Examples
 containing actual evidence preserve it while omitting runtime-owned result metadata
 from the inference demonstration.
+
+### Batch checks in TypeScript
+
+Use `axRerank(decisionModel, query, [{ id, text }], { topK: 3 })` for relevance ranking with boolean probabilities, and `axDecisionChecks(decisionModel, evidence, { amount: 'Does the total match the receipt?' })` for named checks. Read `status` before `value` and calibrate `minProbability` on independent examples. Only send evidence approved for the provider. See `src/examples/typescript/flows/decision-checks.ts` for a field-level verification example.
 
 ## Boolean and Class Signatures
 

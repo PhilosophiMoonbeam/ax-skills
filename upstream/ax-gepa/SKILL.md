@@ -1,7 +1,7 @@
 ---
 name: ax-gepa
 description: This skill helps an LLM generate correct AxGEPA optimization code using @ax-llm/ax. Use when the user asks about AxGEPA, GEPA, Pareto optimization, multi-objective prompt tuning, reflective prompt evolution, validationExamples, maxMetricCalls, or optimizing a generator, flow, or agent tree.
-version: "25.6.8"
+version: "25.6.14"
 ---
 
 # GEPA Optimization Codegen Rules (@ax-llm/ax)
@@ -37,6 +37,13 @@ Use this skill to generate GEPA optimization code. Prefer the top-level `optimiz
 - The baseline uses the same validation subset (including GEPA's size cap), student model, `sampleCount`, metric or adapter, and scalarization as final selection. `baselineScores` contains averaged objective values; scalar metrics use `{ score: value }`. `baselineScore` scalarizes that average vector, just like `bestScore`.
 - Baseline fields survive even if the seed is dominated and omitted from `paretoFront`. They are result metadata; save them alongside serialized artifacts when tracking experiments. Other optimizers may omit these optional fields.
 - Direct `AxGEPA` still has its own `bootstrap` option, but top-level `optimize(...)` composes the existing `AxBootstrapFewShot` optimizer before GEPA instead.
+
+For stateful agent tasks, use `await assistant.optimize(env, options)` with an
+`environment(...)`. It supplies separate train and validation cases and a verifier.
+Do not supply an additional metric. Compare the original and optimized policies
+on held-out seeds with `env.compare`. A verifier exception should stop the search.
+
+The verifier may return `{ checks, reward }` for graded progress. GEPA optimizes that scalar, including zero or negative values. Report pass rate separately. Keep private references out of task metadata and rebuild each world from its seed. Register trusted instruction candidates on a test host for paired evaluation against the original program.
 
 ## Metric Selection
 
@@ -252,6 +259,7 @@ const optimizer = new AxGEPA({
 - Always create distinct `train` and `validationExamples` arrays.
 - Size `maxMetricCalls` for at least one full validation pass plus several rounds. If bootstrap adds demos, reserve two validation passes: the original baseline and the bootstrapped seed. Runs without new demos reuse the baseline evaluation without extra model calls.
 - Both validation passes count against GEPA's `maxMetricCalls`. Bootstrap demo generation remains separately bounded by its bootstrap options; `stats.totalCalls` includes bootstrap and GEPA evaluations.
+- GEPA and AxBootstrapFewShot both honor `program.isDemoEligible(prediction)` in addition to the score threshold. AxAgent environments exclude failed checks from demos while keeping partial rewards for search.
 - Bootstrap collects only fresh traces from the current training run. A conditional child that was last used during baseline validation cannot contribute its stale held-out trace as a demo.
 - If the user wants a strict budget, say so explicitly and set `maxMetricCalls`.
 - For expensive trees, start with `auto: 'light'` or fewer `numTrials`, then scale up.

@@ -1,7 +1,7 @@
 ---
 name: ax-ai
-description: This skill helps an LLM generate correct AI provider setup and configuration code using @ax-llm/ax. Use when the user asks about ai(), providers, models, routing, adaptive balancing, presets, embeddings, batch audio with ai.transcribe() or ai.speak(), extended thinking, context caching, or mentions OpenAI/Anthropic/Google/Azure/DeepSeek/Meta/Mistral/Cohere/Reka/Grok/Typesafe/Jev with @ax-llm/ax.
-version: "25.6.8"
+description: This skill helps an LLM generate correct AI provider setup and configuration code using @ax-llm/ax. Use when the user asks about ai(), providers, models, routing, adaptive balancing, presets, embeddings, batch audio with ai.transcribe() or ai.speak(), extended thinking, context caching, or mentions OpenAI/Anthropic/Google/Azure/DeepSeek/Baseten/Meta/Mistral/Cohere/Reka/Grok/Typesafe/Jev with @ax-llm/ax.
+version: "25.6.14"
 ---
 
 # AI Provider Codegen Rules (@ax-llm/ax)
@@ -415,15 +415,13 @@ Use `ai.transcribe(...)` for batch speech-to-text and `ai.speak(...)` for batch 
 ```typescript
 const transcript = await llm.transcribe({
   audio: { data: base64Wav, format: 'wav' },
-  model: 'gpt-4o-mini-transcribe',
+  model: 'gpt-transcribe',
   language: 'en',
 });
 
 const speech = await llm.speak({
   text: transcript.text,
-  model: 'gpt-4o-mini-tts',
   voice: 'alloy',
-  format: 'mp3',
 });
 
 console.log(transcript.text);
@@ -455,6 +453,17 @@ Providers without the requested audio endpoint throw `AxMediaNotSupportedError`.
 - `debug`, `logger`, `tracer`, `rateLimiter`, `timeout`
 - `timeout`, `fetch` and `corsProxy` given to one `chat()` or `embed()` call override the service's own
 - `timeout` is in milliseconds and bounds the wait for the response headers: a request whose response has not started in time fails with `AxAIServiceTimeoutError`, and a stream that has started runs on
+
+An OpenAI-compatible provider can send an `{"error": ...}` frame inside a stream
+that started with HTTP 200. In TypeScript, Chat Completions streams throw the
+same error class as the matching HTTP failure: `AxAIServiceStatusError` with its
+`status` (for example `server_error` → 500, `server_is_overloaded` → 503,
+`slow_down` → 429), `AxTokenLimitError`, or `AxAIServiceAuthenticationError`.
+`error.responseBody.responseBody.error` holds the provider's `type`, `code`, and
+`message` on a status error. An error Ax does not recognize throws
+`AxAIServiceResponseError` with the provider's message. A retryable status that
+arrives as the first frame is retried under `retry`; to allow that, a streaming
+`chat()` resolves once the first frame arrives, not at the response headers.
 
 ## Sampling Parameters
 
@@ -660,6 +669,40 @@ Hugging Face Router remains conservative: routing policies such as `:fastest`
 may choose a different inference provider without changing the base model ID,
 so Ax does not attach one provider's reasoning contract to that dynamic route.
 
+## Baseten Notes
+
+```typescript
+import { ai } from '@ax-llm/ax';
+
+const baseten = ai({
+  name: 'baseten',
+  apiKey: process.env.BASETEN_API_KEY!,
+  config: { model: 'deepseek-ai/DeepSeek-V4.1-Flash-1017' },
+  options: { promptCacheKey: hashedConversationId },
+});
+```
+
+The `baseten` profile targets Baseten Model APIs (chat only). Pass the exact
+model ID; prices and context windows for the models Ax knows are in
+`axGetSupportedAIModels()`.
+
+- Output is capped at 40,000 tokens unless the call or `config.maxTokens` sets a
+  cap, because Baseten's own default is 4,096. The cap is sent as `max_tokens`.
+- `thinkingTokenBudget` maps to the nearest effort each known model accepts, and
+  ties go up. GLM 5.2 accepts only `none`, `high`, and `max`, so `minimal` turns
+  its thinking off. With no budget set, no effort is sent. On a model Ax has no
+  rule for, a budget throws.
+- `promptCacheKey` is sent as the `x-session-affinity` header on every chat
+  request, so a conversation reaches the replica that holds its cache. It is
+  URL-encoded, not hashed, so hash an identifier you would not want to share.
+  `sessionId` is never sent. Baseten caches prefixes on its own; `contextCache`
+  is not supported here and throws.
+- Reasoning comes back as `thought`. Only DeepSeek V4.1 Flash
+  (`deepseek-ai/DeepSeek-V4.1-Flash-1017` and
+  `deepseek-ai/DeepSeek-V4.1-Flash-1214`) is sent its own past reasoning.
+- The same models are the ones that see images returned by tools. See
+  [Images in tool results](#images-in-tool-results).
+
 ## Extended Thinking
 
 ```typescript
@@ -680,6 +723,17 @@ console.log(res.results[0]?.thought);
 console.log(res.results[0]?.content);
 ```
 
+### Images in tool results
+
+OpenAI's Chat Completions API takes only text in a `tool` message, so on
+OpenAI-compatible providers an image returned by a tool becomes its `altText`, or
+a one-line placeholder. The model runs without seeing it and nothing errors.
+
+A profile opts in with the `toolResultImages: 'tool-message'` request rule, which
+sends the image as an `image_url` part of the `tool` message. It is on for
+DeepSeek V4.1 Flash on `baseten`. A tool result without an image is sent as the
+same string either way. Baseten limits a request to 16 MB of JSON and 256 images.
+
 ### Multimodal Gemini tool results
 
 Tool responses can include inline images, audio, and files with their MIME types.
@@ -687,31 +741,34 @@ Gemini 3 and newer receive those attachments in the function response, with a
 reference from the structured result to each attachment. Gemini 2.x receives
 media as adjacent content parts.
 
-### Gemini 4 Hydrogen
+### Gemini 4
 
-Select `AxAIGoogleGeminiModel.Gemini4Hydrogen` (`gemini-4-hydrogen`) with
-`name: 'google-gemini'`. Hydrogen supports native structured output, tools,
-streaming, and multimodal input. Logical `thinkingTokenBudget` values `low`,
-`medium`, `high`, and `highest` map to `low`, `medium`, `high`, and `xhigh`.
-`none` and `minimal` map to `low`; `none` also hides returned thoughts.
-Omitting the level preserves Google's `high` default. Numeric thinking budgets
-are rejected. Native `config.thinking.thinkingLevel: 'xhigh'` is also supported;
-Gemini 3 models clamp `xhigh` to `high`.
+Use `name: 'google-gemini'` with one of the `AxAIGoogleGeminiModel` values
+`Gemini4Hydrogen`, `Gemini4Neon`, and `Gemini4Carbon`. The deprecated
+`Gemini4Argon` value keeps the original model ID for existing integrations.
+Google routes existing Developer API Argon requests to Carbon. New Developer
+API projects use Carbon. [Google's Argon notice](https://aistudio.google.com/docs/models/gemini-4-argon)
 
-Hydrogen accepts `maxTokens` alongside a thinking level. Ax supports a single
-response segment of up to 65,536 output tokens and rejects larger output caps;
-automatic continuation for longer decodes is not implemented. The 1,048,576-token
-context limit includes both input and output. Sampling parameters are omitted,
-penalties and multiple candidates are not sent, and explicit `contextCache`
-is unsupported. Google's implicit caching still applies automatically.
+The models accept multimodal input and support structured output, tools, and
+streaming. For `thinkingTokenBudget`, use `low`, `medium`, `high`, or
+`highest`. `highest` selects `xhigh` on Hydrogen and Neon, and `high` on
+Carbon and Argon. The same limit applies to `config.thinking.thinkingLevel`.
+`none` and `minimal` map to `low`. `none` also hides returned thoughts.
+Omit the setting to use Google's default of `high` for Hydrogen and Neon, or
+`medium` for Carbon and Argon. Numeric budgets fail locally.
 
-Run `npm run tsx src/examples/typescript/generation/gemini-hydrogen.ts` with
-`GOOGLE_APIKEY`. Python, Java, C++, Go, and Rust also support Hydrogen through
-the shared Core implementation and include runnable generation examples. Use
-`model: "gemini-4-hydrogen"` and the native package
-`thinkingTokenBudget` / `thinking_token_budget` option.
-See Google's [Hydrogen guide](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/guides/gemini-4-hydrogen)
-and [pricing](https://aistudio.google.com/docs/pricing#gemini-4-hydrogen).
+`maxTokens` can accompany a thinking level. Ax supports up to 65,536 output
+tokens in one response, with a 32,768-token limit for non-streaming Carbon and
+Argon on Vertex. The 1,048,576-token context includes input and output. Ax omits
+sampling controls, penalties, and multiple candidates. Google handles implicit
+caching. Explicit `contextCache` is unsupported. The model catalog includes
+Standard, Flex, Priority, and cached-input rates.
+
+Run `npm run tsx src/examples/typescript/generation/gemini-neon.ts` with a paid
+`GOOGLE_APIKEY` or `GOOGLE_API_KEY`. Set `AX_GEMINI_MODEL=gemini-4-carbon` to
+run the same prompt on Carbon. The Python, Java, C++, Go, and Rust generation
+directories have equivalent examples. Their request shapes use
+`thinking_token_budget` and `model_config.max_tokens`.
 
 ### Budget Levels
 
@@ -903,11 +960,17 @@ when `embedType` is configured, since Vertex ignores one for this model. Put
 task instructions in the text itself, e.g. `task: search result | query: {content}`. Other embedding models keep the
 regional `:predict` endpoint.
 
-The generated Python, Java, C++, Go, and Rust clients accept the same
-`projectId` / `project_id`, `region`, and optional `endpointId` / `endpoint_id`
-options. In generated clients, `apiKey` / `api_key` is a caller-supplied bearer
-access token (or `GOOGLE_VERTEX_ACCESS_TOKEN`); ADC discovery and automatic
-token refresh remain host-owned. An explicit `baseUrl` / `base_url` always wins.
+Gemini on Vertex defaults to OAuth bearer authentication. For a Google Cloud
+API key, set `vertexAuth: 'api-key'` and pass the key as `apiKey` with
+`projectId` and `region`. Ax sends it in `x-goog-api-key`. For OAuth in
+TypeScript, pass a token callback using `apiKey` or supply headers through
+`credentialProvider`.
+
+The generated Python, Java, C++, Go, and Rust clients also accept
+`projectId` / `project_id`, `region`, `endpointId` / `endpoint_id`, and
+`vertexAuth` / `vertex_auth`. Set `apiKey` / `api_key` to a Google Cloud API
+key when opting in. For OAuth, ADC acquisition and refresh remain host-owned.
+An explicit `baseUrl` / `base_url` takes precedence in generated clients.
 
 ## Context Caching
 
@@ -958,6 +1021,9 @@ const result = await gen.forward(llm, values, {
   contextCache: {},
 });
 ```
+
+Baseten routes on a header instead of a body field: `promptCacheKey` is sent as
+`x-session-affinity` on every chat request, and `sessionId` is not used.
 
 AxGen forwards these provider options after merging program defaults with the
 per-call options. Generated language packages preserve the same

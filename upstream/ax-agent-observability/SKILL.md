@@ -1,7 +1,7 @@
 ---
 name: ax-agent-observability
 description: This skill helps an LLM generate correct AxAgent observability code using @ax-llm/ax. Use when the user asks about axGlobals.onUsage, usageContext, stageIdentity, onTurnRecord, turn records for training, promptLayout append, getReplyContract, per-stage model routing, centralized or multi-tenant usage accounting, actorTurnCallback, onContextEvent, agentStatusCallback, onFunctionCall, reportSuccess, reportFailure, getChatLog(), getUsage(), resetUsage(), debug traces, progress updates, or telemetry for AxAgent runs.
-version: "25.6.8"
+version: "25.6.14"
 ---
 
 # AxAgent Observability Rules (@ax-llm/ax)
@@ -257,6 +257,7 @@ Use `onContextEvent` when the caller needs structured telemetry about prompt pre
 
 Events:
 
+- `context_selection` reports the stage, turn, number of candidates, loaded `skills`, `memories`, `namespaces` and `tools`. Check `outcome` for `selected`, `unneeded`, `budget` or `unavailable`. The event omits the task and observation text.
 - `budget_check`: character-based prompt pressure before an actor turn, with detailed metrics kept out of the actor prompt
 - `checkpoint_created` / `checkpoint_cleared`: checkpoint lifecycle events with covered turns and reason
 - `tombstone_created`: compact resolved-error summary creation

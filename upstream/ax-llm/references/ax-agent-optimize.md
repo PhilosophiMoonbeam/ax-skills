@@ -49,6 +49,16 @@ Choose task design carefully:
 - Prefer explicit action expectations when correctness depends on tools, recipients, dates, or side effects.
 - Prefer eval-safe mocks anytime the task touches email, scheduling, external APIs, or persistence.
 
+## Execution search in TypeScript
+
+Use top-level `optimize(agent, options)` to compare stage models. Use `agent.optimize(...)` for instruction tuning. Follow the execution options in `ax-flow` and supply `createProgram: () => agent(signature, isolatedOptions)`. Every evaluation needs fresh state, simulated effects and separate training and validation inputs. Limit search with `paths: ['root/distiller']` or include `root/executor` and `root/responder`. Score the final answer, including tool and quality requirements. A pinned service stays fixed.
+
+For a repeatable read-only task, `specialize: { stateless: true, minSupport: 2, maxDemos: 4 }` and separate `specializationExamples` propose a generator from successful input/output pairs sharing a stage sequence. Supply `escalation: { replaySafe: true, accept }` to fall back to the original agent. Keep `result.demos` private and pass them in the bindings to `axApplyExecutionPlan`. Never use a shortcut for required tools, writes, approvals, continuations or stateful work.
+
+For stateless requests without declared context, allow `rewrites: { skipDistiller: { stateless: true } }` to compare a direct executor handoff. Use `contextModes: ['rank', 'preload']` to compare catalog strategies on an agent without a pinned decision service. The optimizer counts decision calls in the stage totals. Require paths where a shortcut would be inappropriate.
+
+A single `decisionModel` in execution bindings can score a developer-projected query before a call and check a projected draft afterward. Use `routing: { path, query, when, minProbability }` to compare allowed named models with fixed assignments. Use `verification: { evidence, checks, minProbability, onFailure: 'reject' }` for mandatory output checks. For stateless work only, `onFailure: 'escalate', replaySafe: true` retries once with the original program and runs every check again. Include decision calls in cost and latency. The separate agent constructor option controls discovery hints.
+
 ## Make Agents Optimizable
 
 Optimization works much better when the agent and dataset remove avoidable ambiguity:
@@ -199,42 +209,29 @@ assistant.applyOptimization(result.optimizedProgram!);
 
 ## Deterministic Metric Pattern
 
-Use this when the task has crisp correctness and cost/behavior tradeoffs:
+Grade the final state. For a sandbox email task, use the delivery receipt
+and check the recipient, subject and number of actual deliveries. A mention
+of the recipient in the reply or an attempted tool call is insufficient.
 
 ```typescript
 const result = await assistant.optimize(tasks, {
   target: 'actor',
   metric: ({ prediction, example }) => {
-    if (prediction.completionType !== 'final' || !prediction.output) {
-      return 0;
-    }
-
-    let score = 0;
-
-    if (prediction.output.answer.includes('Jim')) score += 0.4;
-
-    if (
-      prediction.functionCalls.some(
-        (call) => call.qualifiedName === 'email.sendEmail'
-      )
-    ) {
-      score += 0.4;
-    }
-
-    if (prediction.turnCount <= 3) {
-      score += 0.2;
-    }
-
-    return score;
+    if (prediction.completionType !== 'final') return 0;
+    const deliveries = sandbox.deliveriesFor(example.id);
+    if (deliveries.length !== 1) return 0;
+    const [receipt] = deliveries;
+    if (!receipt.delivered || receipt.to !== example.input.recipient ||
+        receipt.subject !== example.input.subject) return 0;
+    return prediction.turnCount <= 3 ? 1 : 0.9;
   },
 });
 ```
 
-Use this pattern when:
-
-- the task has a known correct answer or exact action pattern
-- tool count, child-agent calls, or turn count must be measured explicitly
-- you want repeatable, low-variance optimization runs
+Here `sandbox` is an application-provided isolated outbox reset for each attempt.
+Use `assistant.optimize(env, options)` to have an `environment(...)` create
+the world, generate tasks and run the verifier before teardown. Probe an
+extra delivery and a failed delivery with `env.audit` before tuning.
 
 ## Built-In Judge Pattern
 

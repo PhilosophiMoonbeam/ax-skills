@@ -1,7 +1,7 @@
 ---
 name: ax-gen
 description: This skill helps an LLM generate correct AxGen code using @ax-llm/ax. Use when the user asks about ax(), AxGen, generators, forward(), streamingForward(), validation, assertions, streaming assertions, field processors, step hooks, self-tuning, or structured outputs. For MCP clients, transports, prompts, resources, tasks, subscriptions, or authentication use ax-mcp alongside this skill.
-version: "25.6.8"
+version: "25.6.14"
 ---
 
 # AxGen Codegen Rules (@ax-llm/ax)
@@ -108,7 +108,7 @@ const result = await gen.forward(llm, { ... }, { functions: [lookupProduct] });
 
 Return a non-empty `AxFunctionResultContent` array from the handler to attach
 text, image, audio, file, or URL parts to the tool result in chat history.
-AxGen supplies the call ID and the provider adapter handles the wire format.
+AxGen matches each result to its request and the provider adapter handles the wire format.
 Provide descriptions such as `altText` or `transcription` for text fallbacks.
 Ordinary tool results continue to use `functionResultFormatter`.
 
@@ -180,7 +180,7 @@ for await (const chunk of stream) {
 ```
 
 - Each chunk is `{ version, index, delta }`. Merge deltas per `index` (strings and arrays append, other values replace), and discard what you merged when `version` changes.
-- A new version starts on a validation or refusal retry, and when a later step replaces output an earlier step already emitted (for example after a field processor's feedback); the thought so far is re-emitted in the new version. Versions never decrease.
+- A new version starts on a validation or refusal retry, and when a later step replaces output an earlier step already emitted (for example after a field processor's feedback); the thought so far is re-emitted in the new version. In TypeScript, a retry after a stream that died mid-answer also starts one when its text differs from what was already emitted; a retry that repeats the same text continues the current version. Versions never decrease.
 - In TypeScript, partial JSON repair preserves string text such as `, t`, `, n`, trailing punctuation, and commas before brackets inside strings. Structural repair applies outside strings so these fragments do not change into literals or repeat in merged deltas.
 - A streamed `code` field drops its fences wherever the chunks split: a fence that may still be incomplete is held back, as a partial label is, so the merged deltas equal the non-streaming value.
 - Text accompanying streamed tool calls is retained in the complete assistant history and in the content parsed by later text chunks.
@@ -273,6 +273,22 @@ Rules:
 - A streamed delta never ends in half of a surrogate pair; a trailing high surrogate waits for its low half.
 
 ## Function Calling
+
+AxGen checks each tool call against its JSON parameter schema before invoking
+the handler. If a turn requests two scrolls of 12,000 and 10,000 pixels and
+the tool declares `f.number().max(10_000)`, the handler runs once with 10,000.
+AxGen returns both results to the model, an argument error for the first call
+and the handler's result for the second.
+
+- Queue work and record execution attempts inside the handler. Chat history
+  includes rejected requests, so matching handlers to requests by position
+  can associate an action with the wrong request.
+- Handlers can overlap. Serialize access to shared state when needed. If an
+  action depends on a prior result, wait for that result before requesting it.
+- Use `onFunctionCall` for diagnostics. A later handler can start before an
+  earlier call's error trace arrives.
+- Let AxGen check schema bounds. Keep application checks for permissions and
+  business rules that the schema cannot express.
 
 An unregistered tool name is answered with an error result for that call alone,
 including the available names. Other calls in the batch still run. The error

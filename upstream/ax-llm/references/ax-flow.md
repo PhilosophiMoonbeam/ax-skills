@@ -42,6 +42,47 @@ const result = await wf.forward(llm, { userInput: 'Hello world' });
 console.log(result.responseText);
 ```
 
+## Exporting a flow
+
+Declare the public contract when a flow crosses a tool or event boundary. The
+options form infers inputs and checks the result of `.returns()`. Direct calls
+and cache hits project declared fields and validate them. An input used only in
+code still belongs in the contract. Tool schemas contain only public inputs.
+Bind trusted service data in application code before invoking a flow. A tool
+that faces a model should only accept fields the model is allowed to supply.
+
+```ts
+const support = flow({
+  signature: 'ticket:string, failuresIn5m:number -> escalate:boolean',
+  decisionModel,
+})
+  .node('triage', 'ticket:string -> blocked:boolean(evidence, threshold 0.9)')
+  .executeFields('triage', { ticket: 'ticket' })
+  .returns(({ failuresIn5m, triageResult }) => ({
+    escalate: failuresIn5m >= 5 && triageResult.blocked.value,
+  }));
+```
+
+- `.executeFields(name, bindings)` maps node inputs to compatible top-level state fields. For a callback with known dependencies use `.execute(name, mapper, { reads: ['ticket'] })`. Declare every read. Ambiguous destructuring creates a scheduling barrier.
+- After `.merge()`, narrow branch-only results before reading them. With no matching arm the original state continues.
+- Use `.returnsNode('draft')` immediately after executing a terminal generator for incremental `streamingForward()` deltas. An arbitrary projection yields its final result once.
+- `getExecutionPlan({ detail: true })` includes the signature, guarded operations, loop limits and decision eligibility. Check `unhandled` for missing diagram outcomes. The actual service still depends on the input and provider preflight.
+- Pass `onProgress` for paths, branch indices, skipped nodes, turns, timing, tokens and cache hits. Pass `onRun` for one metadata report per invocation. The ordinary getters refer to the latest completed invocation. Use opaque item IDs because progress paths include them.
+- `.executeEach('filter', s => s.docs, { id: d => d.id, input: d => ({ documentText: d.text }), concurrency: 4 })` writes ordered `{ id, output }` pairs to `filterResult`. IDs must be unique within the batch. The run's abort signal cancels pending work.
+- Use `axFlowPolicy(version, decide)` for a synchronous pure rule. Record only the required evidence with `rule.record(id, input)`. A new rule's `replay(records)` reports changed IDs and counts unchanged paths. A changed route has an unknown downstream outcome. Re-evaluate changed prompts, models, demos or context with a fresh run. Never put side effects in `decide`. See `src/examples/ax-flow-policy-replay.ts`.
+- Use `optimize(...)` for prompt tuning. For held-out model comparisons use `axCompareFlowModels(flow, { ai, path, candidates, examples, score, price, accept })`. It runs the evaluation flow with each named service at a path such as `root/triage`. Use simulated sinks and read-only tools. Pinned services take precedence. Supply actual prices and explicit quality limits. Eligible candidates sort by cost per resolution, then p95 latency. The helper leaves deployment unchanged.
+
+### Migrating labeled edges
+
+Every labeled Mermaid edge now checks its value, even when it is the only
+forward edge. Remove the label for unconditional continuation. Decisions read
+the evidence value. A final failed review stops at the cap unless a separate
+`|exhausted|` edge handles it. Use `(evidence, refusal return)` and a
+`|refused|` edge to route refusals. A skipped terminal contributes no output.
+For revision, declare optional inputs on the target and pass bindings such as
+`{ carry: { draft: { prior: 'draft.draftText', note: 'check.note' } } }`.
+The first pass omits them. Later passes receive the previous draft and note.
+
 ## Factory Options
 
 ```typescript
@@ -458,6 +499,21 @@ wf.applyOptimization(optimizedProgram);
 For tuning a flow, use top-level `optimize(wf, train, metric, options)` from the
 `ax-gepa` skill. There is no separate `flow.optimize(...)` helper.
 
+## Search execution plans
+
+- Call `optimize(program, options)` with `ai`, `revision`, named `models` and optional `decisionModels`, separate `examples` and `validationExamples` of `{input, expected}`, a 0–1 `metric(prediction, example, reports)`, `objective`, `constraints.minQuality` and `budget.maxEvaluations`. See `src/examples/ax-flow-execution.ts` and `src/examples/typescript/flows/execution-search.ts`.
+- Replace effects with isolated fixtures before setting `replaySafe: true`. The cap counts program executions, including baseline, validation and escalation. A program can make many model calls. Minimize mean `'tokens'`, mean `'cost'` with `price(report)`, or p95 `'latency'`. Optional limits include `maxQualityRegression`, `maxLatencyMs` and `maxCost`.
+- Restrict eligible paths with `paths`. Use `constraints.requiredPaths` for operations required on every run. Pins remain fixed. Item paths use `root/items/{id}/name`. Check `result.trials` and validation coverage before deployment.
+- Supply numeric pre-call `features(input)` to fit a threshold router. Missing or out-of-range values use the original program. For repeatable work, `escalation: { replaySafe: true, accept }` checks the full draft before delivery and retries a rejected draft once on the original. Provider errors propagate. Guarded streams deliver the final result once.
+- Optional `rewrites: { fuse, split, omitOptional }` apply to signature-defined generators with a public contract, `executeFields` mappings and `returnsNode`. Only specify optional input names for reduction. Keep custom callbacks, tools and required effects outside rewrite candidates.
+- Only `status: 'recommended'` provides `result.plan`. Persist the versioned JSON separately from service credentials. Review metadata, then use `axApplyExecutionPlan(program, plan, bindings)`. Bind the same named services, features, guard and revision. Bump the revision when callbacks, models, guards or other opaque behavior changes. No plan is installed automatically.
+
+### Optional decision policies
+
+- `axRerank(decisionModel, query, candidates, { topK, minProbability })` takes unique `{ id, text }` records. It sends text in batches of up to 12 and returns `{ item, probability }` matches. Use `axDecisionChecks(decisionModel, evidence, checks, { minProbability })` for independent boolean questions. A refusal cannot pass a check.
+- In execution search and binding, `decisionModel` is a single optional service. `routing: { path, query, when, minProbability }` maps model names to criteria. A unique passing winner uses its bound service. Ties and no match retain the original route. Search compares that strategy with fixed assignments, including the decision cost.
+- `verification: { evidence, checks, minProbability, onFailure: 'reject' }` blocks an answer unless every check passes. Only use `onFailure: 'escalate', replaySafe: true` when running the program again is safe. The original answer is checked too. Streams buffer until verification succeeds. Model-based checks supplement deterministic validation and permissions. Give the verifier only the required fields. See `src/examples/typescript/flows/decision-checks.ts`.
+
 ## Chat Logs
 
 `AxFlow.getChatLog()` returns a flat `readonly AxChatLogEntry[]` after `forward()`. Each child-node entry is tagged with `entry.name` so callers can filter by node:
@@ -538,7 +594,7 @@ empty builder). `String(wf)` / `wf.toString()` renders any flow back, so
 ```typescript
 import { flow } from '@ax-llm/ax';
 
-const wf = flow<{ documentText: string }, { finalReport: string }>(`
+const wf = flow<{ documentText: string }, { finalReport?: string }>(`
 flowchart TD
   %%ax summarize: documentText:string -> summaryText:string(max 500)
   %%ax check: summaryText:string -> verdict:class "pass, fail", note?:string
@@ -782,3 +838,10 @@ group serially and emit a `flow_parallel_fallback` trace. Each node owns its
 conversation, pending calls, and control path; successful results merge in plan
 order. Native tests and provider-backed `flows/astra_parallel` examples cover
 coordinated overlap. Full session acceptance remains tracked in the AxIR backlog.
+
+### Inspect candidate selection
+
+- Compare measured scores with `axSelectExecution(baseline, candidates, objective, constraints)`. The result has a zero-based `index` and a `reason` of `improved`, `unchanged` or `infeasible`. A negative index keeps the original. Match case counts and provide cost when optimizing or limiting spend.
+- Pass `createProgram(input)` for an independent agent and tool environment per trial. Use `contextModes: ['rank', 'preload']` with one decision service to compare hints and preloading. Do not pin decision options on the source agent for that search. Only a stateless agent with no declared context or distiller configuration may opt into `rewrites.skipDistiller: { stateless: true }`. A restored session keeps its distiller.
+- Use `nodeModels` with absolute paths such as `root/triage` or `root/executor` for a single call. TypeScript takes service objects. Generated packages take model names or router keys. Use `nodeDecisionModels` for decision-compatible flow steps. Keep fixed settings on the step or stage.
+- Inspect `validationReason` and the scores before applying any plan. Keep both the original and the JSON plan so that rollback requires no retraining.
