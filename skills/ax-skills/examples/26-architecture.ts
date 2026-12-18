@@ -897,10 +897,11 @@ export const examples: readonly Example[] = [
           scanReport: state.scanReport,
         }))
         .merge()
-        .returns((state) => ({
-          reviewId: state.reviewId,
-          recommendation: state.explainReviewResult?.recommendation ?? state.waitingMessage,
-        }));
+        .returns((state) => {
+          const recommendation = state.explainReviewResult?.recommendation ?? state.waitingMessage;
+          assert.ok(recommendation, 'The selected review branch must produce a recommendation');
+          return { reviewId: state.reviewId, recommendation };
+        });
       type ReviewInput = { reviewRequestId: string; scanReport?: string };
       type ReviewOutput = { reviewId: string; recommendation: string };
       // Flow dependency inference does not describe optional wake/resume fields.
@@ -1223,8 +1224,13 @@ export const examples: readonly Example[] = [
       assert.equal(primaryRequests, 1);
       assert.equal(fallbackRequests, 1);
 
-      // Negative/control pair: batch audio delegates to the current service.
-      // A healthy alternate is configured, but does NOT get called implicitly.
+      // Batch audio delegates to the current service, not the failover pool.
+      // Pin the HTTP speech model: the default for WAV can use Realtime.
+      const speechRequest = {
+        text: 'Your review is ready.',
+        model: 'gpt-audio-1.5',
+        format: 'wav' as const,
+      };
       const batchCalls = {
         primarySpeak: 0,
         primaryTranscribe: 0,
@@ -1241,11 +1247,18 @@ export const examples: readonly Example[] = [
           options: {
             logger: () => {},
             retry: { maxRetries: 0 },
+            webSocket: class UnexpectedSpeechSocket {
+              constructor() {
+                throw new Error('This HTTP speech fixture cannot open a Realtime socket');
+              }
+            },
             fetch: async (url, init) => {
-              const speechRequest = String(url).endsWith('/audio/speech');
-              if (speechRequest) {
+              const speaking = String(url).endsWith('/chat/completions');
+              if (speaking) {
                 const body: unknown = JSON.parse(String(init?.body));
-                assert.ok(body && typeof body === 'object' && 'input' in body);
+                assert.ok(body && typeof body === 'object' && 'model' in body && 'audio' in body);
+                assert.equal(body.model, speechRequest.model);
+                assert.deepEqual(body.audio, { format: speechRequest.format, voice: 'alloy' });
                 if (primary) batchCalls.primarySpeak++;
                 else batchCalls.alternateSpeak++;
               } else {
@@ -1259,9 +1272,9 @@ export const examples: readonly Example[] = [
                   { error: { message: 'Isolated batch endpoint unavailable' } },
                   { status: 503 },
                 );
-              return speechRequest
-                ? new Response(wav, { headers: { 'content-type': 'audio/wav' } })
-                : Response.json({ text: 'Your review is ready.' });
+              return speaking
+                ? Response.json({ choices: [{ message: { audio: { data: audioData } } }] })
+                : Response.json({ text: speechRequest.text });
             },
           },
         });
@@ -1271,7 +1284,6 @@ export const examples: readonly Example[] = [
         comparator: AxBalancer.inputOrderComparator,
         maxRetries: 1,
       });
-      const speechRequest = { text: 'Your review is ready.', format: 'wav' as const };
       const transcriptionRequest = { audio: { data: audioData, format: 'wav' as const } };
       await assert.rejects(
         batchPool.speak(speechRequest, { abortSignal: ctx.signal }),

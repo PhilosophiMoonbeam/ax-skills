@@ -60,7 +60,7 @@ The converter reads Zod 4 enums from `def.entries` and array element schemas fro
 
 `fn().arg()` / `.returns()` accept per-argument or whole-object schemas and infer handler argument types:
 
-Tool conversion and inference do not wrap the handler in the original Zod validator. Parse untrusted arguments with the retained schema before host effects; validate returned values explicitly when their constraints matter. See [`03-tools-streaming/standard-schema-fields`](../examples/03-tools-streaming.ts) for mixed fields and host-owned validation.
+[AxGen dispatch](#tool-argument-validation-and-dispatch) checks the converted JSON parameter schema, not the original Zod validator. Parse with the retained validator inside the handler when refinements or transforms matter; validate returned values explicitly when their constraints matter. See [`03-tools-streaming/standard-schema-fields`](../examples/03-tools-streaming.ts) for mixed fields and host-owned validation.
 
 ```typescript
 import { z } from 'zod';
@@ -150,13 +150,22 @@ Set `usageContext` in `ax(signature, { usageContext })` for generator defaults a
 
 ```typescript
 const stream = gen.streamingForward(llm, { userMessage: 'Write a long story' });
-for await (const chunk of stream) {
-  if (chunk.delta.assistantReply) process.stdout.write(chunk.delta.assistantReply);
+let version = -1;
+let reply = '';
+for await (const { version: nextVersion, index, delta } of stream) {
+  if (nextVersion !== version) {
+    version = nextVersion;
+    reply = '';
+  }
+  if (index === 0) reply += delta.assistantReply ?? '';
+  // For a live preview, render the current reply in place, not an append-only log.
 }
+console.log(reply);
 ```
 
-- Chunks are `{ version, index, delta }`. Merge per `index`: append strings/arrays; replace other values. Reset accumulated output when `version` changes.
+- Chunks are `{ version, index, delta }`. Merge per `index`: append strings/arrays; replace other values. Reset all accumulated output when `version` changes.
 - Versions never decrease. Validation/refusal retries and later steps replacing already-emitted output (such as processor feedback) start a new version; thought accumulated so far is re-emitted.
+- In TypeScript, when a retryable infrastructure error cuts a stream short, AxGen retries without sending the unfinished reply back to the model. If the retry preserves the emitted prefix, AxGen keeps the version and emits only new data. If it changes or drops emitted output, a new version replaces the prior output. Treat deltas as provisional until the stream completes. See [`02-generation/infrastructure-stream-retry`](../examples/02-generation.ts).
 - Partial JSON repair preserves string text such as `, t`, `, n`, trailing punctuation, and commas before brackets inside strings. Structural repair applies outside strings so these fragments do not change into literals or repeat in merged deltas. This string and escaped-quote handling applies in TypeScript and generated Python, C++, Rust, Go, and Java.
 - Streamed `code` drops fences regardless of chunk split. Incomplete possible fences and partial labels are held back so merged deltas equal non-streaming values.
 - Text labels are case-sensitive and signature-derived: `javascriptCode` is titled `Javascript Code`, not `JavaScript Code`. Match that label (or the exact field name) and its colon before testing code-fence stripping; otherwise singleton fallback can preserve the unmatched label as content. See the [code-and-json-deltas example](../examples/03-tools-streaming.ts).
@@ -255,8 +264,13 @@ const result = await gen.forward(llm, { question: '...' }, {
 - Forced `'required'` / named calls apply only on the first step. Subsequent steps remove the force and tools to allow an answer. In the `function` structured-output rung, the forced step omits `__axOutput` so forcing reaches a user tool.
 - `stopFunction` accepts string or string[]; matching calls halt multi-step without an answer. Output retains every step's thought, including the stop step, streamed or not.
 - Otherwise continue until outputs are filled or `maxSteps` is reached.
-- In TypeScript AxGen, an unknown function name receives a result for its own call ID with `isError: true` and the available registered names. Its plain error text bypasses `functionResultFormatter`. Valid sibling calls run normally and their completed results remain in history; every call ID in that batch is answered before the next model request, allowing correction on the next step without discarding successful results. This applies to `forward()` and `streamingForward()`.
-- Unknown-name recovery does not swallow arbitrary validation/runtime failures or authorize replaying completed effects. Unexpected handler and result-formatter errors still fail the run; application code owns authorization, idempotency and replay policy.
+
+### Tool argument validation and dispatch
+
+- TypeScript AxGen parses complete arguments and applies JSON parameter schema checks such as required fields, types, and numeric bounds before invoking each handler. Invalid JSON or schema violations skip that handler and return field feedback with `isError: true`. Unknown names return the available registered names. These errors bypass `functionResultFormatter`.
+- Valid sibling calls still run. AxGen sends each result under the original request ID (`functionId` in result history), not the position of the handler that ran. The model can correct rejected calls on the next step without losing successful sibling results. Applies to `forward()` and `streamingForward()`; see [`02-generation/tool-argument-validation`](../examples/02-generation.ts).
+- Queue work and record actual execution attempts inside the handler, after host authorization and business-rule checks. Handlers in a batch can overlap; serialize access to shared state in the host and wait for a prerequisite result before requesting a dependent call. `getChatLog()` includes rejected requests, and `onFunctionCall` diagnostics can arrive after a later handler has started. Neither is a dispatch queue or an authorization signal.
+- Unexpected handler or formatter errors are not invalid-argument feedback. Application code owns authorization, idempotency, and replay policy; a completed sibling is not rolled back.
 - Generated Python, Java, C++, Go, and Rust AxGen also correlate plain unknown-call errors by call ID, bypass result formatting for those errors, and continue valid sibling calls in both forward modes.
 
 ### Returning media from a tool

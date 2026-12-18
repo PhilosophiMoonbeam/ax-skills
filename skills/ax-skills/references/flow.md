@@ -1,12 +1,12 @@
 # AxFlow workflows, DAGs, and execution contracts
 
-Use `flow()` and `AxFlow` for workflows, DAG orchestration, parallel execution, conditional routing, and array/map-reduce processing. Source API snapshot: **25.6.8**. Prefer short, copyable patterns; provide tutorial prose only when requested. Provider setup belongs in [AI services](ai.md); generic generation in [Generators](gen.md); event ingestion, persistence, and safe routing in [Event runtime](event-runtime.md).
+Use `flow()` and `AxFlow` for workflows, DAG orchestration, parallel execution, conditional routing, and array/map-reduce processing. Source API snapshot: **25.6.14**. Prefer short, copyable patterns; provide tutorial prose only when requested. Provider setup belongs in [AI services](ai.md); generic generation in [Generators](gen.md); event ingestion, persistence, and safe routing in [Event runtime](event-runtime.md).
 
 ## Builder rules and boundaries
 
 - Import `import { ai, flow, f } from '@ax-llm/ax';`; use the `flow()` factory, never `new AxFlow(...)` for new code.
 - Define each `.node()` before its `.execute()`; reversed order throws. `.execute()` maps current state to node inputs; `.map()` shapes state without AI calls; `.returns()` maps final state to the output contract.
-- Use `flow<InputType, OutputType>()` and explicit input/output generics; do not infer broad signatures from arbitrary transform source. Finish execution steps with `.returns()` or `.r()` to lock output type. Removed terminal shapers `.mapOutput()` and `.mo()` must not be used.
+- Use [a public signature](#public-contract) across tool or event boundaries. For local builders without one, use `flow<InputType, OutputType>()` and finish with `.returns()` or `.r()`; type arguments alone do not install runtime validation.
 - Keep state flat; do not create deeply nested objects in `.map()`. Use descriptive node names (`documentSummarizer`, not `proc1`) and field names (`userInput`, `responseText`, not generic `text`, `result`, `data`, `input`, `output`).
 - Independent executes and derives safely auto-parallelize by default when metadata reads/writes are known and non-conflicting. Do not add unnecessary execute dependencies. Conditions must change; feedback needs a maximum-iteration guard. Access untaken branch results with optional chaining after `.merge()`.
 - Aliases: `.n()` = `.node()`, `.nx()` = `.nodeExtended()`, `.m()` = `.map()`, `.r()` = `.returns()`.
@@ -18,10 +18,10 @@ import { ai, flow } from '@ax-llm/ax';
 
 const llm = ai({ name: 'openai', apiKey: process.env.OPENAI_APIKEY! });
 
-const wf = flow<{ userInput: string }, { responseText: string }>()
-  .node('testNode', 'userInput:string -> responseText:string')
-  .execute('testNode', (state) => ({ userInput: state.userInput }))
-  .returns((state) => ({ responseText: state.testNodeResult.responseText }));
+const wf = flow({ signature: 'userInput:string -> responseText:string' })
+  .node('reply', 'userInput:string -> responseText:string')
+  .executeFields('reply', { userInput: 'userInput' })
+  .returnsNode('reply');
 
 const result = await wf.forward(llm, { userInput: 'Hello world' });
 console.log(result.responseText);
@@ -44,6 +44,26 @@ const wf = flow<InputType, OutputType>({ autoParallel: true, batchSize: 5 });
 ```
 
 Set `flow({ usageContext: { feature: 'support' } })` for workflow attribution defaults. `wf.forward(..., { usageContext })` overrides factory fields; `.execute(..., { options: { usageContext } })` overrides them for one node only. `attributes` merges by key. For node program defaults and selected AI service defaults, see [Global execution guard](agent-observability.md#global-execution-guard).
+
+## Public contract
+
+`flow({ signature })` accepts an inline signature string or a typed `AxSignature`
+(for example, from `f().input(...).output(...).build()`). Both forms infer input
+and output types; `.returns()` must satisfy the declared output type. Direct calls
+project and validate declared non-internal fields at entry and exit, including
+on a [whole-flow cache hit](#result-caching). Extra keys are dropped, absent
+optional fields are omitted, and invalid or missing required values reject.
+Validation includes nested objects and declared constraints and decision evidence;
+a projection does not make incorrect evidence valid.
+
+Declare host inputs even when only application code reads them. For example,
+`flow({ signature: 'ticket:string, failuresIn5m:number -> escalate:boolean' })`
+can send only `ticket` via `.executeFields('triage', { ticket: 'ticket' })` and
+read `failuresIn5m` in `.returns()`. This keeps the count out of that node's
+request, **not** out of the schema from `.toFunction()`: the schema exposes both
+declared public inputs. For a model-facing tool, expose only caller-supplied
+arguments and bind trusted facts in its application-owned handler before calling
+the flow. Apply the same distinction to [event input mappings](event-runtime.md).
 
 ## State Evolution
 
@@ -138,9 +158,15 @@ wf.execute('summarizer', (state) => ({ documentText: state.document }));
 wf.execute('processor', (state) => ({ sourceText: state.data }), { ai: alternativeAI });
 ```
 
+For direct, typed wiring use `.executeFields('summarizer', { documentText: 'document' })`.
+Binding keys are node inputs; values are compatible top-level state fields.
+For an opaque callback use `.execute(name, mapper, { reads: ['document'] })` and
+declare every state read. Without an explicit read set, ambiguous access (such as
+computed keys or nested destructuring) is a scheduling barrier.
+
 ## Map (State Transformation)
 
-`.map()` is a barrier: later steps wait for a single transform or all parallel transforms. A single transform returns the next state. Parallel transforms share the same input state; Flow shallow-merges their outputs into it in declaration order, so later transforms win on duplicate keys. Return only changed or new fields from each parallel transform. Do not mutate the input or spread the full state into a parallel output.
+`.map()` is a barrier: later steps wait for a single transform or all parallel transforms. A single transform returns the next state. Parallel transforms share the same input state; Flow merges each transform's changed or new top-level values relative to that shared input in declaration order. Later changes win on duplicate keys. Do not mutate the input.
 
 ```typescript
 // Sync
@@ -171,6 +197,15 @@ const wf = flow<{ input: string }>()
 // Result is typed as { upper: string; isLong: boolean }
 const result = await wf.forward(llm, { input: 'test' });
 ```
+
+For incremental `streamingForward()` output, put `.returnsNode('draft')`
+immediately after the top-level execution of the terminal AxGen node. It is an
+identity projection, not a rename or filter; the terminal fields must match
+the explicit public signature if present. Earlier steps finish before that
+node streams. An arbitrary `.returns()` projection, multi-sample run or
+whole-flow cache hit emits one final update. Provider and generator capabilities
+still determine whether incremental deltas are available. A streamed delta
+is not a promise that the invocation will complete successfully.
 
 ## Sequential Processing
 
@@ -212,10 +247,11 @@ console.log(plan.parallelGroups, plan.maxParallelism);
 
 Planner rules:
 - Independent `.execute()` and `.derive()` steps may parallelize.
-- `.map()`, `.returns()`, `.branch()`, `.while()`, `.feedback()`, and explicit `.parallel()` are barriers.
+- `.map()`, `.returns()`, `.branch()`, `.while()`, `.feedback()`, `.executeEach()`, and explicit `.parallel()` are barriers.
 - Branch, while, and feedback bodies still use the same planner internally.
 - A parallel group ends as running its steps one after another would: each step's changes merge into the state in step order.
-- Use `autoParallel: false` when you need strict sequential execution.
+- Use `autoParallel: false` to turn off automatic grouping; explicit parallel map and sub-flows still request parallel execution.
+- `getExecutionPlan({ detail: true })` adds the signature and logical operations, including paths, reads/writes, pins, decision eligibility, and guard arms or loop limits where known. Check `unhandled` for missing Mermaid outcomes. The plan does not resolve the actual provider or path taken by a run.
 
 Disable auto-parallel:
 
@@ -242,7 +278,7 @@ const wf = flow<{ query: string; expertMode: boolean }, { responseText: string }
   }));
 ```
 
-After `.merge()`, only the taken branch's result exists; use optional chaining (`?.`) on untaken branch results.
+After `.merge()`, narrow branch-only results before reading them. If no `.when()` matches, the original state continues unchanged.
 
 ## While Loops
 
@@ -289,7 +325,11 @@ Rules:
 
 ## Explicit Parallel Sub-Flows
 
-If a branch fails, the run rejects and skips the merge and later steps. Do not rely on branch failure to abort siblings already running. Pass a caller-owned `AbortController`'s signal as `abortSignal` to `forward()`, call `abort()` on the controller when the run rejects, and ensure in-flight work honors the signal and cleans up. Cancellation does not roll back effects.
+If an explicit branch fails, Flow aborts the group's peer signal, rejects the
+run, and skips the merge and later steps. A sibling already inside a callback
+may finish that callback, but cannot start another Flow step after the abort.
+In-flight work must honor the signal for prompt cancellation; failure neither
+waits for arbitrary callback cleanup nor rolls back completed effects.
 
 ```typescript
 wf
@@ -307,7 +347,10 @@ wf
 
 ## Derive (Batch/Array Processing)
 
-The scheduler tracks only the declared input field, not reads through the callback's state argument. Keep `.derive()` synchronous and dependent only on that field. Scalar and serial array paths do not await transform results. Use `.map(async ...)` as a barrier for logic that reads multiple fields or needs `await`.
+`.derive()` awaits transforms on scalar, serial-array and parallel-array paths.
+A transform that accepts the state argument is a barrier; a transform
+depending only on the declared input field can participate in auto-parallel
+groups.
 
 ```typescript
 const wf = flow<{ items: string[] }, { processed: string[] }>({ batchSize: 3 })
@@ -316,9 +359,48 @@ const wf = flow<{ items: string[] }, { processed: string[] }>({ batchSize: 3 })
   });
 ```
 
+### Execute a node for each item
+
+```typescript
+wf.executeEach('filter', (s) => s.docs, {
+  id: (doc) => doc.id,
+  input: (doc) => ({ documentText: doc.text }),
+  concurrency: 4,
+});
+```
+
+`input(item, state)` receives the item and the same pre-batch state. The step
+writes `{ id, output }[]` to `filterResult` in input order. IDs must be nonempty
+and unique within the batch; use stable, opaque IDs because paths include
+`root/items/<encoded-id>/filter`. `concurrency` is a positive integer (defaults
+to the flow's `batchSize`); `autoParallel: false` runs items serially. Abort stops
+pending work and signals active requests; an item failure also signals peers.
+Use forward options such as `nodeModels` for per-path settings; `.executeEach()`
+has no per-item dynamic context argument.
+
 ## Dynamic AI Context (Multi-Model)
 
-Pass `{ ai: decisionAI }` to `.execute()` for a compatible decision node. Use a general AI service for prose; nodes without an override use the service passed to `.forward()`. See [Typesafe/Jev integration](typesafe.md) for compatible decision signatures and service setup.
+Pass `{ ai: decisionAI }` to `.execute()` to pin a compatible decision node, or
+set optional `decisionModel` for automatic routing. The default resolves
+`forward` > flow options > `axGlobals.decisionModel`; `false` stops that default
+lookup. Flow resolves the default once per run; a nested flow routes its own
+generators using its configured default, if any, or the inherited run default.
+Standalone generators do not inherit the Flow setting.
+
+Automatic routing considers only AxGen nodes whose **entire** output is
+decision-compatible: required, flat, non-array decision fields such as boolean,
+class, explicit `score` rubrics and supported `box` fields. Mixed prose and
+decisions stay intact on the primary service. Request preflight checks provider
+and input limits (for example, supported media for Box) before sending; an
+ineligible automatic route leaves the primary in place. Tool-bearing calls and
+explicit service/model pins stay out of automatic routing. Once a provider
+is selected, its operational error propagates without silently calling another
+provider. See [Typesafe/Jev integration](typesafe.md) for field contracts.
+
+Use `forward(..., { nodeModels: { 'root/triage': service } })` for an explicit
+per-path candidate, or `nodeDecisionModels` for per-path alternatives that
+require decision preflight. Pins win over either. These options do not install a
+new workflow default.
 
 ```typescript
 const wf = flow<{ ticketText: string }, { replyText: string }>()
@@ -346,6 +428,9 @@ const wf = flow<{ userQuestion: string }, { responseText: string }>()
 const fn = wf.toFunction();
 // fn.name, fn.parameters (JSON Schema), fn.func
 ```
+
+Declare an explicit [public contract](#public-contract) when exposing a flow as
+a tool. A description does not hide fields or authorize an invocation.
 
 ## Runtime Hooks And Instrumentation
 
@@ -393,6 +478,18 @@ Rules:
 
 For a real tracer provider, exporter and shutdown lifecycle, select [`16-flow/opentelemetry-lifecycle`](../examples/16-flow.ts). It uses `@opentelemetry/api` 1.9.0 and `@opentelemetry/sdk-trace-base` 2.0.1; that SDK release is registry-deprecated but tested compatible with this pinned collection.
 
+### Progress and run reports
+
+`onProgress(event)` receives metadata (`path`, `status`, and where applicable
+`turn`, `branchIndex`, `route`, `model`, `durationMs`, `tokens`) as the flow runs,
+including skipped steps and hits. `onRun(report)` receives one report per
+invocation with `runId`, `durationMs`, final `status` (`completed`, `failed`,
+`aborted`, or `cached`), `events`, and `usage`. Use these reports to distinguish
+overlapping runs: ordinary usage, trace, and chat getters refer to the latest
+finished run. A whole-flow cache hit has no node usage or chat. Progress paths,
+item IDs and caller-supplied run IDs should not contain private content. Prompts
+and replies require separate handling through turn records or chat logs.
+
 ## Node turn records and reply contracts
 
 Pass `onTurnRecord(record)` to `wf.forward(llm, input, options)` to receive model-call records from child programs that support recording. Flow passes the callback to the node program; it does not synthesize a record for each `.execute()` or `.map()` step. For direct AxGen nodes, Flow supplies `identity.stage` as the node name and `identity.componentId` as `flow.node.<name>`, rather than using the enclosing Flow's stage override. Nested flows label their own nodes; agent children can emit their own stage identities.
@@ -423,7 +520,9 @@ wf.setDemos([{ programId: 'root.summarizer', traces: [] }]);
 wf.applyOptimization(optimizedProgram);
 ```
 
-For tuning a flow, use top-level `optimize(wf, train, metric, options)` as covered in [GEPA optimization](gepa.md). There is no separate `flow.optimize(...)` helper.
+For GEPA prompt tuning, use top-level `optimize(wf, train, metric, options)` as
+covered in [GEPA optimization](gepa.md). For model assignments and execution
+strategies, use the [execution search](#execution-search) overload.
 
 A compatible decision node may be a student; freeform nodes and instruction-proposing teachers require generative capability. Optimize only compatible components, leaving facts, uncertainty policy and effect authority in host code; see [Ax composition and optimization](typesafe.md#ax-composition-and-optimization).
 
@@ -441,17 +540,20 @@ for (const entry of log) {
 ## Result Caching
 
 Pass `cachingFunction` in `forward()` options, or set
-`axGlobals.cachingFunction`; the flow's factory options take none. The flow
-stores its returned output under a key of its signature and input values, and
-a stored output comes back without running any node. The key does not include
-the flow instance or AI routing policy. Use separate stores or namespace keys
-in `cachingFunction` when instances or policies must not share results.
+`axGlobals.cachingFunction`; factory options take neither a cache nor a cache
+namespace. The whole-flow key uses the signature, projected inputs when
+declared, instance identity, child revisions, and primary/decision service
+scope. Do not assume reusable keys across instances or processes, or that a
+key tracks external state, opaque callback behavior, or authorization.
 
-The flow ignores errors from its own cache reads and writes. The same function reaches AxGen nodes
-through the forward options, so each node caches its own output too, and a
-node's read error fails the run as AxGen `forward` does. A run with a
-`control` bypasses the cache. `streamingForward` returns a stored output as
-its single update.
+The execution guard runs before the whole-flow cache read. A hit skips node
+execution, but the [public boundary](#public-contract) still projects and
+validates the cached value; an invalid stored result rejects. Flow ignores
+errors thrown by its own cache callbacks, not validation errors after reading.
+The cache function also reaches child AxGen programs via scoped keys, with
+their own cache semantics. Controller-attached runs and explicit `nodeModels`
+or `nodeDecisionModels` evaluations bypass result caching. Cache only
+repeatable work; a cached result is not an effect ledger.
 
 ```typescript
 const cache = new Map<string, unknown>();
@@ -486,7 +588,7 @@ Common errors:
 Use [MCP](mcp.md) for client construction, transport/authentication policy, subscriptions, tasks, event routing, and replay. This section covers how Flow
 inherits and coordinates the resulting live execution context.
 
-Set `mcp`/`ucp` on the flow or a node. Sequential nodes reuse sessions; parallel nodes multiplex through each client's concurrency policy. If an explicit parallel branch fails, Flow attempts to cancel remote tasks registered since the group began. That cleanup is separate from aborting outstanding sibling requests. Structured protocol values stay structured in flow state.
+Set `mcp`/`ucp` on the flow or a node. Sequential nodes reuse sessions; parallel nodes multiplex through each client's concurrency policy. If an explicit parallel branch fails, Flow attempts to cancel remote tasks registered since the group began. That cleanup is separate from the [peer abort signal](#explicit-parallel-sub-flows). Structured protocol values stay structured in flow state.
 
 ```typescript
 const wf = flow({ mcp: [inventory], ucp: [merchant] })
@@ -509,7 +611,7 @@ empty builder). `String(wf)` / `wf.toString()` renders any flow back, so
 ```typescript
 import { flow } from '@ax-llm/ax';
 
-const wf = flow<{ documentText: string }, { finalReport: string }>(`
+const wf = flow<{ documentText: string }, { finalReport?: string }>(`
 flowchart TD
   %%ax summarize: documentText:string -> summaryText:string(max 500)
   %%ax check: summaryText:string -> verdict:class "pass, fail", note?:string
@@ -527,11 +629,13 @@ console.log(String(wf)); // render back to the same dialect
 Dialect:
 - `%%ax nodeId: <signature>` comment directives carry node contracts (mermaid renderers ignore them); the full string-signature grammar applies (`?` optional on the name, constraint bags, `object{ ... }`).
 - Data auto-wires by field name: each node input binds to the nearest upstream node that outputs that field; a field no node produces becomes a flow input.
-- A diamond `nodeId{field}` names a `class` decision; its labeled out-edges (`-->|pass|`) become branches. A back-edge is a loop: `-->|label, max N|` is feedback, `-->|while cond, max N|` is a while loop.
+- A diamond `nodeId{field}` names a decision field. Every value-labeled edge is guarded, even a lone forward edge; leave it unlabeled for unconditional continuation. Boolean labels match `true`/`false`, class labels match their choice, and decision evidence uses its `.value`. An unmatched outcome runs no arm. A skipped terminal supplies no field; type guarded terminal outputs as optional if they may be absent.
+- Use `(evidence, refusal return)` on the decision and `-->|refused|` for an explicit refusal route. A value-labeled back-edge (`-->|fail, max 3|`) is feedback; when still failing at the cap it stops unless there is an `-->|exhausted|` route. A named `while` back-edge (`-->|while cond, max N|`) uses a bound host predicate.
 
 Render options and bindings:
 - `wf.toString({ direction: 'LR' })` when you need render options; bare `String(wf)` uses defaults (`flowchart TD`).
-- `bindings` supplies closures the dialect can't inline: `{ nodes: { normalize: (s) => ({...}) }, conditions: { keepGoing: (s) => ... } }` for map steps and `while` conditions.
+- `bindings` supplies closures the dialect can't inline: `{ nodes: { normalize: (s) => ({...}) }, conditions: { keepGoing: (s) => ... } }` for map steps and conditions. Use `bindings.options` for flow defaults such as `decisionModel`.
+- For revision, declare optional inputs on the loop target and bind them to outputs within that loop, for example `{ carry: { draft: { prior: 'draft.draftText', note: 'review.editorNote' } } }`. The first pass omits them; later passes receive the previous draft and review evidence.
 
 ### Flow Gallery
 
@@ -678,9 +782,18 @@ flowchart TD
   review -->|revise, max 2| assemble
 ```
 
+## Execution search
+
+- **Replay pure policy, evaluate changed execution.** `axFlowPolicy(version, decide)` takes a synchronous, side-effect-free rule. `record(id, input)` snapshots the evidence you supply and its route. A new rule's `replay(records)` reports changed IDs and `covered` unchanged routes without running a flow or provider. Changed routes have unknown downstream outcomes. Run fresh evaluation when prompts, demos, models or context change.
+- **Compare named services at one path.** `axCompareFlowModels(wf, { ai, path, candidates, examples, score, price, accept })` runs each named service on held-out `{ id, input, label }` cases at a path like `root/triage`. Return `correct` and `resolved` from `score(output, label, report)`; add task metrics such as `missedIncident` as needed. Provide actual usage prices and hard coverage/quality limits in `accept`. Pins take precedence; no observed candidate execution at the path rejects. Results sort eligible first, then cost per resolution and p95 latency. Nothing is deployed.
+- **Search and validate before applying.** `optimize(wf, { ai, revision, models, decisionModels, examples, validationExamples, metric, objective, constraints, budget, replaySafe: true })` tries named assignments and supported strategies. Use disjoint selection and held-out `{ input, expected? }` sets and a 0–1 `metric(prediction, example, reports)`. Set `constraints.minQuality`; optionally limit regression, latency and cost. Minimize mean `'tokens'`, mean `'cost'` (supply `price(report)`), or p95 `'latency'`. `budget.maxEvaluations` counts program executions, including baseline, held-out runs and escalation, not model calls. For already measured scores, `axSelectExecution` filters on matched coverage and constraints; a negative `index` keeps the original.
+- **Isolate effects and constrain paths.** Use pure fixtures, simulated sinks or resettable/read-only tools before declaring `replaySafe: true`; provide `createProgram(input)` for fresh stateful evaluation instances. Restrict candidates with `paths` and require mandatory operations with `constraints.requiredPaths`. Pins remain fixed; inspect actually observed paths. Optional `rewrites: { fuse, split, omitOptional }` are for supported signature-defined generator chains with a public signature, `executeFields` wiring and `returnsNode`. Name only optional inputs for omission; keep opaque callbacks, tools and required effects outside rewrites.
+- **Route before, verify before release.** Numeric `features(input)` can fit a threshold router; missing or out-of-range feature values use the plan's default strategy. With one optional `decisionModel`, `routing: { path, query, when, minProbability }` evaluates criteria keyed by allowed model names; the unique highest-probability passing match wins, ties and no match retain the original. `verification: { evidence, checks, minProbability, onFailure: 'reject' }` requires every check to pass. For safely repeatable work only, `onFailure: 'escalate', replaySafe: true` allows one retry on the original, which must also pass verification. `escalation: { replaySafe: true, accept }` provides a deterministic draft acceptance gate with one original run on rejection. Operational errors propagate. Guarded streams buffer rejected drafts; checks supplement, not replace, deterministic validation and permissions.
+- **Deploy a versioned artifact, not a mutation.** Inspect trials, held-out scores and `validationReason`; only `status: 'recommended'` supplies a plan. Save the versioned JSON separately from credentials and evaluation data, then call `axApplyExecutionPlan(wf, plan, bindings)` with the matching revision, named services and configured features/guards. Bump the revision when opaque code, tools, model bindings or guards change. The wrapper leaves the original untouched; use the original or the previous compatible artifact to roll back.
+
 ## Examples
 
-Local executable contracts: [`16-flow`](../examples/16-flow.ts), cases `typesafe-rubric-score`, `serial-contracts`, `node-turn-contracts`, `branch-boundaries`, `parallel-merge`, `map-reduce`, `async-parallel-map`, `bounded-state-loops`, `program-cache`, `execution-guard-before-cache`, `automatic-session-control`, `mermaid-roundtrip`, `automatic-planning`, and `opentelemetry-lifecycle`.
+Local executable contracts: [`16-flow`](../examples/16-flow.ts), cases `typesafe-rubric-score`, `serial-contracts`, `node-turn-contracts`, `branch-boundaries`, `parallel-merge`, `map-reduce`, `async-parallel-map`, `bounded-state-loops`, `program-cache`, `execution-guard-before-cache`, `automatic-session-control`, `mermaid-roundtrip`, `mermaid-guarded-decision`, `automatic-planning`, and `opentelemetry-lifecycle`.
 
 Fetch these for full working code:
 

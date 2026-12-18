@@ -1,6 +1,6 @@
 # Core AxAgent Construction and Runtime Contracts
 
-Use for `agent(...)`, ordinary tool-using assistants, identity, child delegation, namespaced functions, discovery, `bubbleErrors`, host-side completion, clarification, and public run/state APIs. Generate the smallest correct factory-based shape and copyable code; do not add tutorial prose unless requested. Source API snapshot: `@ax-llm/ax` 25.6.6.
+Use for `agent(...)`, ordinary tool-using assistants, identity, child delegation, namespaced functions, discovery, `bubbleErrors`, host-side completion, clarification, and public run/state APIs. Generate the smallest correct factory-based shape and copyable code; do not add tutorial prose unless requested. Source API snapshot: `@ax-llm/ax` 25.6.14.
 
 ## Choose the Agent Shape
 
@@ -13,13 +13,14 @@ Use for `agent(...)`, ordinary tool-using assistants, identity, child delegation
 | Inspect large context with code, long-running execution, RLM, or `llmQuery(...)` | [RLM](agent-rlm.md); split at decisions that require new evidence, not at every computation |
 | Callbacks, debugging, logs, traces, progress, tool/chat logs, or usage | [Agent observability](agent-observability.md) |
 | Admit or deny execution centrally; attach trusted usage attribution | [Global execution guard](agent-observability.md#global-execution-guard) |
+| Check an answer before releasing it | [Answer Verification](#answer-verification); do not use post-answer checks to approve writes |
 | Recall, dynamic memory/skill guides, `discover({ skills })`, loaded/used tracking | [Memory and runtime skills](agent-memory-skills.md) |
 | `agent.optimize(...)`, prompt/demo tuning, evaluation, judge setup, task datasets, saved optimization artifacts | [Agent optimization](agent-optimize.md) |
 | Scripted code-stage replies | [Code-stage reply contracts](#code-stage-reply-contracts) |
 | Weight training, SFT rows, training turn records or agent step serving | [Training](train.md) |
 | MCP clients, native modules, transports, authentication, catalogs, subscriptions, tasks, Apps, server handlers, recording/replay, or event-driven wake/resume | [MCP](mcp.md); [event runtime](event-runtime.md) covers wake/resume orchestration |
 
-For Typesafe/Jev decisions, keep a generative model for the actor's tools, code, and prose; invoke Typesafe as a separate decision step. Jev cannot supply a general tool-using actor's output contract. See [Typesafe](typesafe.md) for supported signatures/native questions.
+Start with one generative service for all stages. A Boolean output or `axGlobals.decisionModel` does not route the agent to a decision service. To use Jev for the final decision, explicitly set `responderOptions: { ai: jev }` and check that the **entire** final signature is [compatible](typesafe.md); keep generative services for the actors. A pinned service different from the primary does not inherit the primary's forward-time `model` or `modelConfig`; configure it on its own stage. [`decisionOptions`](#discovery-mode) is separate and selects discovery context, not the responder.
 
 ## Defaults and Execution Constraints
 
@@ -78,7 +79,7 @@ const result = await voiceAgent.forward(
   },
   {
     speech: {
-      transcribe: { model: 'gpt-4o-mini-transcribe' },
+      transcribe: { model: 'gpt-transcribe' },
       speak: { voice: 'alloy', format: 'mp3' },
     },
   }
@@ -208,7 +209,7 @@ const snippets = await kb.findSnippets({ topic: 'severity' });
 - Set `.resultPolicy('data')` (or `AxFunction.resultPolicy: 'data'` on a plain function definition) only when the documented successful return value can be consumed deterministically without interpreting fresh prose, caveats, or instructions. Describe argument constraints and return fields/allowed values in the schema and descriptions; inline and discovered docs carry those details. Successful `data` calls can chain or finish in one turn. Failures still produce evidence; this option does not relax handler validation, authorize effects, or change AxGen's native tool loop.
 - For independently known arguments to non-native executor tools, use the [executor `batch(...)` primitive](agent-rlm.md#executor-batches), not concurrent generated calls that bypass the normal observation sequence. Exclude active native background tools and use their results from the native loop.
 
-See `AxFunction` and `AxFunctionBuilder` in the [TypeScript declarations](https://unpkg.com/@ax-llm/ax@25.6.6/index.d.ts).
+See `AxFunction` and `AxFunctionBuilder` in the [TypeScript declarations](https://unpkg.com/@ax-llm/ax@25.6.14/index.d.ts). For paged results, document the first request, next request and end condition in the tool contract; see [bounded read recovery](agent-rlm.md#recover-bounded-reads).
 
 ### Handler usage attribution
 
@@ -250,7 +251,7 @@ const parent = agent('query:string -> answer:string', {
 
 ### Agent authoring option boundaries
 
-Use the [25.6.6 TypeScript declarations](https://unpkg.com/@ax-llm/ax@25.6.6/index.d.ts) for new code: `AxAgentFunctionGroup` requires `namespace` and `title`, `AxAgentFunctionExample` requires `code`, and `functionDiscovery` takes a boolean. Do not use JavaScript tolerance to omit required fields or pass truthy strings.
+Use the [25.6.14 TypeScript declarations](https://unpkg.com/@ax-llm/ax@25.6.14/index.d.ts) for new code: `AxAgentFunctionGroup` requires `namespace` and `title`, `AxAgentFunctionExample` requires `code`, and `functionDiscovery` takes a boolean. Do not use JavaScript tolerance to omit required fields or pass truthy strings.
 
 - A missing or nullish group `title` in an untyped call falls back to the trimmed namespace in discovery docs. An explicitly blank title is rejected: `Agent function group "<namespace>" must define a non-empty title`.
 - A missing or blank group namespace is rejected: `Agent function group namespace must be a non-empty string`. The flat tool default `utils` does not apply.
@@ -384,7 +385,7 @@ askClarification({
 - Resume adds no fake rehydration action-log turn; provenance remains the original actor code that set the value.
 - Only serializable/structured-clone-friendly values are guaranteed to round-trip.
 - Reserved globals (`inputs`, tools, protocol helpers) are rebuilt fresh, not saved.
-- A mutable resumed agent instance is conversation-scoped; never share it across unrelated concurrent conversations.
+- A mutable resumed agent instance is conversation-scoped. Follow the [invocation and cancellation boundary](#invocation-and-cancellation); never retry an uncertain effect on the strength of a saved binding or action log.
 
 ## Bubble Errors
 
@@ -466,6 +467,8 @@ In TypeScript with `AxJSRuntime`, a successful lookup pauses execution, even whe
 - The distiller can discover metadata and skills but cannot run external callables. Its tool stubs reject calls without loading contracts, so use explicit `discover(...)` when available. The responder does not use discovery. For memory recall and skills, see [memory and runtime skills](agent-memory-skills.md).
 
 See [`09-agents/discovery-modules`](../examples/09-agents.ts) for TypeScript module and callable lookup. For the `Discovery loaded skill guides:` confirmation, including repeated loads, see [actor action-log feedback](agent-memory-skills.md#actor-action-log-feedback).
+
+TypeScript can opt into advisory context selection with `decisionOptions: { ai: selector }` or `decisionOptions: { ai: selector, mode: 'rank' }`. It is independent of responder routing and the global flow decision model. Omit it to keep ordinary discovery and local hints. See [retrieval and stage ownership](agent-memory-skills.md#retrieval-defaults-and-stage-ownership) for what leaves the process and what preloading or ranking changes. Neither mode executes tools or grants authority.
 
 ## Core Configuration
 
@@ -586,6 +589,39 @@ Use `assistant.getReplyContract(stage)` to author scripted replies for `'executo
 
 For targeted training, `AxStepServer` uses `stages` (default `['executor']`); train only selected stages and route other calls separately. This selector is not `agent.optimize(...)`'s `target` or the reply-contract method's code-stage argument. Confirm that the selected stage actually runs: `directResponse: 'auto'` can skip executor calls. Use [Training](train.md) for rollout routing, `onTurnRecord` and backend-driven prompt layout selection. For ordinary instrumentation, use [Agent observability](agent-observability.md) instead.
 
+## Invocation and Cancellation
+
+Run one TypeScript invocation at a time per `AxAgent` instance. The stream owns the instance once iteration starts, until the iterator finishes or closes. Concurrent calls and `setState(...)` while a run is active are rejected. Use separate instances for concurrent requests.
+
+- Active `stop()` requests cancellation of that run. Wait for it to settle or for the iterator to close before reusing the instance.
+- Idle `stop()` cancels the next invocation with `AxAIServiceAbortedError` before any model call. Later invocations can run normally without resetting the instance.
+- Cancellation does not roll back dispatched effects. Use a host-owned request ID and receipt to reconcile writes before deciding how to continue. An [executor turn limit](agent-rlm.md#actor-turn-budget) is also incomplete, not clearance to proceed.
+
+See [`32-executor-context/run-lifecycle-turn-limit`](../examples/32-executor-context.ts) for the idle and active stop boundary, reuse, and partial state after a committed fixture effect. These are TypeScript contracts; check the target package before translating them.
+
+## Stage Execution in TypeScript
+
+`forward(...)` and `streamingForward(...)` use the same AxFlow graph. Inspect `getExecutionPlan({ detail: true })` for the planned stages and pins. Use `onProgress` for per-path events or `onRun` for the run report; the plan alone cannot say which stages ran.
+
+| Stage | Path | Stage config |
+| --- | --- | --- |
+| Distiller | `root/distiller` | `contextOptions` |
+| Executor | `root/executor` | `executorOptions` |
+| Responder | `root/responder` | `responderOptions` |
+
+- Supply `nodeModels: { 'root/executor': alternateAI }` as a run option to route an unpinned path. A stage-local `ai` or `model` pins that path and takes precedence. A configured instance `ai` also pins the distiller; an explicit distiller service takes precedence there. A per-run path override cannot force a skipped stage to execute.
+- An accepted [direct response](agent-rlm.md#direct-respond-executor-skip) skips the executor, not the responder. See [`09-agents/direct-response`](../examples/09-agents.ts) for the skip, model routing and run report.
+- With a [context map](agent-memory-skills.md#context-map), consume `streamingForward(...)` to completion for the finished answer to reach the map update. Receiving a delta is not completion; closing or cancelling early skips the update.
+
+For execution search, see [Agent optimization](agent-optimize.md); for prompt and model guidance, see [RLM stage controls](agent-rlm.md#stage-prompt-controls).
+
+## Answer Verification
+
+- Keep original evidence, including exceptions and negations, for judgments about wording. Compute exact facts such as totals and counts in code. Check required reads, outcomes and committed effects against application-owned receipts, not actor source, tool-call counts alone or claims in the draft.
+- For a semantic answer, optionally send only the application-projected evidence and question to an explicitly configured decision service. Compare its independent answer with the mechanically complete candidate. Without the semantic check, do not label the result verified by it.
+- On disagreement, ask at most one explicitly chosen, tool-free specialist to reassess the same evidence. Recheck the proposed revision against the original evidence, the decision result and the deterministic requirements before releasing it. Return `incomplete` for missing requirements and route unresolved or uncertain cases to `manual`; do not accept the draft in either case. See the tagged [verification flow](https://github.com/ax-llm/ax/blob/25.6.14/src/examples/typescript/flows/verified-routing.ts).
+- Authorize a write in the application **before** dispatch. A responder or post-answer reviewer cannot authorize or undo an earlier effect.
+
 ## Public Surface and Tuning Boundary
 
 | Area | Methods/options | Details |
@@ -613,10 +649,8 @@ Declare the signature with `eventTarget('id').createProgram(signature, factory)`
 
 - On supporting providers, declared-background tools become native actor tools after discovery. Their results already return through the model tool loop, not the generated-code observation gate. Use that evidence; do not invoke the native tool again from generated code.
 - Stateful code remains serialized. Pass the shared controller through forward options.
-- Agent stage scopes: `root/distiller`, `root/executor`, `root/responder`.
-- `forward()` and `streamingForward()` report identical run-control events: `started` at `root`, each stage's event pair at its scope, then `completed` or `failed` at `root`.
-- If a streaming consumer stops early, the in-flight stage and `root` end with `aborted`.
-- A steer targeting a stage scope applies to that stage in both methods.
+- Both delivery modes use the same [stage paths](#stage-execution-in-typescript) for run control. A steer targeting a stage scope applies to that stage in either mode.
+- Run control uses `root` for the invocation and stage scopes for stages that run. If a streaming consumer stops early, the in-flight stage and `root` end with `aborted`.
 
 ## Working Examples and Resources
 

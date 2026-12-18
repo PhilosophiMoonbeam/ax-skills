@@ -3,11 +3,11 @@
   "source_root": "upstream/ax-llm",
   "upstream": {
     "package": "@ax-llm/ax",
-    "version": "25.6.8",
-    "git_commit": "f4344799a3c20f0dcb2f36513578c18dab53a56b",
+    "version": "25.6.14",
+    "git_commit": "1b465ce82654fa354b61bb87104919766c2030db",
     "index_url": "https://axllm.dev/typescript/.well-known/agent-skills/index.json",
     "archive_url": "https://axllm.dev/typescript/.well-known/agent-skills/ax-llm/skill.tar.gz",
-    "archive_sha256": "98394238874a76dbb977ffde144a77f335e61e1e965ff9e1d031f6745b7d2b14"
+    "archive_sha256": "cd9b9c215cac2882a47ff52a0f788ca258a349be3e05b0643b04c0e04706c836"
   },
   "sources": [
     {
@@ -16,9 +16,9 @@
         "SKILL.md",
         "references/llm.md"
       ],
-      "sha256": "4e4243986574bea48eb8b5c47f7d3f5ca6ee6e0c08dce7b24c59a6a1fb2bf882",
-      "original_bytes": 3484,
-      "original_lines": 55
+      "sha256": "f414b3e01d5f51d5f673a6a184f5cedb83f5f2204217a690ee92627a23a213f8",
+      "original_bytes": 3650,
+      "original_lines": 57
     },
     {
       "source": "upstream/ax-llm/references/ax-agent-context.md",
@@ -34,63 +34,63 @@
       "destinations": [
         "references/agent-memory-skills.md"
       ],
-      "sha256": "f9b982c6d84443293ae6ecc578b962ae0965fde9721c299c20e780108d5b7cd3",
-      "original_bytes": 22181,
-      "original_lines": 449
+      "sha256": "6a217fcb255f6f22a0cba84b6d5c54c8c5b0b4502d33e1f82a55f97a9ddbef49",
+      "original_bytes": 24459,
+      "original_lines": 463
     },
     {
       "source": "upstream/ax-llm/references/ax-agent-observability.md",
       "destinations": [
         "references/agent-observability.md"
       ],
-      "sha256": "98c0eb3dd2494592228fdae34021d6b5c459b4b4adaa0e97dde3605da317fe5e",
-      "original_bytes": 24849,
-      "original_lines": 469
+      "sha256": "9261b3bb91ae5724206c51e2b3c034b1c27101802c8a25189583baa2b01db2cf",
+      "original_bytes": 25091,
+      "original_lines": 470
     },
     {
       "source": "upstream/ax-llm/references/ax-agent-optimize.md",
       "destinations": [
         "references/agent-optimize.md"
       ],
-      "sha256": "f94a88c30d7f6064169bd9f50124b472b56e64209f8963e7e018bd5d59a82301",
-      "original_bytes": 20084,
-      "original_lines": 364
+      "sha256": "9d8d693072df8e1ef8edb1574bda7a14be6f1921be822bf35cf8d7207a92acb1",
+      "original_bytes": 22283,
+      "original_lines": 361
     },
     {
       "source": "upstream/ax-llm/references/ax-agent-rlm.md",
       "destinations": [
         "references/agent-rlm.md"
       ],
-      "sha256": "577102b7ade240f09f5bf85ef5a63de11d7d7f419556793f43187bd2cf8bb3f9",
-      "original_bytes": 42221,
-      "original_lines": 536
+      "sha256": "39c749270aef2e5d4069c18cc0a13751bbf7dde2dca36e2e7e1b3bff294ecede",
+      "original_bytes": 42873,
+      "original_lines": 523
     },
     {
       "source": "upstream/ax-llm/references/ax-agent.md",
       "destinations": [
         "references/agent.md"
       ],
-      "sha256": "0dde017e96eb0e917408bfca2ef60aa142164533ed67643c5cbcf05d70f7ebcd",
-      "original_bytes": 38137,
-      "original_lines": 708
+      "sha256": "9ed6aa8d9753574b6f670ba1f8ee90a53ec2f8432031612536481d53f03c2786",
+      "original_bytes": 42312,
+      "original_lines": 740
     },
     {
       "source": "upstream/ax-llm/references/ax-ai.md",
       "destinations": [
         "references/ai.md"
       ],
-      "sha256": "6383be1a7c44b0dcee4d5ce1e4807ba3216711e082520c5a33130db99ae7cabc",
-      "original_bytes": 72654,
-      "original_lines": 1379
+      "sha256": "4777bc96e38c4a4a4be1ec27803a00302720d46353a79d2e72305869d4fd5da8",
+      "original_bytes": 76059,
+      "original_lines": 1445
     },
     {
       "source": "upstream/ax-llm/references/ax-audio.md",
       "destinations": [
         "references/audio.md"
       ],
-      "sha256": "bd491eb5e2b85473c43f5c36799a7e4866b1d293d31d7111222d91cb507c1773",
-      "original_bytes": 14083,
-      "original_lines": 460
+      "sha256": "3d33c1748725b3a7fbb2c35d892f23bbd5e6d4d455bc747acef526d0ae9d84d5",
+      "original_bytes": 14519,
+      "original_lines": 465
     },
     {
       "source": "upstream/ax-llm/references/ax-event-runtime.md",
@@ -106,27 +106,27 @@
       "destinations": [
         "references/flow.md"
       ],
-      "sha256": "036520ffbad8fd4ce049b56179b535d994e55a128bea0bff92c80e2e23c55a7e",
-      "original_bytes": 32670,
-      "original_lines": 784
+      "sha256": "60d9f320e12a95f2561ef36906442b3d482a941faa8a84b9e9747a729b271909",
+      "original_bytes": 40766,
+      "original_lines": 847
     },
     {
       "source": "upstream/ax-llm/references/ax-gen.md",
       "destinations": [
         "references/gen.md"
       ],
-      "sha256": "ca6dc80ce875ca5229e5b5f96a046cc094a78d256c02d3036e674447ee21c67c",
-      "original_bytes": 32601,
-      "original_lines": 683
+      "sha256": "32819b12591e5f6fb9c3aba2736a4aed8c0caad96d2cab4766c29a9794ef8cf3",
+      "original_bytes": 33759,
+      "original_lines": 699
     },
     {
       "source": "upstream/ax-llm/references/ax-gepa.md",
       "destinations": [
         "references/gepa.md"
       ],
-      "sha256": "6894b7b572186f2e76784979940852903aaebffdb471648129f42d012d565440",
-      "original_bytes": 12368,
-      "original_lines": 271
+      "sha256": "18a9c4606a89529a5ab7e3cd7e7af56ca009101f7bcabcddc0712165e3d07c10",
+      "original_bytes": 13254,
+      "original_lines": 279
     },
     {
       "source": "upstream/ax-llm/references/ax-mcp.md",
@@ -169,18 +169,18 @@
       "destinations": [
         "references/train.md"
       ],
-      "sha256": "2b2cbb41953d67a05dc5dce9ceffcc6e64eeb92535eaefda269e8dc99bfb0ef6",
-      "original_bytes": 5641,
-      "original_lines": 138
+      "sha256": "a933581b057313a259868f3bad4c1216daca6137a784bfcb77b54859c0f5e0e5",
+      "original_bytes": 8417,
+      "original_lines": 176
     },
     {
       "source": "upstream/ax-llm/references/ax-typesafe.md",
       "destinations": [
         "references/typesafe.md"
       ],
-      "sha256": "fd2f36478c3ba863ee99130b9242534433f0f7acee2583d64afd308e016514a4",
-      "original_bytes": 21004,
-      "original_lines": 401
+      "sha256": "9b010d71e83d4449ff91086f86b6c0bb1e31d60cd9bae2cae440945b3af0b71a",
+      "original_bytes": 21494,
+      "original_lines": 405
     },
     {
       "source": "upstream/ax-llm/references/quickstart.md",

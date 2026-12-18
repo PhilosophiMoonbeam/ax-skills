@@ -91,48 +91,67 @@ export const examples: readonly Example[] = [
   },
   {
     id: '09-agents/direct-response',
-    title: 'Static context synthesis skips the executor; off forces all stages',
-    features: ['directResponse:auto', 'directResponse:off', 'respond', 'final'],
+    title: 'Direct response skips the pinned executor and preserves responder routing',
+    features: ['directResponse', 'getExecutionPlan', 'nodeModels', 'onRun'],
     modes: ['offline'],
     async run(ctx) {
-      const calls: Record<string, number> = { auto: 0, off: 0 };
-      const outputs: number[] = [];
+      const stages = [];
       for (const policy of ['auto', 'off'] as const) {
+        const requests: string[] = [];
+        const events: string[] = [];
+        const primary = scriptedAI(
+          () => {
+            requests.push('distiller');
+            return policy === 'auto'
+              ? code('await respond("Report the sum of the supplied numbers", { total: 5 });')
+              : code('await final("Report the sum of 2 and 3", { total: 5 });');
+          },
+          { structuredOutputs: true },
+        );
+        const executor = scriptedAI(
+          () => {
+            requests.push('executor');
+            return code('await final("Report total", inputs.distilledContext);');
+          },
+          { structuredOutputs: true },
+        );
+        const alternate = scriptedAI((request) => {
+          requests.push('responder');
+          assert.match(JSON.stringify(request.chatPrompt), /total[^0-9]*5/i);
+          return reply('Total: 5');
+        });
         const assistant = agent('query:string -> total:number', {
           contextFields: [],
           directResponse: policy,
           maxTurns: 2,
+          executorOptions: { ai: executor },
         });
-        const turns =
-          policy === 'auto'
-            ? [
-                code('await respond("Report the sum of the supplied numbers", { total: 5 });'),
-                reply('Total: 5'),
-              ]
-            : [
-                code('await final("Report the sum of 2 and 3", { total: 5 });'),
-                code('await final("Report total", inputs.distilledContext);'),
-                reply('Total: 5'),
-              ];
-        const model = scriptedAI(
-          (_request, index) => {
-            calls[policy]++;
-            const response = turns[index];
-            assert.ok(response, 'Unexpected extra stage/model call');
-            return response;
+        const plan = assistant.getExecutionPlan({ detail: true });
+        assert.equal(plan.operations?.find((op) => op.path === 'root/executor')?.pinned, true);
+        const result = await assistant.forward(
+          primary,
+          { query: 'What is 2 + 3?' },
+          {
+            ...options(ctx),
+            nodeModels: { 'root/executor': alternate, 'root/responder': alternate },
+            onRun: (report) => {
+              for (const event of report.events) {
+                if (event.status === 'completed' || event.status === 'skipped')
+                  events.push(`${event.path} ${event.status}`);
+              }
+            },
           },
-          { structuredOutputs: true },
         );
-        try {
-          const result = await assistant.forward(model, { query: 'What is 2 + 3?' }, options(ctx));
-          assert.equal(result.total, 5);
-          outputs.push(result.total);
-        } finally {
-          assistant.stop();
-        }
+        assert.equal(result.total, 5);
+        assert.deepEqual(
+          requests,
+          policy === 'auto' ? ['distiller', 'responder'] : ['distiller', 'executor', 'responder'],
+        );
+        assert.ok(events.includes(`root/executor ${policy === 'auto' ? 'skipped' : 'completed'}`));
+        assert.ok(events.includes('root/responder completed'));
+        stages.push({ policy, requests, events });
       }
-      assert.deepEqual(calls, { auto: 2, off: 3 });
-      return { outputs, modelCalls: calls, proof: 'auto omitted exactly one executor call' };
+      return { stages };
     },
   },
   {

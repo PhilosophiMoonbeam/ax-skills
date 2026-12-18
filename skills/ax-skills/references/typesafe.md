@@ -1,6 +1,6 @@
 # Typed decisions: Typesafe / Jev, OpenAI and Gemini
 
-Use for TypeScript decision signatures, native questions, probabilities, rubric scores, evidence and explicit hybrid generation. Source API snapshot: Ax 25.6.6. Jev-specific details include structured criteria and experimental images/Box. Select `name: 'typesafe'` for Jev (`jev-latest` by default); neither Jev nor the dedicated OpenAI/Gemini Decisions endpoints is a freeform generation or tool-use provider. Official Jev adapter/native clients also cover Python, Java, C++, Go and Rust; use each package's syntax and qualify target behavior rather than assuming universal parity.
+Use for TypeScript decision signatures, native questions, probabilities, rubric scores, evidence and explicit hybrid generation. Source API snapshot: Ax 25.6.14. Jev-specific details include structured criteria and experimental images/Box. Select `name: 'typesafe'` for Jev (`jev-latest` by default); neither Jev nor the dedicated OpenAI/Gemini Decisions endpoints is a freeform generation or tool-use provider. Official Jev adapter/native clients also cover Python, Java, C++, Go and Rust; use each package's syntax and qualify target behavior rather than assuming universal parity.
 
 Jev supplies observable semantic judgments → host facts/policy/effects, not direct decision authority. Compute exact arithmetic, counts, dates and lookups in code first; ask only questions whose answers feed an explicit host rule.
 
@@ -13,6 +13,7 @@ For live TypeSafe, start at the [documentation index](https://docs.typesafe.ai/l
 | Required booleans/fixed classes | `ai({ name: 'typesafe', ... })` plus `ax(...).forward()` | Ordinary signature-shaped values |
 | PNG/JPEG images/localization (TypeScript) | `ax(...)` with `image` inputs and `box` outputs | Coordinates, optional evidence |
 | Probabilities/confidence/rubric scores | `ax(...)` evidence fields | Typed evidence in normal results |
+| Short retrieval reranking / shared evidence checks | [`axRerank()` / `axDecisionChecks()`](#batch-decision-helpers) | Ranked candidates or named boolean evidence |
 | Advanced structured criteria/state | Ax native client `typesafe(...).systemOne(...)` | Native request features |
 | Decisions then prose/tools | Decision step then generative provider | Explicitly composed results |
 
@@ -41,7 +42,7 @@ Ax preserves transported native selected classes, continuous scores, probabiliti
 
 Ax—not generated output—sets `provenance.source` (`native` or `elicited`), `provider`, and model identity. Jev/OpenAI use the response model; Gemini returns none, so Ax uses the requested model. Shared result shapes do not imply equally calibrated probabilities/confidence across providers/models. Evaluate thresholds/ranking on your data. Rubric scores are not probabilities of correctness.
 
-For reranking, judge every query/document pair, retain application candidate IDs, and sort by `relevance.value` within one rubric/model. Processors, assertions, result selection, traces, and caches receive decoded results; streaming waits for complete evidence.
+For rubric-based reranking, judge query/document pairs within one rubric/model and keep scores with their host candidate IDs. For relevance as a boolean probability, use [`axRerank()`](#batch-decision-helpers) instead. Processors, assertions, result selection, traces, and caches receive decoded results; streaming waits for complete evidence.
 
 ```typescript
 const judge = ax(f().input('query', f.string()).input('document', f.string())
@@ -211,6 +212,16 @@ Read [Don’t Call It a Decision Model](https://typesafe.ai/blog/dont-call-it-a-
 
 Selected examples: [26 architecture](../examples/26-architecture.ts), `26-architecture/evidence-aware-ticket`; [06 decisions](../examples/06-decisions.ts), `06-decisions/threshold-ownership` and `06-decisions/applicability-gate`. Read the architecture case for ordered host policy, then the decision cases for threshold ownership and applicability.
 
+### Batch decision helpers
+
+Import `axRerank` and `axDecisionChecks` from `@ax-llm/ax`. Both take a configured `AxAIService` first. Their optional last argument also accepts `abortSignal`, `usageContext`, `onRun`, `onProgress`, `traceContext`, `rateLimiter`, `tracer`, `meter`, and `executionPath`.
+
+- `axRerank(decisionModel, query, candidates, { topK, minProbability })` accepts a readonly array of items with `{ id: string, text: string }` and returns `Promise<{ item: T; probability: number }[]>` with the original items. Assign stable, unique, nonempty host IDs. Ax sends the query and indexed candidate text, not the IDs or extra item properties. It evaluates sequential batches of up to 12, keeps answered positives, sorts by descending probability, then takes `topK` (a nonnegative safe integer, defaulting to the candidate count). An empty pool, blank query, or `topK: 0` needs no request. `[]` means no shortlist, not proof that nothing matches. Refused and below-threshold items are excluded; a failed batch rejects instead of returning a partial ranking.
+- `axDecisionChecks(decisionModel, evidence, checks, { minProbability })` takes one evidence string and a nonempty `Readonly<Record<K, string>>` of stable host IDs to nonblank question text. It batches answer-independent boolean questions over that evidence in one request per attempt. The model sees the question text under generated field names; Ax maps results back to the original keys as `Promise<Record<K, AxDecisionResult<AxBooleanEvidence>>>`. Read `status` before `value`: `answered` carries `value`, `probability`, `threshold`, provenance, and optional native `confidence`; `refused` carries provenance, not a false value or a probability.
+- `minProbability` is a local, inclusive positive threshold for both helpers (finite `[0, 1]`, default `0.5`). An answered `false` only means below threshold; use the raw probability in a host uncertainty rule. Evaluate the threshold on independent labeled data. Send only evidence approved for the selected provider, and keep [host policy](#atomic-judgments-and-host-policy) and effect authorization separate. Answer-independent checks do not replace either.
+
+Offline: [`39-decision-patterns/batch-decision-helpers`](../examples/39-decision-patterns.ts).
+
 ## General decision patterns
 
 Start with the complete ordered host truth table: accepted, negative/inapplicable, unresolved/hold, and failed/unavailable. Include conflicting signals, missing evidence and equality at every evaluated boundary. Keep a separate failure path; no pattern below authorizes external effects.
@@ -306,7 +317,7 @@ For prose, call a second `ax()` with a generative provider and pass explicit inp
 
 Local offline contracts: [`06-decisions`](../examples/06-decisions.ts), cases `adapter-values`, `adapter-evidence`, `native-structured`, `native-validation`, `reranking`, `typed-generation-handoff`, and `refusal-policy`; image transport and presence gates: [`07-images`](../examples/07-images.ts), cases `native-localization`, `native-assets`, `generative-localization`, and `validation-and-absence`. Gemini contracts use `06-decisions/google-gemini-decisions-evidence`, `06-decisions/google-gemini-native-multimodal`, and `06-decisions/google-gemini-native-validation`. Injected HTTP answers establish SDK contracts, not inference quality or calibration.
 
-The four general offline cases above extend these contracts; no fixture result establishes model quality. Fresh live tests need separate permission, disclosure of transmitted data/credential use and budget approval before execution; commands below are references, not authorization.
+The general offline cases above extend these contracts; no fixture result establishes model quality. Fresh live tests need separate permission, disclosure of transmitted data/credential use and budget approval before execution; commands below are references, not authorization.
 
 For an authorized TypeSafe evaluation, start with representative, hard and negative cases, including no match. Compare wording variants as separate questions in one request over the same state. Inspect per-question answers and host outcomes, not only aggregates, and check the chosen change on inputs held out from tuning.
 

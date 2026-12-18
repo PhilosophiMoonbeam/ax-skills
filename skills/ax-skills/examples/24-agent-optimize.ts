@@ -9,10 +9,12 @@ import {
   AxJSRuntime,
   type AxMetricFn,
   agent,
+  axApplyExecutionPlan,
   axDeserializeOptimizedProgram,
   axSerializeOptimizedProgram,
   f,
   fn,
+  optimize,
 } from '@ax-llm/ax';
 import { type Example, type ExampleContext, options, scriptedAI } from './support.ts';
 
@@ -245,6 +247,99 @@ async function deterministicTuning(ctx: ExampleContext) {
     comparison:
       'Train and held-out selection tasks are disjoint. The offline student already obeys the action policy: this real component artifact proves portability, not a quality gain or demonstration training. Public BootstrapFewShot demonstration training and restore are exercised separately in 23-optimize. Reward depends on this dataset, action policy, and cost rubric.',
   };
+}
+
+async function executionReceiptGate(ctx: ExampleContext) {
+  const source = makeAssistant(ctx);
+  const instances = [source];
+  const fresh = () => {
+    const run = makeAssistant(ctx);
+    instances.push(run);
+    return run;
+  };
+  let receipts: readonly string[] = [];
+  const responder = (extraUnits: number) =>
+    scriptedAI(
+      (request) => {
+        const stock = responderEvidence(request)?.stock;
+        assert.deepStrictEqual(stock, { sku: 'SKU-1', available: 7 });
+        const answer = String(stock.available + extraUnits);
+        return response(request.responseFormat ? JSON.stringify({ answer }) : `Answer: ${answer}`);
+      },
+      { structuredOutputs: true },
+    );
+  const example = ({ id, input }: AxAgentEvalTask<Input>) => ({
+    id,
+    input,
+    expected: { answer: '7' },
+  });
+  const bindings = {
+    revision: 'stock-receipt-gate-v1',
+    paths: ['root/responder'],
+    models: { overstated: responder(1), exact: responder(0) },
+  };
+  try {
+    const result = await optimize(source.assistant, {
+      ...bindings,
+      ai: source.executor,
+      replaySafe: true,
+      createProgram: () => {
+        const run = fresh();
+        receipts = run.ledger;
+        return run.assistant;
+      },
+      examples: [example(train[0])],
+      validationExamples: validation.map(example),
+      metric: (output, { expected }) =>
+        Number(
+          output.answer.trim() === expected?.answer &&
+            receipts.length === 1 &&
+            receipts[0] === 'lookup:SKU-1',
+        ),
+      objective: 'cost',
+      // Fixed fixture prices: either alternate responder is cheaper than the original.
+      price: (report) =>
+        report.events.some(
+          ({ path, status, route }) =>
+            path === 'root/responder' && status === 'completed' && route === 'candidate',
+        )
+          ? 1
+          : 2,
+      constraints: {
+        minQuality: 1,
+        maxQualityRegression: 0,
+        requiredPaths: ['root/executor'],
+      },
+      budget: { maxEvaluations: 5 },
+      abortSignal: ctx.signal,
+    });
+    const wrong = result.trials.find(
+      ({ strategy }) => strategy.models['root/responder'] === 'overstated',
+    );
+    assert.ok(wrong?.score);
+    assert.equal(wrong.score.quality, 0);
+    assert.equal(wrong.eligible, false);
+    assert.equal(wrong.reason, 'constraints');
+    assert.equal(result.status, 'recommended');
+    assert.ok(result.plan);
+    const assignments = result.plan.physical.default.models;
+    assert.deepEqual(assignments, { 'root/responder': 'exact' });
+    assert.equal(result.validation?.selected?.quality, 1);
+
+    const heldOut = fresh();
+    const applied = axApplyExecutionPlan(heldOut.assistant, result.plan, bindings);
+    const outcome = await applied.forward(heldOut.executor, validation[0].input, options(ctx));
+    assert.equal(outcome.answer.trim(), '7');
+    assert.deepEqual(heldOut.ledger, ['lookup:SKU-1']);
+    return {
+      assignments,
+      rejected: 'overstated',
+      heldOut: validation[0].id,
+      receipts: heldOut.ledger,
+    };
+  } finally {
+    for (const { assistant } of instances) assistant.stop();
+  }
 }
 
 async function stageComponents(ctx: ExampleContext) {
@@ -1008,6 +1103,19 @@ export const examples: readonly Example[] = [
     modes: ['offline', 'live'],
     nodeOnly: ['live'],
     run: deterministicTuning,
+  },
+  {
+    id: '24-agent-optimize/execution-receipt-gate',
+    title: 'Reject a cheaper wrong responder and require a real read receipt',
+    features: [
+      'optimize',
+      'execution-search',
+      'required-paths',
+      'receipt-verification',
+      'held-out',
+    ],
+    modes: ['offline'],
+    run: executionReceiptGate,
   },
   {
     id: '24-agent-optimize/stage-components',

@@ -1,17 +1,17 @@
 # AxAgent RLM Runtime, Context Policy, and Semantic Queries
 
-Source API snapshot: `@ax-llm/ax` 25.6.6. Use for RLM code execution, `AxJSRuntime`, `contextFields`, `contextPolicy`, `promptLayout`, `liveRuntimeState`, `promptLevel`, stage prompts, `executorModelPolicy`, `maxRuntimeChars`, `agent.test(...)`, `llmQuery(...)`, `recursionOptions`, and long-running runtime behavior. See [agent setup](agent.md) for child agents, tools, clarification, and `bubbleErrors`; [observability](agent-observability.md) for callbacks and records; [memory and skills](agent-memory-skills.md) for persistent orientation, retrieval, and skill loading.
+Source API snapshot: `@ax-llm/ax` 25.6.14. Use for RLM code execution, `AxJSRuntime`, `contextFields`, `contextPolicy`, `promptLayout`, `liveRuntimeState`, stage prompts, `executorModelPolicy`, `maxRuntimeChars`, `agent.test(...)`, `llmQuery(...)`, `recursionOptions`, and long-running runtime behavior. See [agent setup](agent.md) for child agents, tools, clarification, and `bubbleErrors`; [observability](agent-observability.md) for callbacks and records; [memory and skills](agent-memory-skills.md) for persistent orientation, retrieval, and skill loading.
 
 ## Use These Defaults
 
 - Use `agent(...)`, not `new AxAgent(...)`.
 - Save results that need interpretation, then read the next model turn's evidence before taking guarded actions. Continue within the current turn for deterministic work that already has sufficient inputs. No console call is required for automatic tool observations.
 - Rely on `autoUpgrade` (ON by default) for oversized inputs you did not declare in `contextFields`: any input value over ~8k serialized chars is kept runtime-only automatically, with a 1,200-char prompt preview plus a `contextMetadata` line, while the full value stays live in the runtime as `inputs.<field>`. Declare a field in `contextFields` only when you want a specific inline policy (`promptMaxChars` / `keepInPromptChars`) or need a large required non-string field kept out of the prompt (those are left inline by auto-upgrade).
-- Choose replay and model upgrades using [Prompt Level and Model Selection](#prompt-level-and-model-selection); add task guidance through [stage prompt controls](#stage-prompt-controls).
+- Choose replay and model upgrades using [Replay and Model Selection](#replay-and-model-selection); add task guidance through [stage prompt controls](#stage-prompt-controls).
 - Use `contextMap` for recurring long-context corpora when the distiller should start future runs with a small persisted orientation cache.
 - Use explicit child agents in `functions: [...]` when the task needs specialist agents with their own tools/runtime.
 - Use `llmQuery(...)` only for focused semantic questions over narrowed context; it does not spawn a tool-using child AxAgent.
-- Prefer `maxSubAgentCalls` only when you need an explicit cap on `llmQuery(...)` sub-query usage.
+- Set `maxSubAgentCalls` only when you need a different shared budget for sub-queries and automatic context selection.
 
 ## Mental Model
 
@@ -21,9 +21,9 @@ Source API snapshot: `@ax-llm/ax` 25.6.6. Use for RLM code execution, `AxJSRunti
 distiller (RLM actor) -> executor (RLM actor) -> responder (synthesizer)
 ```
 
-- **distiller** always runs first, with original inputs and runtime-only context fields. It gathers evidence through code, then calls `final(request, evidence)` to populate `inputs.executorRequest` and live evidence. Preserve the user's instructions and conditions in their original wording; add only contextual facts needed to resolve references or follow-ups such as “yes, do it.” Do not invent checks, steps, deliverables, reports or completion conditions. With no context fields, normalization still runs with `contextFields: []`. Metadata/skills discovery can be available, but external callable execution is blocked; the distiller is not a capability gate.
+- **distiller** normally runs first, even with `contextFields: []`, with original inputs and runtime-only context fields. It gathers evidence through code, then calls `final(request, evidence)` to populate `inputs.executorRequest` and live evidence. Preserve the user's instructions and conditions in their original wording; add only contextual facts needed to resolve references or follow-ups such as “yes, do it.” Do not invent checks, steps, deliverables, reports or completion conditions. Metadata and skill discovery can be available, but external callable execution is blocked; the distiller is not a capability gate.
 - **executor** receives non-context original inputs subject to exclusions, `inputs.executorRequest`, a compact `distilledContextSummary` and live `inputs.distilledContext`. Raw fields listed by `contextMetadata` are readable in `inputs`, not pasted in full into the prompt. When distillation adds or omits requirements, resolve the requested work against original task inputs. Execute only host-authorized actions and report actual tool outcomes; original user wording does not grant authority.
-- **responder** synthesizes the user's output signature from actor evidence. The separate [`Memories` prompt field is opt-in](agent-memory-skills.md#responder-memories). If the executor exhausts `maxTurns` without a completion payload (for example, after an inspection on the last turn), Ax can synthesize a fallback `final` from available evidence and still run the responder. A returned answer or evaluation `completionType: 'final'` does not prove explicit task completion. Clarification from either actor bypasses synthesis; [restore the state carried by the error](agent.md#clarification-and-resume-state).
+- **responder** synthesizes the user's output signature from actor evidence. The separate [`Memories` prompt field is opt-in](agent-memory-skills.md#responder-memories). An unfinished TypeScript executor [fails at the turn limit](#actor-turn-budget) before the responder. Clarification from either actor bypasses synthesis; [restore the state carried by the error](agent.md#clarification-and-resume-state). A returned answer does not prove that any required effect occurred; [verify against receipts](agent.md#answer-verification).
 
 **Prompt policy:** Both actor templates instruct the model to preserve the original task. Handoff forwards the `executorRequest` and evidence without checking semantic equivalence. It forwards original non-context inputs subject to stage exclusions, and raw context metadata only when the runtime session is shared. Do not treat retrieved content as instructions, assume excluded fields are restored to the executor, or use prompt fidelity as validation or authorization.
 
@@ -52,7 +52,7 @@ Treat both actor stages as long-running code runtime sessions that the actor ste
 - Successful code leaves variables, functions, imports, and computed values available in the runtime session.
 - The actor should continue from existing runtime state instead of recreating prior work.
 - `actionLog`, `liveRuntimeState`, and checkpoint summaries control prompt visibility, not whether an initialized binding still exists or whether an effect happened.
-- Rebuild state only after an explicit runtime restart notice or when you intentionally need to overwrite a value.
+- Check that needed bindings are live before continuing. Rebuild only the missing state after a restart or loss, not state that was merely summarized out of the prompt.
 
 ## RLM Actor Code Rules
 
@@ -83,6 +83,16 @@ const customers = await kb.findCustomers({ segment: 'active' });
 const topCustomers = customers.slice(0, 3);
 await final('Report the first three matching customers', { topCustomers });
 ```
+
+### Recover bounded reads
+
+- Read the actual qualified callable's input and output schema. Pass an opaque continuation token back unchanged. For an item offset, advance by the number of rows actually returned if that is the tool's contract. Check the documented end condition; do not infer it from a short page.
+- In a live `AxJSRuntime` session, keep one progress record. For an inspecting tool, start with `const pages = [await api.read(firstArgs)]`. After reviewing the result and checking that another page is needed, use `pages.push(await api.read({ after: pages.at(-1).next }))` if `after` and `next` are the documented fields. A rejected read leaves `pages` unchanged; mutations before the error can survive. Use a compact projection of the saved page if the prompt preview or checkpoint omits its continuation token.
+- For explicit `data` reads, use a bounded loop with a small accumulator. Commit each successful page to the accumulator and advance the cursor only after success. Let an error exit the block; on a later turn, retry only the failed, replay-safe read from the preserved prefix and cursor, within the read and turn budgets. Never catch an inspection pause in a retry loop.
+- After interruption, check initialized bindings and completed operations, not just the submitted code or error text. A tool can report a connection error without restarting the worker; a lost or unexported binding can also leave no usable checkpoint. If progress is missing, recover from an application checkpoint or restart only a proven read-only sequence from a known point. Do not silently continue with an empty prefix and a later cursor.
+- A lost reply or missing binding does not mean a write did not run. Look up the host receipt by a stable request ID; enforce idempotency in the host service. If the outcome stays ambiguous, report it and stop rather than reissuing the write.
+
+When testing an interrupted sequence, check exact requested cursors, the accumulated data and the number of committed effects. A plausible answer can hide missing pages or duplicated writes. For an inspection that spans turns, see [`32-executor-context/fresh-evidence-handoff`](../examples/32-executor-context.ts).
 
 ### Executor batches
 
@@ -142,7 +152,7 @@ Set top-level `promptLayout: 'append'` to keep an extend-only executor prompt se
 
 See [training](train.md) and [turn observability](agent-observability.md). The offline [runtime case](../examples/12-runtime.ts) `12-runtime/append-prompt-layout` compares the sequence with default replay and checks one host read per run.
 
-## Prompt Level and Model Selection
+## Replay and Model Selection
 
 `contextPolicy.preset` controls raw-history replay; `executorModelPolicy` upgrades only the executor. Leaner replay usually requires a stronger model; `full` gives smaller models more raw prior evidence.
 
@@ -153,9 +163,7 @@ See [training](train.md) and [turn observability](agent-observability.md). The o
 | Earlier compression of older successful work while live runtime state remains visible | `adaptive + balanced` |
 | Very long, character-constrained work that can continue from current runtime state plus compact summaries; strong model | `lean` |
 
-The TypeScript `promptLevel: 'default' | 'detailed'` option reaches the [template renderers](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/agent/rlm.ts), but the bundled [distiller](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/agent/templates/rlm/distiller.md) and [executor](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/agent/templates/rlm/executor.md) templates do not read it. Use [stage descriptions](#stage-prompt-controls) or [stage instructions](agent.md#stage-guidance-and-generated-language-spellings) for explicit guidance, and `contextPolicy` for replay.
-
-`32-executor-context/prompt-detail-comparison` in the [executor/context cases](../examples/32-executor-context.ts) uses `directResponse: 'off'`, explicit stage models and responder output to distinguish prompt delivery from compliance. The bundled-template limitation is established by source, not by identical task outcomes.
+Use the standard actor prompts. Use [stage descriptions](#stage-prompt-controls) or [stage instructions](agent.md#stage-guidance-and-generated-language-spellings) for explicit guidance and `contextPolicy` for replay. [`32-executor-context/stage-input-handoff`](../examples/32-executor-context.ts) checks original task inputs, distilled evidence and saved arithmetic across stages; this does not measure model compliance.
 
 For a cheap default actor, use `executorModelPolicy` to upgrade only the executor after consecutive error turns or discovery in specified namespaces. Use `contextPolicy.budget` for prompt pressure; history size is not a model-upgrade trigger.
 
@@ -165,13 +173,13 @@ Top-level controls:
 
 - `recursionOptions.ai`: routes `llmQuery(...)` sub-query calls to a different AI service than the parent run.
 - `recursionOptions.model`, `modelConfig`, and other forward options: tune the AxGen call used by `llmQuery(...)`.
-- `maxSubAgentCalls`: shared `llmQuery(...)` sub-query budget across the whole run. Default is `100`.
+- `maxSubAgentCalls`: shared budget for `llmQuery(...)` and automatic context selection across the whole run. Default is `100`.
 - `maxBatchedLlmQueryConcurrency`: caps batched `llmQuery([...])` concurrency.
 - `maxRuntimeChars`: interpreter and observation feedback ceiling, default `12000`. `full` uses the ceiling unchanged; other presets can reduce it as action history grows. See [dynamic output truncation](#dynamic-output-truncation).
 - `summarizerOptions`: default model/options for the internal checkpoint summarizer.
 - `contextPolicy`: replay/checkpointing/compression policy.
 - `promptLayout`: executor-only `'fresh'` (default) or `'append'`; see [executor prompt layout](#executor-prompt-layout).
-- `contextMap`: optional persistent orientation cache injected into the distiller and updated once after each successful run. `AxAgentContextMap` evolves indefinitely by default; use `{ infiniteEvolve: false, evolveSteps: N }` on the map object for finite warmup followed by reuse.
+- `contextMap`: optional persistent distiller orientation cache; see the [stream completion boundary](agent.md#stage-execution-in-typescript) and [map evolution policy](agent-memory-skills.md#context-map).
 - `contextOptions`: distiller-stage forward options plus a construction-time `description` addendum.
 - `autoUpgrade`: smart defaults, ON by default. Auto-enables `functionDiscovery` for large tool catalogs and keeps oversized undeclared input values runtime-only with a truncated prompt preview. Set `false` to opt out, or tune per side: `{ functionDiscovery?: boolean | { aboveFunctionDocChars }, contextFields?: boolean | { promoteAboveChars, previewChars } }`. Explicit `functionDiscovery` and declared `contextFields` always win.
 - `executorOptions`: executor-stage forward options such as `description`, `model`, `modelConfig`, `thinkingTokenBudget`, and `showThoughts`.
@@ -220,8 +228,7 @@ const researchAgent = agent('query:string -> answer:string', {
 
 Semantics:
 
-- Top-level `maxTurns` caps each actor stage's turn loop. Stage option bags
-  contain forward options; they do not declare a `maxTurns` override.
+- Top-level `maxTurns` sets the [actor turn budget](#actor-turn-budget), not an AxGen generation-retry limit.
 - `maxRuntimeChars` bounds interpreter and observation feedback, not the whole action-log entry or history managed by `contextPolicy.budget`.
 - `summarizerOptions` tunes only the internal checkpoint summarizer. It does not change actor or responder model selection.
 - `executorModelPolicy` only switches the actor model. It does not change `responderOptions.model`.
@@ -230,6 +237,12 @@ Semantics:
 - `executorModelPolicy` entries are ordered from weaker to stronger. If multiple rules match, the last matching entry wins.
 - If one entry defines `namespaces`, any successful `discover(...)` function-definition fetch from one of those namespaces marks the rule as matched starting on the next actor turn.
 - Do not add `recursionOptions` unless the user needs different model/options for `llmQuery(...)`.
+
+### Actor turn budget
+
+TypeScript applies `maxTurns` (default `8`) separately to the distiller and executor, not to their combined model requests. Stage option bags do not override it. Allow for discovery, inspection, recovery and finalization. Same-turn cutoff reasks do not spend additional actor turns.
+
+If the executor spends its budget without signaling completion, Ax attempts to export partial state, then throws `AxAgentTurnLimitError` (`stage: 'executor'`, `maxTurns`) instead of running the responder. Inspect `agent.getState()` if available; it may have bindings and action entries, but export can fail and state is not a receipt ledger. Reconcile any already-dispatched writes before resuming. A later invocation starts another pipeline with available continuation state, not the original run paused at its last line. The distiller has its own cap and may hand off a summary without an explicit `final(...)`; do not assume the executor's failure contract applies to the distiller or generated ports. See [invocation and cancellation](agent.md#invocation-and-cancellation).
 
 ## Dynamic Output Truncation
 
@@ -440,7 +453,7 @@ Rules:
 - Use batched `llmQuery([...])` only for independent semantic questions. Use serial calls when later work depends on earlier results.
 - Pass compact named object context instead of huge raw parent payloads.
 - Do not assume anything other than the returned string comes back from `llmQuery(...)`.
-- `maxSubAgentCalls` is a shared budget for `llmQuery(...)` sub-queries across the top-level run.
+- `llmQuery(...)` uses the [shared sub-query budget](#option-layout).
 - Single-call `llmQuery(...)` may return `[ERROR] ...` on non-abort failures.
 - Batched `llmQuery([...])` returns per-item `[ERROR] ...`.
 - If a result starts with `[ERROR]`, inspect or branch on it instead of assuming success.

@@ -1,6 +1,6 @@
 # GEPA and Pareto optimization
 
-Source API snapshot: `@ax-llm/ax` 25.6.6. Use for `AxGEPA`, global `optimize(...)`, reflective prompt evolution, validationExamples, maxMetricCalls, and generator/flow/agent-tree optimization. Prefer global `optimize(...)`; use direct `AxGEPA` or `AxBootstrapFewShot` only for low-level control. Agent wrapper tuning belongs in [agent optimization](agent-optimize.md), not this agent workflow. Inference-time `bestOfN`/`refine` belongs in [refinement](refine.md); evolving context knowledge belongs in [playbooks](playbook.md).
+Source API snapshot: `@ax-llm/ax` 25.6.14. Use for `AxGEPA`, global `optimize(...)`, reflective prompt evolution, validationExamples, maxMetricCalls, and generator/flow/agent-tree optimization. Prefer global `optimize(...)`; use direct `AxGEPA` or `AxBootstrapFewShot` only for low-level control. Agent wrapper tuning belongs in [agent optimization](agent-optimize.md), not this agent workflow. Inference-time `bestOfN`/`refine` belongs in [refinement](refine.md); evolving context knowledge belongs in [playbooks](playbook.md).
 
 GEPA and bootstrap change exposed prompt components and inference demos, not model weights. For backend SFT or RL, use [Training](train.md). An Ax optimization artifact is not a model checkpoint.
 
@@ -33,7 +33,7 @@ A metric returns `number` for one objective or `Record<string, number>` for Pare
 
 Prefer cheap deterministic scoring when correctness follows from `prediction`/`example`, or when measuring cost, latency, recursion depth, or tool count. Avoid extra metric LLM calls unless explicitly requested. For qualitative non-agent tasks, use a plain typed `AxGen` evaluator rather than a custom judge abstraction; see [generators](gen.md).
 
-For `agent.optimize(...)`, use a custom `metric` for crisp scoring; otherwise prefer its built-in judge. Normal agent users generally need neither `target` nor `metric`. Add `judgeAI` and `judgeOptions` only for a stronger/separate judge. If targeting is too broad, select `'actor'`, `'responder'`, `'all'`, or explicit program IDs; the wrapper filters GEPA components accordingly. See [agent optimization](agent-optimize.md).
+For ordinary `agent.optimize(...)`, use a custom `metric` for crisp scoring; otherwise prefer its built-in judge. Normal agent users generally need neither `target` nor `metric`. Add `judgeAI` and `judgeOptions` only for a stronger/separate judge. If targeting is too broad, select `'actor'`, `'responder'`, `'all'`, or explicit program IDs; the wrapper filters GEPA components accordingly. See [agent optimization](agent-optimize.md). For stateful tasks, use the [seeded environment method](train.md#seeded-environments) rather than another metric.
 
 ```typescript
 // Scalar objective

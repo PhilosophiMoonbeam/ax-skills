@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
 import {
+  AxAgentTurnLimitError,
   AxAIServiceAbortedError,
   type AxChatRequest,
   type AxChatResponse,
@@ -114,103 +115,157 @@ export const examples: readonly Example[] = [
     },
   },
   {
-    id: '32-executor-context/prompt-detail-comparison',
-    title: 'Reuse invoice state under both declared prompt detail settings',
-    features: ['promptLevel', 'liveRuntimeState', 'explicit stage routing', 'distiller handoff'],
+    id: '32-executor-context/stage-input-handoff',
+    title: 'Keep the original task alongside distilled evidence across executor turns',
+    features: ['distiller handoff', 'original executor input', 'live runtime bindings'],
     modes: ['offline'],
     async run(ctx) {
-      const results: {
-        level: string;
-        distillerSystemChars: number;
-        executorSystemChars: number;
-        total: number;
-      }[] = [];
-      for (const level of ['default', 'detailed'] as const) {
-        let distillerSystem = '',
-          executorSystem = '',
-          calls = 0;
-        const worker = agent('task:string -> answer:string', {
-          runtime: new AxJSRuntime(),
-          promptLevel: level,
-          maxTurns: 4,
-          directResponse: 'off',
-          contextOptions: { model: 'fixture-distiller' },
-          executorOptions: { model: 'fixture-executor' },
-          responderOptions: { model: 'fixture-responder' },
-          contextPolicy: { preset: 'adaptive', budget: 'balanced' },
-        });
-        const responses = [
-          code('await final("Compute the invoice sum from these amounts", { amounts: [9, 4] })'),
-          code('const amounts = inputs.distilledContext.amounts; console.log(amounts.length)'),
-          code('const sum = amounts.reduce((a, b) => a + b, 0); console.log(sum)'),
-          code('await final("Report the observed invoice total", { sum })'),
-          answer('13'),
-        ];
-        // The distiller request is not the executor prompt. Explicit model routes
-        // identify the stage without injecting or modifying its SDK instructions.
-        const stages = [
-          'fixture-distiller',
-          'fixture-executor',
-          'fixture-executor',
-          'fixture-executor',
-          'fixture-responder',
-        ];
-        const model = scriptedAI(
-          (request, index) => {
-            calls++;
-            assert.equal(request.model, stages[index]);
-            if (index < 2) {
-              const system = request.chatPrompt
-                .flatMap((message) => (message.role === 'system' ? [message.content] : []))
-                .join('\n');
-              if (index === 0) distillerSystem = system;
-              else executorSystem = system;
-            }
-            const response = responses[index];
-            assert.ok(response, 'unexpected extra stage request');
-            return response;
-          },
-          { structuredOutputs: true },
-        );
-        try {
-          const result = await worker.forward(
-            model,
-            { task: 'Compute the invoice sum.' },
-            options(ctx),
-          );
-          assert.equal(result.answer, '13');
-          assert.equal(calls, responses.length);
-          assert.ok(
-            distillerSystem.includes(
-              'Do not add steps, checks, deliverables, reporting, or completion requirements that the user did not state',
-            ),
-          );
-          assert.ok(
-            executorSystem.includes(
-              "The user's own task inputs remain the authority on what was asked",
-            ),
-          );
-          assert.ok(executorSystem.includes('or leaves out ones they do, follow the task inputs'));
-          const bindings = worker.getState()?.runtimeBindings;
-          assert.deepEqual(bindings?.amounts, [9, 4]);
-          const total = bindings?.sum;
-          assert.ok(typeof total === 'number');
-          assert.equal(total, 13);
-          results.push({
-            level,
-            distillerSystemChars: distillerSystem.length,
-            executorSystemChars: executorSystem.length,
-            total,
-          });
-        } finally {
-          worker.stop();
-        }
-      }
-      return {
-        results,
-        proof:
-          'both settings receive the shipped fidelity clauses and retain real runtime arithmetic; prompt delivery and scripted behavior are not evidence of semantic compliance or a template difference caused by promptLevel',
-      };
+      const task = 'Sum invoice 17, excluding delivery fees.';
+      const handoff = 'Compute the total for invoice 17 from the item amounts and delivery fee.';
+      const worker = agent('task:string -> answer:string', {
+        runtime: new AxJSRuntime(),
+        maxTurns: 2,
+        directResponse: 'off',
+        contextOptions: { model: 'fixture-distiller' },
+        executorOptions: { model: 'fixture-executor' },
+        responderOptions: { model: 'fixture-responder' },
+      });
+      const responses = [
+        code(`await final(${JSON.stringify(handoff)}, { amounts: [9, 4], fee: 6 })`),
+        code(
+          'if (!inputs.task.includes("excluding delivery fees") || inputs.distilledContext.fee !== 6) throw new Error("Missing task or evidence"); const amounts = inputs.distilledContext.amounts;',
+        ),
+        code(
+          'const sum = amounts.reduce((a, b) => a + b, 0); await final("Report the item total only", { sum });',
+        ),
+        answer('13'),
+      ];
+      const stages = [
+        'fixture-distiller',
+        'fixture-executor',
+        'fixture-executor',
+        'fixture-responder',
+      ];
+      const model = scriptedAI(
+        (request, index) => {
+          assert.equal(request.model, stages[index]);
+          const prompt = JSON.stringify(request.chatPrompt);
+          if (index === 1) {
+            assert.ok(prompt.includes(task), 'executor receives the original task');
+            assert.ok(prompt.includes(handoff), 'executor also receives the distinct handoff');
+          }
+          if (index === 3) assert.match(prompt, /sum[^0-9]*13\b/);
+          const response = responses[index];
+          assert.ok(response);
+          return response;
+        },
+        { structuredOutputs: true },
+      );
+      const result = await worker.forward(model, { task }, options(ctx));
+      assert.equal(result.answer, '13');
+      assert.equal(worker.getState()?.runtimeBindings.sum, 13);
+      return { total: 13 };
+    },
+  },
+  {
+    id: '32-executor-context/run-lifecycle-turn-limit',
+    title: 'Stops release the instance; an exhausted executor saves progress without synthesizing',
+    features: ['stop', 'single active invocation', 'maxTurns', 'AxAgentTurnLimitError', 'receipts'],
+    modes: ['offline'],
+    async run(ctx) {
+      const receipts: string[] = [];
+      const calls: string[] = [];
+      const worker = agent('task:string -> answer:string', {
+        runtime: new AxJSRuntime(),
+        directResponse: 'off',
+        maxTurns: 1,
+        contextOptions: { model: 'fixture-distiller' },
+        executorOptions: { model: 'fixture-executor' },
+        responderOptions: { model: 'fixture-responder' },
+        functions: [
+          fn('post')
+            .namespace('ledger')
+            .description('Post and return a receipt for one fixture invoice')
+            .arg('invoice', f.number())
+            .returns(f.string())
+            .handler(({ invoice }) => {
+              const receipt = `posted-${invoice}`;
+              receipts.push(receipt);
+              return receipt;
+            })
+            .build(),
+        ],
+      });
+      const stages = [
+        'fixture-distiller',
+        'fixture-distiller',
+        'fixture-executor',
+        'fixture-distiller',
+        'fixture-executor',
+        'fixture-responder',
+      ];
+      const handoff = code('await final(inputs.task, {})');
+      const responses = [
+        handoff,
+        handoff,
+        code('const savedReceipt = await ledger.post({ invoice: 17 });'),
+        handoff,
+        code('await final("Report the reconciled receipt", { savedReceipt });'),
+        answer('posted-17'),
+      ];
+      const model = scriptedAI(
+        (request, index) => {
+          const stage = stages[index];
+          const response = responses[index];
+          assert.ok(stage && response, 'unexpected stage after stop or turn exhaustion');
+          assert.equal(request.model, stage);
+          calls.push(stage);
+          if (index === 0) worker.stop();
+          if (index === 5) assert.match(JSON.stringify(request.chatPrompt), /posted-17/);
+          return response;
+        },
+        { structuredOutputs: true },
+      );
+      const runOptions = options(ctx);
+      const input = { task: 'Post invoice 17 once and report its receipt.' };
+
+      worker.stop();
+      await assert.rejects(worker.forward(model, input, runOptions), AxAIServiceAbortedError);
+      assert.deepEqual(calls, []);
+
+      const stream = worker.streamingForward(model, input, runOptions);
+      await assert.rejects(stream.next(), AxAIServiceAbortedError);
+      assert.deepEqual(calls, ['fixture-distiller']);
+      assert.deepEqual(receipts, []);
+
+      const limited = worker.forward(model, input, runOptions);
+      const rejected = assert.rejects(
+        limited,
+        (error) =>
+          error instanceof AxAgentTurnLimitError &&
+          error.stage === 'executor' &&
+          error.maxTurns === 1,
+      );
+      assert.throws(() => worker.setState(undefined), /already running/);
+      await assert.rejects(
+        worker.streamingForward(model, input, runOptions).next(),
+        /already running/,
+      );
+      await rejected;
+      assert.deepEqual(calls, stages.slice(0, 3), 'no responder before explicit completion');
+      const savedReceipt = worker.getState()?.runtimeBindings.savedReceipt;
+      assert.deepEqual(receipts, ['posted-17']);
+      assert.equal(savedReceipt, receipts[0], 'reconcile partial state with the host receipt');
+
+      const result = await worker.forward(
+        model,
+        { task: 'Report the reconciled receipt without posting again.' },
+        runOptions,
+      );
+      assert.equal(result.answer, 'posted-17');
+      assert.deepEqual(receipts, ['posted-17'], 'resumption does not repeat the committed effect');
+      assert.deepEqual(calls, stages);
+      return { calls, receipts };
     },
   },
   {
@@ -233,7 +288,6 @@ export const examples: readonly Example[] = [
       const worker = agent('task:string -> answer:string', {
         runtime: new AxJSRuntime(),
         maxTurns: 5,
-        promptLevel: 'detailed',
         directResponse: 'off',
         functionDiscovery: true,
         contextPolicy: { preset: 'full' },

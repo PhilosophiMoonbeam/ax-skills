@@ -1,6 +1,6 @@
 # Ax Library Quick Reference
 
-Ax (`@ax-llm/ax`) is a TypeScript library for type-safe LLM signatures, streaming, and multiple providers. Use this overview for `ax()`, `ai()`, `f()`, `s()`, `agent()`, `flow()`, `AxGen`, `AxAgent`, and `AxFlow`; use the focused companion references for detailed contracts. Source API snapshot: Ax 25.6.6.
+Ax (`@ax-llm/ax`) is a TypeScript library for typed LLM signatures, streaming and multiple providers. This quick reference covers the Ax 25.6.14 factories and forward contracts.
 
 Companion guidance: [AI providers](ai.md) covers providers, routing, and adaptive balancing; [Typesafe/Jev](typesafe.md) covers focused semantic judgments, host-owned policy, criteria and native scoring; [signatures](signature.md) covers signatures and types; [generators](gen.md) covers generator behavior. For agents, select [core agents/tools](agent.md), [runtime/RLM/delegation](agent-rlm.md), [callbacks/logs/usage](agent-observability.md), [recall/dynamic skills](agent-memory-skills.md), or [tuning/evaluation](agent-optimize.md). See [flows](flow.md) for workflows and [GEPA](gepa.md) for top-level `optimize(...)` and Pareto optimization.
 
@@ -34,7 +34,7 @@ const myAgent = agent('userMessage:string -> assistantReply:string', {
   agentIdentity: { name: 'helper', description: 'A helpful assistant' },
 });
 
-const wf = flow<{ userQuestion: string }, { answer: string }>()
+const wf = flow({ signature: 'userQuestion:string -> answer:string' })
   .node('step1', 'userQuestion:string -> answer:string')
   .execute('step1', (state) => ({ userQuestion: state.userQuestion }))
   .returns((state) => ({ answer: state.step1Result.answer }));
@@ -65,7 +65,7 @@ const zodTool = fn('calculateTax')
   .build();
 ```
 
-The tax region is an input, so it uses a string validator: `z.enum(...)` maps to output-only Ax `class`. On generator outputs, Zod enums advertise and validate labels and preserve literal unions, including enum arrays and optional arrays. Tool schemas describe and infer fields; they do not invoke original validators around the handler. `taxInput.parse(args)` enforces this host boundary; validate returned values explicitly when needed. See [Standard Schema: Zod](signature.md#standard-schema-zod) and [`03-tools-streaming/standard-schema-fields`](../examples/03-tools-streaming.ts).
+The tax region uses a string validator because `z.enum(...)` maps to output-only Ax `class`. The built-in generator dispatcher validates arguments against the tool schema; it does not call the original Zod parser around the handler. Keep domain checks and authorization in the host. See [tool argument validation and dispatch](gen.md#tool-argument-validation-and-dispatch) and [`03-tools-streaming/standard-schema-fields`](../examples/03-tools-streaming.ts).
 
 ## Running and Forward Types
 
@@ -89,7 +89,7 @@ Programs use `forward(ai, values, options?)` and `streamingForward(ai, values, o
 
 - `AxGen` exposes `setExamples(...)`, `addAssert(...)`, `addStreamingAssert(...)`, `addFieldProcessor(...)`, `addStreamingFieldProcessor(...)`, and `stop()`. See [generator callback contracts](gen.md).
 - `AxAgent.getFunction()` exposes a child-agent tool and requires `agentIdentity` at construction. See [agents](agent.md).
-- `AxFlow` defines nodes with `.node(...)`, runs them with `.execute(...)`, and selects outputs with `.returns(...)`. See [flows](flow.md).
+- Give `AxFlow` a [public signature](flow.md#public-contract) for typed, validated input/output. `.execute(...)` maps node inputs; `.returns(...)` selects public outputs. Raw `.toFunction()` exposes every declared public input, including trusted ones; use a narrower host tool wrapper.
 
 ## Selected Contracts
 
@@ -98,14 +98,18 @@ Load only the owning section for the task, then select its module through the [e
 | Need | Owning section and example |
 | --- | --- |
 | Preserve text accompanying streamed tool calls in later model history | [Generator streaming](gen.md#streaming-output-and-replacement-versions); `03-tools-streaming/mixed-tool-text-history`. |
-| Configure Hydrogen thinking levels, schema/tools and bounded output | [Gemini 4 Hydrogen](ai.md#gemini-4-hydrogen); the two Hydrogen cases in `04-providers`. |
+| Configure the exact Gemini 4, Baseten or Vertex deployment | [Gemini 4](ai.md#gemini-4), [Baseten model APIs](ai.md#baseten-model-apis), [Vertex AI locations](ai.md#vertex-ai-locations); `04-providers`. |
+| Route a decision, then validate a changed execution plan | [Flow decision routing](flow.md#dynamic-ai-context-multi-model) and [execution search](flow.md#execution-search); `16-flow/mermaid-guarded-decision` exercises guarded routing, not deployment. |
+| Use an extra decision service in an agent | [Optional context selection](agent-memory-skills.md#optional-context-selection) for discovery context; [answer verification](agent.md#answer-verification) for release checks. These are separate from responder configuration. |
+| Group independent native judgments | [Batch decision helpers](typesafe.md#batch-decision-helpers). |
+| Evaluate repeatable training tasks | [Seeded environments](train.md#seeded-environments); `40-training`. |
 | Supply citable documents, reject incompatible native JSON, retain request-local source/passage associations | [Anthropic document citations](ai.md#anthropic-document-citations), then [normalized logs/usage](gen.md#normalized-chat-logs-and-usage) only for generation accounting; `37-document-citations`. Native citation provenance records attribution, not answer truth. |
 | Distinguish repeated object references from real ancestor cycles | [Shared-reference serialization](agent-rlm.md#shared-references-are-not-cycles); `32-executor-context/shared-reference-serialization`. |
 | Read command output or logs from a Docker session | [Docker session output](#docker-session-output); `41-docker-session/framed-output`. |
 
 ## Supported packages
 
-Install `@ax-llm/ax@25.6.6`; if used, pin `@ax-llm/ax-tools@25.6.6` and `@ax-llm/ax-ai-sdk-provider@25.6.6` to match. The provider package requires Node.js >=22. All three npm packages report `gitHead` `68fc50b43a59bdd8c5be2e9696bc62a28f2f4a70`, the [25.6.6 tag commit](https://github.com/ax-llm/ax/tree/25.6.6). The separate Python package is [PyPI `axllm==25.6.6`](https://pypi.org/project/axllm/25.6.6/).
+Install `@ax-llm/ax@25.6.14`. If needed, pin `@ax-llm/ax-tools@25.6.14` and `@ax-llm/ax-ai-sdk-provider@25.6.14` to match. The [Vercel AI SDK adapter](ai.md#vercel-ai-sdk-integration) and `ai` require Node.js >=22 on Node. The npm `gitHead` matches the [25.6.14 tag](https://github.com/ax-llm/ax/tree/25.6.14) at `1b465ce82654fa354b61bb87104919766c2030db`. The separate Python release is [PyPI `axllm==25.6.14`](https://pypi.org/project/axllm/25.6.14/).
 
 ## Generated-language bindings
 
@@ -309,7 +313,7 @@ const transport = new AxMCPStdioTransport({
 });
 const mcpClient = new AxMCPClient(transport, { namespace: 'memory' });
 
-// Initialize native MCP context once; all agent stages inherit it.
+// Attach the native client; stage-specific tool access follows agent configuration.
 const myAgent = agent('userMessage:string -> assistantReply:string', {
   mcp: mcpClient,
   functionDiscovery: true,

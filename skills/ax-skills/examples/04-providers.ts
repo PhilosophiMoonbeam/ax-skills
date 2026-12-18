@@ -10,6 +10,7 @@ import {
   AxAIOpenAIModel,
   AxAIServiceAbortedError,
   AxAIServiceAuthenticationError,
+  AxAIServiceStatusError,
   type AxChatRequest,
   type AxChatResponse,
   type AxContextCacheRegistryEntry,
@@ -271,6 +272,72 @@ export const examples: readonly Example[] = [
         boundary:
           'Explicit stream:false gives a completed chat result. The finite transport fixture validates SDK response modes, not provider answer quality.',
       };
+    },
+  },
+  {
+    id: '04-providers/openai-stream-error-frames',
+    title: 'Retry first-frame overload but surface a typed error after streamed output',
+    features: ['Chat Completions SSE', 'AxAIServiceStatusError', 'retry boundary'],
+    modes: ['offline'],
+    async run(ctx) {
+      const chunk = (content: string, finish_reason: 'stop' | null) => ({
+        id: 'fixture-stream',
+        choices: [{ index: 0, delta: { content }, finish_reason }],
+      });
+      const throttle = {
+        error: { type: 'rate_limit_error', code: 'slow_down', message: 'Fixture rate limit' },
+      };
+      const frames = [
+        [{ error: { code: 'server_is_overloaded', message: 'Fixture overload' } }],
+        [chunk('Recovered.', 'stop')],
+        [chunk('Partial.', null), throttle],
+      ];
+      let attempts = 0;
+      const service = ai({
+        name: 'openai-compatible',
+        apiKey: 'fixture-only',
+        apiURL: 'https://fixture.invalid/v1',
+        config: { model: 'fixture-chat' },
+        options: {
+          retry: { maxRetries: 1, initialDelayMs: 1 },
+          fetch: async () => {
+            const attempt = frames[attempts++];
+            assert.ok(attempt, 'No replay after output');
+            const sse = attempt.map((frame) => `data: ${JSON.stringify(frame)}\n\n`).join('');
+            return new Response(`${sse}data: [DONE]\n\n`, {
+              headers: { 'content-type': 'text/event-stream' },
+            });
+          },
+        },
+      });
+      const open = () =>
+        service.chat({ chatPrompt: prompt }, { stream: true, abortSignal: ctx.signal });
+      const recovered = await open();
+      assert.ok(recovered instanceof ReadableStream);
+      let text = '';
+      for await (const reply of recovered) text += reply.results[0]?.content ?? '';
+      assert.equal(text, 'Recovered.');
+      assert.equal(attempts, 2);
+
+      const interrupted = await open();
+      assert.ok(interrupted instanceof ReadableStream);
+      const reader = interrupted.getReader();
+      try {
+        assert.equal((await reader.read()).value?.results[0]?.content, 'Partial.');
+        await assert.rejects(
+          () => reader.read(),
+          (error: unknown) => {
+            assert.ok(error instanceof AxAIServiceStatusError);
+            assert.equal(error.status, 429);
+            assert.deepEqual(wireObject(error.responseBody).responseBody, throttle);
+            return true;
+          },
+        );
+      } finally {
+        reader.releaseLock();
+      }
+      assert.equal(attempts, 3);
+      return { recovered: text, midStreamStatus: 429, attempts };
     },
   },
   {
@@ -750,6 +817,139 @@ export const examples: readonly Example[] = [
         runtimeImageSupport: false,
         outputRung: 'function',
         scope: 'injected Chat wire and parsing only; no live image acceptance',
+      };
+    },
+  },
+  {
+    id: '04-providers/baseten-model-api',
+    title: 'Apply exact Baseten reasoning, cache-affinity and tool-image rules',
+    features: ['Baseten', 'reasoning_effort', 'x-session-affinity', 'tool-result images'],
+    modes: ['offline'],
+    async run(ctx) {
+      const flash = 'deepseek-ai/DeepSeek-V4.1-Flash-1017';
+      const glm = 'zai-org/GLM-5.2';
+      const image =
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGOoBwAAgQCA05RTSgAAAABJRU5ErkJggg==';
+      const request = {
+        chatPrompt: [
+          ...prompt,
+          {
+            role: 'assistant',
+            thought: 'Inspect the preview.',
+            functionCalls: [{ id: 'preview-1', type: 'function', function: { name: 'preview' } }],
+          },
+          {
+            role: 'function',
+            functionId: 'preview-1',
+            result: 'Preview ready.',
+            content: [{ type: 'image', mimeType: 'image/png', image, altText: 'A preview.' }],
+          },
+        ],
+      } satisfies AxChatRequest;
+      const sent: { body: Wire; headers: Headers }[] = [];
+      const service = ai({
+        name: 'baseten',
+        apiKey: 'fixture-only',
+        config: { model: flash, store: true },
+        models: [
+          { key: 'glm', model: glm, description: 'GLM 5.2' },
+          { key: 'unlisted', model: 'fixture/unlisted', description: 'No known effort rule' },
+        ],
+        options: {
+          fetch: async (url, init) => {
+            assert.equal(String(url), 'https://inference.baseten.co/v1/chat/completions');
+            sent.push({ body: body(init), headers: new Headers(init?.headers) });
+            return chatResponse('Looks good.', {
+              choices: [
+                {
+                  index: 0,
+                  message: {
+                    role: 'assistant',
+                    content: 'Looks good.',
+                    reasoning_content: 'Fixture reasoning.',
+                  },
+                  finish_reason: 'stop',
+                },
+              ],
+            });
+          },
+        },
+      });
+      const call = { stream: false, abortSignal: ctx.signal } as const;
+      const response = completed(
+        await service.chat(request, {
+          ...call,
+          promptCacheKey: 'opaque/thread-7',
+          sessionId: 'local-only',
+          thinkingTokenBudget: 'highest',
+        }),
+      );
+      assert.equal(response.results[0]?.thought, 'Fixture reasoning.');
+      const first = sent[0];
+      assert.ok(first);
+      assert.equal(first.headers.get('x-session-affinity'), 'opaque%2Fthread-7');
+      assert.equal(first.body.prompt_cache_key, undefined);
+      assert.equal(first.body.store, undefined);
+      assert.equal(first.body.max_tokens, 40_000);
+      assert.equal(first.body.max_completion_tokens, undefined);
+      assert.equal(first.body.reasoning_effort, 'max');
+      assert.ok(Array.isArray(first.body.messages));
+      assert.equal(wireObject(first.body.messages[1]).reasoning_content, 'Inspect the preview.');
+      assert.deepEqual(first.body.messages[2], {
+        role: 'tool',
+        tool_call_id: 'preview-1',
+        content: [
+          {
+            type: 'image_url',
+            image_url: { url: `data:image/png;base64,${image}`, detail: 'auto' },
+          },
+        ],
+      });
+
+      const glmRequest = { ...request, model: 'glm' as const, modelConfig: { maxTokens: 512 } };
+      completed(
+        await service.chat(glmRequest, {
+          ...call,
+          thinkingTokenBudget: 'minimal',
+          sessionId: 'local-only',
+        }),
+      );
+      const second = sent[1];
+      assert.ok(second);
+      assert.equal(second.headers.get('x-session-affinity'), null);
+      assert.equal(second.body.max_tokens, 512);
+      assert.equal(second.body.reasoning_effort, 'none');
+      assert.equal(second.body.chat_template_args, undefined);
+      assert.ok(Array.isArray(second.body.messages));
+      assert.equal(wireObject(second.body.messages[1]).reasoning_content, undefined);
+      assert.deepEqual(second.body.messages[2], {
+        role: 'tool',
+        tool_call_id: 'preview-1',
+        content: 'A preview.',
+      });
+      completed(await service.chat(glmRequest, { ...call, thinkingTokenBudget: 'low' }));
+      assert.equal(sent[2]?.body.reasoning_effort, 'high');
+      assert.deepEqual(sent[2]?.body.chat_template_args, { enable_thinking: true });
+      completed(await service.chat({ chatPrompt: prompt }, call));
+      assert.equal(sent[3]?.body.reasoning_effort, undefined);
+
+      await assert.rejects(
+        () =>
+          service.chat(
+            { chatPrompt: prompt, model: 'unlisted' },
+            { ...call, thinkingTokenBudget: 'high' },
+          ),
+        /thinking|reasoning/i,
+      );
+      await assert.rejects(
+        () => service.chat({ chatPrompt: prompt }, { ...call, contextCache: {} }),
+        /context caching is not supported/i,
+      );
+      assert.equal(sent.length, 4);
+      return {
+        flash: 'image_url and reasoning replay',
+        glm: 'alt text and effort clamp',
+        requests: sent.length,
       };
     },
   },
@@ -1719,6 +1919,110 @@ export const examples: readonly Example[] = [
         boundary:
           'SDK schema/tool wire support and finite SSE normalization, not proof the provider invoked a tool or answered correctly.',
       };
+    },
+  },
+  {
+    id: '04-providers/gemini4-vertex-boundaries',
+    title: 'Apply Gemini 4 thinking clamps and output limits on the selected endpoint',
+    features: ['Gemini4Neon', 'Gemini4Carbon', 'Gemini4Argon', 'vertexAuth', 'output cap'],
+    modes: ['offline'],
+    async run(ctx) {
+      const project = { projectId: 'fixture-project', region: 'global' };
+      assert.throws(
+        () => ai({ name: 'google-gemini', ...project, apiKey: 'not-an-oauth-callback' }),
+        /must be a function for token-based authentication/i,
+      );
+
+      const cases = [
+        [AxAIGoogleGeminiModel.Gemini4Neon, 'vertex-key', 65_536, 'xhigh'],
+        [AxAIGoogleGeminiModel.Gemini4Carbon, 'developer', 65_536, 'high'],
+        [AxAIGoogleGeminiModel.Gemini4Carbon, 'vertex-key', 32_768, 'high'],
+        [AxAIGoogleGeminiModel.Gemini4Argon, 'vertex-bearer', 32_768, 'high'],
+      ] as const;
+      for (const [model, route, syncCap, highest] of cases) {
+        const vertex = route !== 'developer';
+        const keyed = route !== 'vertex-bearer';
+        const requests: Wire[] = [];
+        let refreshed = 0;
+        const transport: typeof fetch = async (url, init) => {
+          const endpoint = new URL(String(url));
+          const streaming = endpoint.pathname.endsWith(':streamGenerateContent');
+          assert.equal(
+            endpoint.host,
+            vertex ? 'aiplatform.googleapis.com' : 'generativelanguage.googleapis.com',
+          );
+          if (vertex) {
+            assert.match(
+              endpoint.pathname,
+              /\/projects\/fixture-project\/locations\/global\/publishers\/google\//,
+            );
+          }
+          const operation = streaming ? 'streamGenerateContent' : 'generateContent';
+          assert.ok(endpoint.pathname.endsWith(`/models/${model}:${operation}`));
+          const headers = new Headers(init?.headers);
+          assert.equal(headers.get('x-goog-api-key'), keyed ? 'fixture-key' : null);
+          assert.equal(
+            headers.get('authorization'),
+            keyed ? null : `Bearer fixture-token-${requests.length + 1}`,
+          );
+          requests.push(body(init));
+          const payload = {
+            candidates: [
+              { content: { role: 'model', parts: [{ text: 'Four.' }] }, finishReason: 'STOP' },
+            ],
+          };
+          return streaming
+            ? new Response(`data: ${JSON.stringify(payload)}\n\n`, {
+                headers: { 'content-type': 'text/event-stream' },
+              })
+            : Response.json(payload);
+        };
+        const service = ai({
+          name: 'google-gemini',
+          ...(vertex ? project : {}),
+          ...(route === 'vertex-key' ? { vertexAuth: 'api-key' as const } : {}),
+          apiKey: keyed ? 'fixture-key' : async () => `fixture-token-${++refreshed}`,
+          config: { model, temperature: 0.4, thinking: { thinkingLevel: 'xhigh' } },
+          options: { fetch: transport, retry: { maxRetries: 0 } },
+        });
+        const request = (maxTokens: number) => ({
+          chatPrompt: prompt,
+          modelConfig: { maxTokens, topP: 0.8, frequencyPenalty: 0.1, n: 2 },
+        });
+        const call = { stream: false, abortSignal: ctx.signal } as const;
+        const completedReply = completed(await service.chat(request(syncCap), call));
+        assert.equal(completedReply.results[0]?.content, 'Four.');
+        const generation = wireObject(requests[0]?.generationConfig);
+        assert.equal(generation.maxOutputTokens, syncCap);
+        assert.equal(wireObject(generation.thinkingConfig).thinkingLevel, highest);
+        for (const key of ['temperature', 'topP', 'frequencyPenalty', 'candidateCount']) {
+          assert.equal(generation[key], undefined);
+        }
+        await assert.rejects(
+          () => service.chat(request(syncCap + 1), call),
+          /continuation support/i,
+        );
+        await assert.rejects(
+          () => service.chat(request(syncCap), { ...call, contextCache: {} }),
+          /context caching is not supported/i,
+        );
+        assert.equal(requests.length, 1);
+
+        const stream = await service.chat(request(65_536), {
+          ...call,
+          stream: true,
+          thinkingTokenBudget: 'highest',
+        });
+        assert.ok(stream instanceof ReadableStream);
+        let text = '';
+        for await (const chunk of stream) text += chunk.results[0]?.content ?? '';
+        assert.equal(text, 'Four.');
+        const streamed = wireObject(requests[1]?.generationConfig);
+        assert.equal(streamed.maxOutputTokens, 65_536);
+        assert.equal(wireObject(streamed.thinkingConfig).thinkingLevel, highest);
+        assert.equal(refreshed, keyed ? 0 : 2);
+      }
+      return cases;
     },
   },
   {

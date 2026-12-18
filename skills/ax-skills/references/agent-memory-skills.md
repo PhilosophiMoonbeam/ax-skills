@@ -1,6 +1,6 @@
 # AxAgent Context Maps, Memory Retrieval, and Dynamic Skills
 
-Source API snapshot: `@ax-llm/ax` 25.6.6. Use for `contextMap` / `AxAgentContextMap`, memory catalogs/search/recall, `inputs.memories`, memory carryover and preloading, [responder memories](#responder-memories), skill catalogs/search/discovery/preloading, loaded/used IDs and observers, and `relevanceRanking`. For ordinary setup see [agent setup](agent.md); for observation budgets and replay policy see [RLM Context Policy Presets](agent-rlm.md#context-policy-presets); for callbacks/telemetry see [observability](agent-observability.md).
+Source API snapshot: `@ax-llm/ax` 25.6.14. Use for `contextMap` / `AxAgentContextMap`, memory catalogs/search/recall, `inputs.memories`, memory carryover and preloading, [responder memories](#responder-memories), skill catalogs/search/discovery, loaded/used IDs, and [optional context selection](#optional-context-selection). For ordinary setup see [agent setup](agent.md); for observation budgets and replay policy see [RLM Context Policy Presets](agent-rlm.md#context-policy-presets); for callbacks/telemetry see [observability](agent-observability.md).
 
 `contextMap` persists prompt-resident corpus orientation across successful runs; `contextPolicy` compresses within-run actor replay without deleting runtime state; memories are retrieved task context whose loaded collection resets each run. Loaded skills are actor prompt guides retained on the agent across runs. None is a substitute for the others.
 
@@ -10,7 +10,7 @@ Source API snapshot: `@ax-llm/ax` 25.6.6. Use for `contextMap` / `AxAgentContext
 - The distiller and executor can `recall(...)` with a memory backend and `discover({ skills })` with a skill callback or a catalog with entries left after normalization. The responder runs neither lookup and has no skill catalog or loaded skill field. It sees loaded memories only by [opt-in](#responder-memories). Discovery loads guidance; it does not grant the distiller tool-execution authority.
 - With `AxJSRuntime` or a generated runtime that [opts into observation boundaries](agent-rlm.md#generated-runtime-scope), each successful lookup pauses execution, even if the search finds no match. Await one batched lookup per turn; use separate turns for `recall(...)` and `discover({ skills })`, not a loop or `Promise.all(...)`. Neither returns a value to assign. Read the next actor prompt before issuing dependent actions. For same-stage JavaScript memory reads, see the worker visibility note below.
 - Child agents inherit neither search callback; configure each agent explicitly. Use `recall(...)`, not shared fields, to deliver search results.
-- `onLoadedMemories` / `onLoadedSkills` report retrieval, not evidence of actor reliance. `onUsedMemories` / `onUsedSkills` track the actor's declared reliance, not independent proof of use.
+- See [loaded and used tracking](#loaded-and-used-tracking) to distinguish retrieval from declared reliance.
 
 ## Context Map
 
@@ -128,7 +128,7 @@ const myAgent = agent('task:string -> answer:string', {
 Rules:
 
 - If both `memoriesCatalog` and `onMemoriesSearch` are set, the host callback handles all `recall(...)` searches; the catalog still powers the advisory `relevanceRanking` hint.
-- Catalog content is NOT preloaded into the prompt; entries load only when recalled.
+- By default, catalog bodies load on recall. For automatic preloading, see [optional context selection](#optional-context-selection).
 - Unlike skill catalogs, memory catalogs cannot list metadata-only rows. Rows from untyped input without a nonblank string `id` or a string `content` are dropped before local search and relevance ranking. An all-invalid catalog does not provide a `recall(...)` backend.
 
 ### Preloading memories at forward time
@@ -331,7 +331,7 @@ If the caller already knows which skills are relevant, pass them up front instea
 - Init-time: `skills` on `AxAgentOptions` seeds the executor prompt at agent creation. They survive `setState(...)` resets.
 - Forward-time: `skills` on `forward(ai, values, { skills })` merge at call start for the executor. An enabled static direct-respond distiller also receives them: for example, default `directResponse: 'auto'` with no executor authority. Ordinary executor-bearing distillers and responders do not ingest these presets. This changes prompt availability, not tool authority or model reliance.
 
-Both accept the same shape `onSkillsSearch` returns: `readonly AxAgentSkillResult[]`. Forward-time skills override init-time skills by `id`. `onLoadedSkills` is not fired for preset skills; that callback is for runtime `discover({ skills })` analytics.
+Both accept the same shape `onSkillsSearch` returns: `readonly AxAgentSkillResult[]`. Forward-time skills override init-time skills by `id`. Presets do not fire `onLoadedSkills`; actor discovery and [automatic preloading](#optional-context-selection) do.
 
 ```typescript
 const releaseAgent = agent('task:string -> answer:string', {
@@ -383,11 +383,34 @@ Rules:
 - The shortlist rides a dynamic, non-cached prompt field; the cached system prompt stays byte-stable across tasks.
 - On low confidence the ranker emits nothing rather than guessing.
 - Memory hint entries include an ~80-char content snippet; very short memories may be usable from the hint alone without a `recall(...)` (such use is not visible to `onUsedMemories`).
-- Observe outcomes via the `relevance_ranking` context event (see [observability](agent-observability.md)).
+- Observe the surfaced shortlist via [`relevance_ranking`](agent-observability.md#context-event-observability).
+
+## Optional context selection
+
+Set `decisionOptions: { ai: selector }` on the TypeScript agent to preload context before the first actor request. Set `decisionOptions: { ai: selector, mode: 'rank' }` instead to rerank the executor's advisory hints without preloading. Use one explicit service, such as Typesafe/Jev or OpenAI Decisions. Omitting the option leaves [local hints](#advisory-relevance-hints-relevanceranking) and manual lookup in place; `axGlobals.decisionModel` does not opt the agent in. `relevanceRanking: false` disables local hints and `mode: 'rank'`, not preload mode.
+
+### Preload mode
+
+- One decision attempt across the actor stages per forward, if task text and eligible candidates exist. It takes one shared `maxSubAgentCalls` slot, also used by `llmQuery`.
+- The service sees up to 1,600 characters from non-context string inputs and up to six candidates each for skills, memories, namespaces, and tools. Ax shortlists larger groups locally. It sends candidate IDs (up to 120 characters), skill names and descriptions (240 combined), namespace or tool descriptions and related metadata (300 combined), and static memory excerpts (200). A host memory callback limits its catalog memory candidates to IDs.
+- With a catalog and host callback, Ax asks the callback for selected IDs and keeps matching results. With only a callback, Ax can select a search using the same bounded task text; the host supplies the results. Memory search also receives already-loaded memories. Callback results are not sent back to the selector.
+- Ax excludes IDs already loaded or supplied as presets. Up to three skill guides and three memories can load. The new guide and memory bodies share a character budget with rendered callable contracts and namespace indexes: the smaller of the resolved `maxRuntimeChars` and 12,000. Presets are not charged to this cap. Ax skips whole items that do not fit; selection need not load every approved item.
+- Preloading publishes documentation for registered tools; it neither dispatches handlers nor grants execution authority. Skipped items remain available through ordinary `discover(...)` or `recall(...)`. A missing slot, no usable selection, or ordinary selector failure leaves manual lookup available. Caller cancellation and execution denial propagate, not fall back.
+
+### Rank mode
+
+- Ax considers up to four candidates per enabled domain, with lexical matches first. It sends up to 2,048 characters of task text, IDs and module metadata (512 characters of text per candidate), skill names and descriptions (384), and whitespace-normalized catalog memory excerpts (160). Rank mode can send those static excerpts even when a host memory callback handles recall; it does not query callback-only sources.
+- If multiple tools remain in the selected namespaces, a second decision may compare up to 12 callable IDs and descriptions. Each pass costs one shared `maxSubAgentCalls` slot. Both share the advisory deadline (default 2,000 ms; configure `relevanceRanking: { decisionTimeoutMs: 1000 }`). With no slot for the first pass or on timeout or ordinary provider failure, Ax keeps local hints. With no slot for the second pass, Ax skips tool refinement. Caller cancellation and execution denial still propagate.
+
+### Data boundary and observation
+
+Neither decision mode sends declared context fields, loaded skill bodies, or actor replay as such. Task strings (including executor request text in rank mode), catalog metadata, and even short excerpts can contain private data. Length caps are not redaction; omit `decisionOptions` if those values must stay off the decision service. The ordinary actor and responder prompt boundaries still apply.
+
+Compare [`context_selection` or `relevance_ranking` events](agent-observability.md#context-event-observability) with load, use, and dispatch observations. The offline [`optional-context-selection` case](../examples/14-memory-skills.ts) uses a scripted decision response, not a provider quality test.
 
 ## Loaded And Used Tracking
 
-`onLoadedMemories` reports what `recall(...)` loaded. `onLoadedSkills` reports what `discover({ skills })` loaded. To track what the actor says it actually relied on, use `onUsedMemories` / `onUsedSkills`.
+`onLoadedMemories` / `onLoadedSkills` report retrieval by `recall(...)`, `discover({ skills })`, or automatic preloading, not host-supplied presets. `onUsedMemories` / `onUsedSkills` report the actor's separate `used(...)` declarations, not independent proof of reliance.
 
 ```typescript
 const used: AxAgentUsedMemory[] = [];
@@ -437,7 +460,7 @@ skills?: readonly AxAgentSkillResult[];
 skillsCatalog?: readonly AxAgentCatalogSkill[];
 memoriesCatalog?: readonly AxAgentMemoryResult[];
 responderMemories?: boolean;
-relevanceRanking?: boolean | { topK?: number; minScore?: number };
+relevanceRanking?: boolean | { topK?: number; minScore?: number; decisionTimeoutMs?: number };
 ```
 
 ## Persisting Agent State Across Languages
@@ -448,6 +471,6 @@ TypeScript uses `getState()` / `setState()` for continuation state, including lo
 
 Full working examples:
 
-- [`14-memory-skills`](../examples/14-memory-skills.ts) - offline TypeScript cases for catalog metadata and loading, responder exposure, and untyped memory rows.
+- [`14-memory-skills`](../examples/14-memory-skills.ts) - offline TypeScript cases for catalog metadata and loading, optional context selection, responder exposure, and untyped memory rows.
 - [RLM Memories and Skills](https://github.com/ax-llm/ax/blob/25.6.6/src/examples/rlm-memories-and-skills.ts) - `onMemoriesSearch` + `recall()` and `onSkillsSearch` + `discover({ skills })` with load observation and actor-declared reliance via `onUsedMemories` / `onUsedSkills`.
 - [Skills + Memory Ops Assistant](https://github.com/ax-llm/ax/blob/25.6.6/src/examples/typescript/long-agents/skills-and-memory-assistant.ts) - an on-call assistant that recalls prior decisions and loads runbook skills. For other languages, see [generated language bindings](llm.md#generated-language-bindings).

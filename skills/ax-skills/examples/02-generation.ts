@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import {
+  AxAIServiceNetworkError,
   type AxChatRequest,
   type AxChatResponse,
+  type AxChatResponseResult,
   AxGenerateError,
   AxMemory,
   ax,
@@ -467,6 +469,145 @@ export const examples: readonly Example[] = [
         correctedStopAttempts: 2,
         modes: ['forward', 'streamingForward'],
       };
+    },
+  },
+  {
+    id: '02-generation/tool-argument-validation',
+    title: 'Reject invalid tool arguments by call ID without discarding a valid sibling',
+    features: [
+      'native tool arguments',
+      'schema validation',
+      'per-call feedback',
+      'sibling dispatch',
+    ],
+    modes: ['offline'],
+    async run(ctx) {
+      const prepared: number[] = [];
+      const preview = fn('previewColumn')
+        .description('Prepare an in-memory column preview')
+        .arg('width', f.number().min(1).max(10))
+        .handler(({ width }) => {
+          prepared.push(width);
+          return `preview:${width}`;
+        })
+        .build();
+      const call = (id: string, width: number) => ({
+        id,
+        type: 'function' as const,
+        function: { name: 'previewColumn', params: JSON.stringify({ width }) },
+      });
+      const turn = (
+        functionCalls: NonNullable<AxChatResponseResult['functionCalls']>,
+      ): AxChatResponse => ({
+        results: [{ index: 0, functionCalls, finishReason: 'function_call' }],
+      });
+      const model = scriptedAI((request, index) => {
+        if (index === 0) return turn([call('too-wide', 11), call('valid', 8)]);
+        const results = request.chatPrompt.filter((message) => message.role === 'function');
+        if (index === 1) {
+          const rejected = results.find((message) => message.functionId === 'too-wide');
+          const valid = results.find((message) => message.functionId === 'valid');
+          assert(rejected && valid);
+          assert.equal(rejected.isError, true);
+          assert.match(rejected.result, /`width`.*above maximum/);
+          assert.notEqual(valid.isError, true);
+          assert.equal(valid.result, 'preview:8');
+          assert.deepEqual(prepared, [8]);
+          return turn([call('corrected', 10)]);
+        }
+        assert.equal(index, 2);
+        const corrected = results.find((message) => message.functionId === 'corrected');
+        assert(corrected);
+        assert.notEqual(corrected.isError, true);
+        assert.equal(corrected.result, 'preview:10');
+        return answer('Answer: Previews ready.');
+      });
+      const result = await ax('task:string -> answer:string').forward(
+        model,
+        { task: 'Prepare the two column previews.' },
+        {
+          ...options(ctx),
+          functions: [preview],
+          functionCallMode: 'native',
+          maxRetries: 0,
+        },
+      );
+      assert.equal(result.answer, 'Previews ready.');
+      assert.deepEqual(prepared, [8, 10]);
+      return { result, prepared, rejectedCallId: 'too-wide' };
+    },
+  },
+  {
+    id: '02-generation/infrastructure-stream-retry',
+    title: 'Replace a divergent retry draft but append only after a repeated prefix',
+    features: [
+      'streamingForward',
+      'infrastructure retry',
+      'replacement version',
+      'prefix deduplication',
+    ],
+    modes: ['offline'],
+    async run(ctx) {
+      async function streamReply(draft: string, retry: readonly string[]) {
+        const prompts: AxChatRequest['chatPrompt'][] = [];
+        const model = scriptedAI((request, index) => {
+          assert(index < 2, 'One infrastructure retry is expected');
+          prompts.push(structuredClone(request.chatPrompt));
+          const chunks = (index === 0 ? [draft] : retry)[Symbol.iterator]();
+          return new ReadableStream<AxChatResponse>({
+            pull(controller) {
+              const part = chunks.next();
+              if (!part.done) {
+                controller.enqueue({ results: [{ index: 0, content: part.value }] });
+              } else if (index === 0) {
+                controller.error(
+                  new AxAIServiceNetworkError(
+                    new Error('Fixture stream disconnected'),
+                    '',
+                    undefined,
+                    undefined,
+                  ),
+                );
+              } else controller.close();
+            },
+          });
+        });
+        const chunks: { version: number; text: string }[] = [];
+        let version = -1;
+        let text = '';
+        for await (const chunk of ax('question:string -> answer:string').streamingForward(
+          model,
+          { question: 'Give a short answer.' },
+          options(ctx),
+        )) {
+          assert(chunk.version >= version);
+          if (chunk.version !== version) {
+            text = '';
+            version = chunk.version;
+          }
+          if (chunk.delta.answer !== undefined) {
+            chunks.push({ version, text: chunk.delta.answer });
+            text += chunk.delta.answer;
+          }
+        }
+        assert.equal(prompts.length, 2);
+        assert.deepEqual(prompts[1], prompts[0], 'The retry must not see the cut-off draft');
+        return { chunks, text, version };
+      }
+
+      const [replacement, continuation] = await Promise.all([
+        streamReply('Answer: parse', ['Answer: par', 'tial']),
+        streamReply('Answer: hel', ['Answer: he', 'llo']),
+      ]);
+      assert.deepEqual(replacement.chunks[0], { version: 0, text: 'parse' });
+      assert(replacement.version > 0);
+      assert.equal(replacement.text, 'partial');
+      assert.deepEqual(continuation.chunks, [
+        { version: 0, text: 'hel' },
+        { version: 0, text: 'lo' },
+      ]);
+      assert.equal(continuation.text, 'hello');
+      return { replacement, continuation };
     },
   },
   {

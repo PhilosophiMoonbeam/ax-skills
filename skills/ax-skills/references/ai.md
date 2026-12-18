@@ -32,7 +32,7 @@ Use `ai({ name: ... })` for Azure OpenAI, Cohere, DeepSeek, DeepSeek Responses, 
 
 For Bedrock GPT deployments, choose the transport before selecting tools or structured output: the `amazon-bedrock` Chat Completions profile, OpenAI Responses routes, and native AWS `Converse` have different contracts. See [AWS Bedrock](#aws-bedrock) for verified model IDs, native schemas, reasoning/tool constraints, and service tiers.
 
-Use `ai()` for standard providers, never `new AxAIOpenAI(...)` or hardcoded branded constructors. `axAIProfiles()` is authoritative for names: `openai`, `openai-compatible`, `openai-responses`, `anthropic`, `google-gemini`, `azure-openai`, `deepseek`, `meta`, `meta-chat`, `meta-messages`, `mistral`, `cohere`, `grok`, routers `together`, `openrouter`, `orcarouter`, hosted inference profiles, and configurable local runtimes. Azure requires both `resourceName` and `deploymentName`. Do not mix `thinkingTokenBudget` with explicit `temperature` on Anthropic thinking models: adaptive models omit `temperature`, `topP`, and `topK`; older thinking models ignore `temperature` and `topK`, and send `topP` only at >= 0.95. See the detailed sampling rules below for the source's explicit-value exceptions. Do not invent Meta image, file, model-listing, or response-lifecycle methods: Muse Image uses `chat()`, Voice uses `transcribe()` or realtime `chat()`, and inline data/URLs use normal chat content.
+Use `ai()` for standard providers, never `new AxAIOpenAI(...)` or hardcoded branded constructors. `axAIProfiles()` is authoritative for names: `openai`, `openai-compatible`, `openai-responses`, `anthropic`, `google-gemini`, `azure-openai`, `deepseek`, `baseten`, `meta`, `meta-chat`, `meta-messages`, `mistral`, `cohere`, `grok`, routers `together`, `openrouter`, `orcarouter`, hosted inference profiles, and configurable local runtimes. Azure requires both `resourceName` and `deploymentName`. Do not mix `thinkingTokenBudget` with explicit `temperature` on Anthropic thinking models: adaptive models omit `temperature`, `topP`, and `topK`; older thinking models ignore `temperature` and `topK`, and send `topP` only at >= 0.95. See the detailed sampling rules below for the source's explicit-value exceptions. Do not invent Meta image, file, model-listing, or response-lifecycle methods: Muse Image uses `chat()`, Voice uses `transcribe()` or realtime `chat()`, and inline data/URLs use normal chat content.
 
 ## Typesafe / Jev (TypeScript)
 
@@ -286,6 +286,12 @@ console.log(res.results[0]?.content);
 
 Raw `chat()` streams by default; choose the response mode explicitly before consuming it. The [raw chat example](../examples/04-providers.ts) drains the default stream and separately validates a completed response.
 
+### OpenAI Chat Completions stream errors
+
+An HTTP 200 SSE response can carry an `{"error": ...}` frame. In TypeScript, the Chat Completions adapter maps recognized failures to the same classes as HTTP failures: `AxAIServiceStatusError` with a status (for example, `server_error` → 500, `server_is_overloaded` → 503, `slow_down` → 429), `AxTokenLimitError`, or `AxAIServiceAuthenticationError`. On a status error, `error.responseBody.responseBody.error` holds the provider's original fields. An unrecognized frame throws `AxAIServiceResponseError` with the provider's message. Treat these details as provider data, not safe user-facing text.
+
+A streaming `chat()` waits for the first frame before handing back the stream. The provider client can retry a retryable first-frame error under `retry`; if it cannot recover, `await chat()` rejects. After the first frame, the raw stream surfaces the error to its reader and the provider client does not replay the request. Wrap both opening and consuming the stream in error handling. A balancer can fail over before emitting output, not after. For AxGen's separate mid-stream retry and how to replace already delivered output, see [streaming output and replacement versions](gen.md#streaming-output-and-replacement-versions). See [`04-providers/openai-stream-error-frames`](../examples/04-providers.ts) for the two raw boundaries.
+
 ### Workers AI Tool-Call Replay
 
 The `cloudflare-workers-ai` profile serializer adds `content: ''` to assistant `tool_calls` messages with absent or null `content` and preserves existing strings. The public `AxAI.chat()` API accepts omitted or string content on assistant tool-call messages and rejects caller-supplied `null` before serialization. Omit `content` when there is no text: Workers AI sends `''`, while `openai-compatible` omits the field. This rule does not decode Granite's double-encoded tool arguments.
@@ -344,37 +350,7 @@ Muse Glimmer is self-hosted. Point Ax's `vllm`, `llama-cpp`, `ollama`, or `lm-st
 
 ## Batch audio
 
-Use `ai.transcribe(...)` for batch speech-to-text and `ai.speak(...)` for batch text-to-speech. These are separate from conversational `.chat()` audio config.
-
-```typescript
-const transcript = await llm.transcribe({
-  audio: { data: base64Wav, format: 'wav' },
-  model: 'gpt-4o-mini-transcribe',
-  language: 'en',
-});
-
-const speech = await llm.speak({
-  text: transcript.text,
-  model: 'gpt-4o-mini-tts',
-  voice: 'alloy',
-  format: 'mp3',
-});
-
-console.log(transcript.text);
-console.log(speech.data);
-```
-
-Gemini's defaults are `gemini-3.8-flash-tts` for `speak()` and the dedicated `gemini-3.5-transcribe` model for `transcribe()`. Gemini takes no output format, so the returned mime type sets the label: 3.8 TTS returns WAV, while earlier TTS models return raw 24 kHz PCM, reported as `pcm16` with its `sampleRate` and `channels`.
-
-```typescript
-const gemini = ai({ name: 'google-gemini', apiKey: process.env.GOOGLE_APIKEY! });
-const speech = await gemini.speak({ text: 'Hello from Ax.', voice: 'Kore' });
-const heard = await gemini.transcribe({
-  audio: { data: speech.data, format: speech.format },
-});
-```
-
-Providers without the requested audio endpoint throw `AxMediaNotSupportedError`. Use `speech` forward options for signature audio artifacts and `modelConfig.audio` for conversational chat audio. See [audio](audio.md) for task-specific signature, voice, format, and realtime contracts.
+Use `ai.transcribe()` for speech-to-text and `ai.speak()` for a standalone audio artifact. Use forward-time `speech` for signature audio artifacts and `modelConfig.audio` for conversational chat audio. Check the [batch API defaults and selection rules](audio.md#direct-batch-apis) and [operation admission](audio.md#batch-audio-admission) for the selected profile; a `speak()` call can use a WebSocket without being a chat turn.
 
 ## Common Options
 
@@ -541,6 +517,37 @@ Other verified deployment rules follow the same policy. Grok 4.6 maps logical `m
 
 Hugging Face Router remains conservative: routing policies such as `:fastest` may choose a different inference provider without changing the base model ID, so Ax does not attach one provider's reasoning contract to that dynamic route.
 
+## Baseten Model APIs
+
+```typescript
+const baseten = ai({
+  name: 'baseten',
+  apiKey: process.env.BASETEN_API_KEY!,
+  config: { model: 'deepseek-ai/DeepSeek-V4.1-Flash-1017' },
+  options: { promptCacheKey: opaqueConversationKey },
+});
+```
+
+Pass the exact model ID. This bearer-authenticated profile supports streaming and non-streaming Chat Completions on Baseten Model APIs, not dedicated deployment endpoints or other operations. Ax sends `max_tokens: 40000` by default; `config.maxTokens` and then per-call `modelConfig.maxTokens` override it. Ax omits `store`. Use `axGetSupportedAIModels()` for bundled pricing and context sizes.
+
+Without a configured or per-call effort, Ax omits `reasoning_effort`. A per-call `thinkingTokenBudget` overrides `config.reasoningEffort`. Ax maps to supported effort for each exact model; an unknown model rejects an explicit budget. Examples:
+
+| Model | `none` | `minimal` | `low` | `medium` | `high` | `highest` |
+|---|---|---|---|---|---|---|
+| DeepSeek V4.1 Flash 1017 / 1214 | `none` | `low` | `low` | `medium` | `high` | `max` |
+| `zai-org/GLM-5.2` | `none` | `none` | `high` | `high` | `high` | `max` |
+| `zai-org/GLM-5.3` / `moonshotai/Kimi-K3` | `none` | `low` | `low` | `high` | `high` | `max` |
+
+GLM 5.2 also gets `chat_template_args.enable_thinking: true` for an enabled effort. Ax normalizes returned `reasoning_content` to `thought` and replays it only for the exact DeepSeek V4.1 Flash 1017 and 1214 IDs.
+
+Baseten caches prefixes itself. When set, `promptCacheKey` goes in the `x-session-affinity` header, including streaming requests; a per-call key overrides the service key. Use a stable opaque value per conversation. Ax URL-encodes it, not hashes it; hash a sensitive identifier in the host before passing it. Ax does not send `sessionId` or use it as a fallback, and `contextCache` is rejected.
+
+### Images in tool results
+
+Ax sends a typed image in tool-result `content` as an `image_url` data URL in the corresponding Chat Completions `tool` message only for Baseten's exact `deepseek-ai/DeepSeek-V4.1-Flash-1017` and `deepseek-ai/DeepSeek-V4.1-Flash-1214` rules. The `-Fast` variant does not opt in. Without that rule, ordinary Chat Completions tool messages contain the image's `altText` or a placeholder, not the image. A result with no image stays a string. This is a tool-result rule, not a claim about other kinds of image input.
+
+Baseten documents a 16 MB JSON body limit, including base64, and up to 256 images for these Flash IDs. Size requests against the full wire payload; these are [provider limits](https://docs.baseten.co/inference/model-apis/vision), not local Ax validation. See [returning media from a tool](gen.md#returning-media-from-a-tool) and [`04-providers/baseten-model-api`](../examples/04-providers.ts).
+
 ## Extended Thinking
 
 ```typescript
@@ -589,13 +596,28 @@ With native MCP content, raw protocol JSON (including attachment base64) is not 
 
 Normal requests, explicit cache creation, and dynamic replay with a cache use the same mapping. This is not a Gemini Live contract. See [`04-providers/gemini-tool-media`](../examples/04-providers.ts).
 
-### Gemini 4 Hydrogen
+### Gemini 4
 
-Select `AxAIGoogleGeminiModel.Gemini4Hydrogen` (`gemini-4-hydrogen`) with `name: 'google-gemini'`. It supports native JSON Schema, tools, streaming, and multimodal input. Logical thinking levels map `none` / `minimal` / `low` → `low`, `medium` → `medium`, `high` → `high`, and `highest` → `xhigh`. `none` also hides thoughts; omitting a level leaves Google's `high` default untouched. Native `config.thinking.thinkingLevel: 'xhigh'` works too; Gemini 3 clamps `xhigh` to `high`. Explicit `thinkingLevelMapping` overrides the logical mapping after resolving a model preset.
+Use `name: 'google-gemini'` with an `AxAIGoogleGeminiModel` value. The output caps below apply to one response segment, including when `maxTokens` is set alongside a thinking level. Ax rejects larger caps locally; it does not continue automatically.
 
-Hydrogen accepts `maxTokens` with a thinking level, unlike Gemini 3, which rejects an explicit cap with `thinkingLevel`. A response segment is limited to 65,536 output tokens; larger caps fail locally because automatic continuation is not implemented. Its 1,048,576-token context includes input and output. Numeric thinking budgets and explicit `contextCache` fail locally. Sampling, penalties, and multiple candidates are omitted on both native Gemini and its Vertex mode; implicit provider caching still applies.
+| Enum / model ID | `highest` and native `xhigh` | Provider default if omitted | Developer API or streaming Vertex cap | Non-streaming Vertex cap |
+|---|---|---|---:|---:|
+| `Gemini4Hydrogen` / `gemini-4-hydrogen` | `xhigh` | `high` | 65,536 | 65,536 |
+| `Gemini4Neon` / `gemini-4-neon` | `xhigh` | `high` | 65,536 | 65,536 |
+| `Gemini4Carbon` / `gemini-4-carbon` | `high` | `medium` | 65,536 | 32,768 |
+| `Gemini4Argon` / `gemini-4-argon` (deprecated) | `high` | `medium` | 65,536 | 32,768 |
 
-The [Hydrogen cases](../examples/04-providers.ts) cover request mapping, schema/tool support, streaming, and local rejection. The profile is also available in generated Python, Java, C++, Go, and Rust.
+Choose Carbon for new integrations rather than Argon. Ax preserves the legacy Argon ID on the wire. Google's [Argon notice](https://aistudio.google.com/docs/models/gemini-4-argon) describes server-side routing to Carbon for existing Developer API projects; that does not establish the same alias on Vertex.
+
+Logical `none`, `minimal`, and `low` map to `low`; `none` also hides returned thoughts. `medium` and `high` map directly. The clamp applies to `config.thinking.thinkingLevel` and to levels selected through `thinkingLevelMapping` after preset resolution. Ax omits an unrequested level and rejects numeric thinking budgets. It also omits `temperature`, `topP`, `topK`, penalties, and multiple candidates. The 1,048,576-token context counts input and output. Explicit `contextCache` is unsupported; Google's implicit caching does not require Ax cache options.
+
+GenerateContent supports native JSON Schema, tools, streaming, and multimodal input. The Neon, Carbon, and Argon catalog entries list text, image, audio, video, and PDF input and text output; audio input does not imply speech output. Use the [GenerateContent tool-media contract](#gemini-multimodal-tool-results) for attachments returned by tools and [audio](audio.md) for speech or Live turns. Native Gemini on Vertex uses the [project/location route](#vertex-ai-locations), not the OpenAI-compatible `vertex-ai` profile. Developer API catalog tier rates do not enable explicit Vertex service tiers.
+
+See [`04-providers/gemini4-vertex-boundaries`](../examples/04-providers.ts) for wire checks on endpoints, auth, thinking and caps.
+
+#### Gemini 4 Hydrogen
+
+Select `AxAIGoogleGeminiModel.Gemini4Hydrogen` for the Hydrogen row of the [Gemini 4 request contract](#gemini-4). The [Hydrogen fixtures](../examples/04-providers.ts) show preset thinking overrides and native JSON Schema with tools and streaming.
 
 ### Anthropic document citations
 
@@ -766,7 +788,27 @@ Pass the canonical lower-case Vertex location ID. Ax preserves the supplied valu
 
 `gemini-embedding-2` is the exception: Vertex serves it only at `global` through `:embedContent`, so Ax sends its embeddings there whatever `region` is set. Each request embeds exactly one text (pass several and `embed()` throws, because Vertex would fuse them into one vector), and no task type is sent even when `embedType` is configured, since Vertex ignores one for this model. Put task instructions in the text itself, e.g. `task: search result | query: {content}`. Other embedding models keep the regional `:predict` endpoint.
 
-The generated Python, Java, C++, Go, and Rust clients accept the same `projectId` / `project_id`, `region`, and optional `endpointId` / `endpoint_id` options. In generated clients, `apiKey` / `api_key` is a caller-supplied bearer access token (or `GOOGLE_VERTEX_ACCESS_TOKEN`); ADC discovery and automatic token refresh remain host-owned. An explicit `baseUrl` / `base_url` always wins.
+For native Gemini on Vertex, set both `projectId` and `region`. These select the Vertex project/location path (`/projects/{projectId}/locations/{region}/publishers/google/...` for publisher models). The credential type does not change the path.
+
+| `vertexAuth` on `google-gemini` | Credential source in TypeScript | Header |
+|---|---|---|
+| `'bearer'` (default) | Host obtains an OAuth access token and returns it from the `apiKey` callback; a static `apiKey` string is rejected. Or supply an authorization header through `credentialProvider`. | `Authorization: Bearer <access token>` |
+| `'api-key'` | Pass a Google Cloud API key for the Vertex route as `apiKey` (string or async supplier). | `x-goog-api-key` |
+
+```typescript
+const vertexGemini = ai({
+  name: 'google-gemini',
+  projectId: 'my-project',
+  region: 'global',
+  vertexAuth: 'api-key',
+  apiKey: process.env.GOOGLE_CLOUD_API_KEY!,
+  config: { model: AxAIGoogleGeminiModel.Gemini4Neon },
+});
+```
+
+Without the project and region, Ax uses the Gemini Developer API and its API-key header. The Vertex API-key option is not an Anthropic or Gemini Live setting. See [renewable credentials](#renewable-credentials) for host-supplied auth and [`04-providers/gemini4-vertex-boundaries`](../examples/04-providers.ts) for injected project-path/header checks.
+
+Generated Python, Java, C++, Go, and Rust clients accept `projectId` / `project_id`, `region`, optional `endpointId` / `endpoint_id`, and `vertexAuth` / `vertex_auth` for Gemini. For API-key mode, pass the Cloud key as `apiKey` / `api_key`; for OAuth, supply an access token (or `GOOGLE_VERTEX_ACCESS_TOKEN`). ADC acquisition and refresh remain host-owned. An explicit `baseUrl` / `base_url` takes precedence in the generated clients.
 
 ## Context Caching
 
@@ -785,9 +827,12 @@ Breakpoint values: `'system'` | `'after-functions'` | `'after-examples'`
 
 Provider behavior:
 
-- Google Gemini: explicit caching with cache resource ID and auto TTL refresh;
-  failed refreshes recreate or fall back uncached, and rejected Ax-managed
-  caches retry once without the cache
+- Supported Google Gemini models: explicit caching with cache resource ID and
+  auto TTL refresh; failed refreshes recreate or fall back uncached, and
+  rejected Ax-managed caches retry once without the cache. [Gemini 4](#gemini-4)
+  does not support explicit caching.
+- [Baseten](#baseten-model-apis): provider-managed prefix caching and optional
+  affinity header; no `contextCache` or `sessionId` fallback.
 - Anthropic: implicit via `cache_control` markers
 - Meta Responses and Chat Completions cache automatically and accept an optional
   `promptCacheKey`; Responses also accepts `promptCacheRetention: 'in_memory' |
@@ -885,7 +930,7 @@ Responses uses string `tool_choice` values (`'auto'`, `'none'`, `'required'`) or
 
 ### Native AWS Converse
 
-Install the optional [`@ax-llm/ax-ai-aws-bedrock@25.6.8`](https://www.npmjs.com/package/@ax-llm/ax-ai-aws-bedrock/v/25.6.8) package for native `Converse` and `ConverseStream`, not Mantle Chat Completions or OpenAI Responses:
+Install the optional [`@ax-llm/ax-ai-aws-bedrock@25.6.14`](https://www.npmjs.com/package/@ax-llm/ax-ai-aws-bedrock/v/25.6.14) package for native `Converse` and `ConverseStream`, not Mantle Chat Completions or OpenAI Responses:
 
 ```typescript
 import { AxAIBedrock, AxAIBedrockModel } from '@ax-llm/ax-ai-aws-bedrock';
@@ -897,13 +942,13 @@ const bedrock = new AxAIBedrock({
 });
 ```
 
-The native client uses the [AWS SDK credential chain](https://github.com/ax-llm/ax/blob/25.6.8/src/aws-bedrock/README.md#authentication). GPT requests use `gptRegion` (default `us-west-2`) and `gptFallbackRegions` (default `['us-east-1']`), not the `region` and `fallbackRegions` in the Claude example. Confirm model entitlement for the AWS account and configured regions. The AWS SDK is a dependency of the optional package, not of `@ax-llm/ax`.
+The native client uses the [AWS SDK credential chain](https://github.com/ax-llm/ax/blob/25.6.14/src/aws-bedrock/README.md#authentication). GPT requests use `gptRegion` (default `us-west-2`) and `gptFallbackRegions` (default `['us-east-1']`), not the `region` and `fallbackRegions` in the Claude example. Confirm model entitlement for the AWS account and configured regions. The AWS SDK is a dependency of the optional package, not of `@ax-llm/ax`.
 
-Claude models advertise native functions, streaming, image/document input, prompt-cache breakpoints, and model-specific thinking modes. The native GPT-6 family advertises native tools, image input, streaming, and reasoning. GPT-6.2 Sol (`AxAIBedrockModel.Gpt62Sol`, `us.openai.gpt-6.2-sol`), GPT-6.2 Astra (`Gpt62Astra`, `us.openai.gpt-6.2-astra`), and GPT-6.3 Astra (`Gpt63Astra`, `us.openai.gpt-6.3-astra`) advertise the Standard tier and `['native', 'function']` structured-output modes. Query `bedrock.getFeatures(model)` for the exact model; these capabilities do not carry over to the `amazon-bedrock` Chat profile. See the [model IDs](https://github.com/ax-llm/ax/blob/25.6.8/src/aws-bedrock/types.ts) and [capability catalog](https://github.com/ax-llm/ax/blob/25.6.8/src/aws-bedrock/info.ts).
+Claude models advertise native functions, streaming, image/document input, prompt-cache breakpoints, and model-specific thinking modes. The native GPT-6 family advertises native tools, image input, streaming, and reasoning. GPT-6.2 Sol (`AxAIBedrockModel.Gpt62Sol`, `us.openai.gpt-6.2-sol`), GPT-6.2 Astra (`Gpt62Astra`, `us.openai.gpt-6.2-astra`), and GPT-6.3 Astra (`Gpt63Astra`, `us.openai.gpt-6.3-astra`) advertise the Standard tier and `['native', 'function']` structured-output modes. Query `bedrock.getFeatures(model)` for the exact model; these capabilities do not carry over to the `amazon-bedrock` Chat profile. See the [model IDs](https://github.com/ax-llm/ax/blob/25.6.14/src/aws-bedrock/types.ts) and [capability catalog](https://github.com/ax-llm/ax/blob/25.6.14/src/aws-bedrock/info.ts).
 
-For strict JSON Schema with reasoning on GPT-6.3 Astra, choose `AxAIBedrockModel.Gpt63Astra` and call `chat()` with `responseFormat: { type: 'json_schema', schema }` and the option `stream: false`. Require every property in the object schema and set `additionalProperties: false`; no function tool is needed. Ax sets the Converse schema in `outputConfig.textFormat` and adds `text.format.strict: true` to `additionalModelRequestFields` without overwriting `reasoning.effort`. It does not send OpenAI `response_format`. The catalog lists ceilings of 1,050,000 context tokens and 130,000 output tokens. See the [tagged GPT-6.3 Astra example](https://github.com/ax-llm/ax/blob/25.6.8/src/examples/typescript/generation/aws-bedrock-gpt-63-astra.ts).
+For strict JSON Schema with reasoning on GPT-6.3 Astra, choose `AxAIBedrockModel.Gpt63Astra` and call `chat()` with `responseFormat: { type: 'json_schema', schema }` and the option `stream: false`. Require every property in the object schema and set `additionalProperties: false`; no function tool is needed. Ax sets the Converse schema in `outputConfig.textFormat` and adds `text.format.strict: true` to `additionalModelRequestFields` without overwriting `reasoning.effort`. It does not send OpenAI `response_format`. The catalog lists ceilings of 1,050,000 context tokens and 130,000 output tokens. See the [tagged GPT-6.3 Astra example](https://github.com/ax-llm/ax/blob/25.6.14/src/examples/typescript/generation/aws-bedrock-gpt-63-astra.ts).
 
-Native Converse omits `toolConfig` for `functionCall: 'none'` or no functions. With functions, it maps default/`'auto'` to `{ auto: {} }`, `'required'` to `{ any: {} }`, and a named choice to `{ tool: { name } }`. Keep these wire rules separate from Responses and the `amazon-bedrock` Chat profile. See the [tagged Converse mapper](https://github.com/ax-llm/ax/blob/25.6.8/src/aws-bedrock/api.ts).
+Native Converse omits `toolConfig` for `functionCall: 'none'` or no functions. With functions, it maps default/`'auto'` to `{ auto: {} }`, `'required'` to `{ any: {} }`, and a named choice to `{ tool: { name } }`. Keep these wire rules separate from Responses and the `amazon-bedrock` Chat profile. See the [tagged Converse mapper](https://github.com/ax-llm/ax/blob/25.6.14/src/aws-bedrock/api.ts).
 
 In the separate AWS package, `AxAIBedrockModel.ClaudeHaiku55` is `us.anthropic.claude-haiku-5-5`. Haiku 5.5 uses adaptive thinking by default but permits `thinkingTokenBudget: 'none'`. It omits `temperature` and `topP` even with thinking disabled, and advertises both native and function structured-output modes (`['native', 'function']`). This applies to the native AWS client, not to generated packages or other profiles.
 
@@ -946,11 +991,11 @@ const result = await generateText({
 });
 ```
 
-The [integration examples](../examples/34-vercel.ts) run under Bun with `@ax-llm/ax-ai-sdk-provider@25.6.6` and `ai@7.1.1`. Both packages publish `engines.node: ">=22"`; that metadata applies to Node, and these Bun fixtures do not require a Node runtime. Keep their shared provider types coherent; the example package pins `@ai-sdk/provider@4.0.40` and `@ai-sdk/provider-utils@5.0.88` through overrides.
+Use `@ax-llm/ax-ai-sdk-provider@25.6.14` with Ax `25.6.14`. The [integration examples](../examples/34-vercel.ts) use Bun and `ai@7.1.1`. Both the adapter and `ai` publish `engines.node: ">=22"`; the Bun fixtures do not require a Node runtime. Keep their shared provider types coherent; the example package pins `@ai-sdk/provider@4.0.40` and `@ai-sdk/provider-utils@5.0.88` through overrides.
 
-`AxAIProvider` does not forward `abortSignal`, `providerOptions`, `responseFormat`, or Vercel sampling fields to Ax chat. Vercel typed-output validation is client-side, not native schema enforcement. See the [25.6.6 adapter source](https://github.com/ax-llm/ax/blob/25.6.6/src/aisdk/provider.ts). The fixtures use actual adapter and SDK code with scripted model I/O.
+`AxAIProvider` does not forward `abortSignal`, `providerOptions`, `responseFormat`, or effective Vercel sampling settings to Ax chat. Vercel typed-output validation is client-side, not native schema enforcement. See the [25.6.14 adapter source](https://github.com/ax-llm/ax/blob/25.6.14/src/aisdk/provider.ts). The fixtures use actual adapter and SDK code with scripted model I/O.
 
-`AxAgentProvider.parameters` converts the agent's function input schema to Zod without invoking the agent or updating messages. The [converter](https://github.com/ax-llm/ax/blob/25.6.6/src/aisdk/util.ts) handles strings, numbers, booleans, arrays and objects; it is not a general JSON Schema validator. See [`34-vercel/agent-parameters`](../examples/34-vercel.ts) for nested required and optional fields. Bound request size in the host before parsing untrusted input.
+`AxAgentProvider.parameters` converts the agent's function input schema to Zod without invoking the agent or updating messages. The [converter](https://github.com/ax-llm/ax/blob/25.6.14/src/aisdk/util.ts) handles strings, numbers, booleans, arrays and objects; it is not a general JSON Schema validator. See [`34-vercel/agent-parameters`](../examples/34-vercel.ts) for nested required and optional fields. Bound request size in the host before parsing untrusted input.
 
 ## MCP transport and event ingestion
 

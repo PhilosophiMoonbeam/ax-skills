@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import {
   type AxAgentActorTurnCallback,
+  type AxAgentContextEvent,
   type AxAgentMemoryResult,
   type AxAgentSkillResult,
+  type AxAITypesafeRequest,
   type AxChatRequest,
   type AxChatResponse,
   AxJSRuntime,
   agent,
+  ai,
   f,
   fn,
 } from '@ax-llm/ax';
@@ -581,6 +584,163 @@ export const examples: readonly Example[] = [
           usable.map(({ name }) => name),
         );
         return { loaded };
+      } finally {
+        worker.stop();
+      }
+    },
+  },
+  {
+    id: '14-memory-skills/optional-context-selection',
+    title: 'Preload release context without running a tool or replacing a preset',
+    features: [
+      'decisionOptions preload',
+      'context_selection',
+      'loaded/used IDs',
+      'discover skills',
+    ],
+    modes: ['offline'],
+    async run(ctx) {
+      const task = 'May we ship tomorrow?';
+      const privateRecords = 'PRIVATE_RELEASE_RECORDS';
+      const gate = {
+        id: 'skill:release-gate',
+        name: 'Release gate',
+        description: 'Approval checklist before publication',
+        content: 'Check signer approval before proposing a deployment.',
+      };
+      const appendix = {
+        id: 'skill:escalation',
+        name: 'Escalation appendix',
+        content: 'ESCALATION_APPENDIX '.repeat(125),
+      };
+      const preset = {
+        id: 'skill:guardrail',
+        name: 'Proposal only',
+        content: 'Never report a live deployment from a proposal.',
+      };
+      const memory = {
+        id: 'mem:window',
+        content: `${'Tuesday 14:00 UTC.'.padEnd(200)}PRIVATE_MEMORY_TAIL`,
+      };
+      const decisionRequests: AxAITypesafeRequest[] = [];
+      // Script a semantic match for "ship" without any token overlap.
+      // The real adapter serializes the request; fetch never contacts a provider.
+      const selector = ai({
+        name: 'typesafe',
+        apiKey: 'isolated-fixture-not-a-secret',
+        options: {
+          fetch: async (input, init) => {
+            const request = (await new Request(input, init).json()) as AxAITypesafeRequest;
+            decisionRequests.push(request);
+            return Response.json({
+              model: 'jev-fixture',
+              answers: Object.fromEntries(
+                Object.keys(request.questions).map((name) => [name, { type: 'noul', noul: 0.99 }]),
+              ),
+              usage: { input_tokens: 10, output_tokens: 2 },
+            });
+          },
+        },
+      });
+      const selected: Extract<AxAgentContextEvent, { kind: 'context_selection' }>[] = [];
+      const loadedSkills: string[] = [];
+      const loadedMemories: string[] = [];
+      const usedSkills: string[] = [];
+      const usedMemories: string[] = [];
+      const plans: string[] = [];
+      const worker = agent('task:string, records:string -> answer:string', {
+        contextFields: ['records'],
+        runtime: new AxJSRuntime(),
+        directResponse: 'off',
+        decisionOptions: { ai: selector },
+        maxRuntimeChars: 2_000,
+        maxTurns: 3,
+        functionDiscovery: true,
+        functions: [planTool(plans)],
+        skills: [preset],
+        skillsCatalog: [gate, appendix, { ...preset, content: 'UNAPPROVED_CATALOG_GUIDE' }],
+        memoriesCatalog: [memory],
+        onContextEvent: (event) => {
+          if (event.kind === 'context_selection') selected.push(event);
+        },
+        onLoadedSkills: (items) => {
+          loadedSkills.push(...items.map(({ id, name }) => id ?? name));
+        },
+        onLoadedMemories: (items) => {
+          loadedMemories.push(...items.map(({ id }) => id));
+        },
+        onUsedSkills: (items) => {
+          usedSkills.push(...items.map(({ id }) => id));
+        },
+        onUsedMemories: (items) => {
+          usedMemories.push(...items.map(({ id }) => id));
+        },
+      });
+      const responses = [
+        code(`
+          try {
+            await ops.plan({ window: "Tuesday 14:00 UTC" });
+          } catch (error) {
+            if (!String(error).includes("this context stage cannot run tools")) throw error;
+            await final("Check release approval and the escalation appendix", {});
+          }
+          throw new Error("Preloaded tool must not be callable by the distiller");
+        `),
+        code('await discover({ skills: ["escalation"] })'),
+        code(
+          'await used("skill:release-gate", "signer approval"); await final("Report the approval requirement", {})',
+        ),
+        answer('Check signer approval before proposing a deployment.'),
+      ];
+      const model = scriptedAI(
+        (request, index) => {
+          const prompt = JSON.stringify(request.chatPrompt);
+          if (index < 2) {
+            assert.ok(prompt.includes(gate.content));
+            assert.ok(prompt.includes('PRIVATE_MEMORY_TAIL'));
+            assert.ok(prompt.includes('Create an in-memory deployment proposal'));
+            assert.ok(!prompt.includes('ESCALATION_APPENDIX'));
+            assert.deepEqual(loadedSkills, [gate.id]);
+            assert.deepEqual(loadedMemories, [memory.id]);
+            assert.deepEqual(usedSkills, []);
+            assert.deepEqual(plans, []);
+          }
+          if (index === 1) assert.ok(prompt.includes(preset.content));
+          if (index === 2) assert.ok(prompt.includes('ESCALATION_APPENDIX'));
+          const response = responses[index];
+          assert.ok(response, 'Unexpected extra request');
+          return response;
+        },
+        { structuredOutputs: true },
+      );
+      try {
+        await worker.forward(model, { task, records: privateRecords }, options(ctx));
+        assert.equal(decisionRequests.length, 1);
+        const state = JSON.stringify(decisionRequests[0]?.state);
+        assert.ok(state.includes(task) && state.includes(gate.description));
+        assert.match(state, /Tuesday 14:00 UTC/);
+        assert.doesNotMatch(
+          state,
+          /PRIVATE_RELEASE_RECORDS|Check signer approval|ESCALATION_APPENDIX|PRIVATE_MEMORY_TAIL|skill:guardrail/,
+        );
+        assert.deepEqual(selected, [
+          {
+            kind: 'context_selection',
+            stage: 'distiller',
+            turn: 1,
+            outcome: 'selected',
+            candidates: 4,
+            skills: [gate.id],
+            memories: [memory.id],
+            namespaces: ['ops'],
+            tools: ['ops.plan'],
+          },
+        ]);
+        assert.deepEqual(loadedSkills, [gate.id, appendix.id]);
+        assert.deepEqual(usedSkills, [gate.id]);
+        assert.deepEqual(usedMemories, []);
+        assert.deepEqual(plans, []);
+        return { selected, loadedSkills, loadedMemories, usedSkills, usedMemories, plans };
       } finally {
         worker.stop();
       }

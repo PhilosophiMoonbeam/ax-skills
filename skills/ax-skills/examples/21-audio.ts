@@ -3,6 +3,7 @@ import {
   AxAIGoogleGeminiModel,
   type AxChatRequest,
   type AxChatResponse,
+  AxExecutionDeniedError,
   AxJSRuntime,
   AxMediaNotSupportedError,
   AxMockAIService,
@@ -10,6 +11,7 @@ import {
   ai,
   ax,
   axAIOpenAIAudioDefaultConfig,
+  axGlobals,
 } from '@ax-llm/ax';
 import { type Example, options } from './support.ts';
 
@@ -42,7 +44,7 @@ function chat(content: string): AxChatResponse {
 export const examples: readonly Example[] = [
   {
     id: '21-audio/batch-provider-boundaries',
-    title: 'Respect Mistral voice mapping and OpenAI transcription response formats',
+    title: 'Respect Mistral voice mapping and default OpenAI transcription to gpt-transcribe',
     features: [
       'mistral-speak',
       'voice_id',
@@ -72,27 +74,33 @@ export const examples: readonly Example[] = [
       );
       assert.equal(spoken.transcript, 'Your parcel is ready.');
       assert.equal(spoken.data, wav.toString('base64'));
+      const formats: string[] = [];
       const openai = ai({
         name: 'openai',
         apiKey: 'fixture-not-a-key',
         options: {
-          fetch: async (_url, init) => {
+          fetch: async (url, init) => {
+            assert.ok(String(url).endsWith('/audio/transcriptions'));
             assert.ok(init?.body instanceof FormData);
             assert.equal(init.body.get('model'), 'gpt-transcribe');
-            assert.equal(init.body.get('response_format'), 'text');
-            return new Response('Parcel ready.', { headers: { 'content-type': 'text/plain' } });
+            const format = init.body.get('response_format');
+            assert.ok(format === 'json' || format === 'text');
+            formats.push(format);
+            return format === 'json'
+              ? json({ text: 'Parcel ready.' })
+              : new Response('Parcel ready.', { headers: { 'content-type': 'text/plain' } });
           },
         },
       });
+      const audio = { data: spoken.data, format: 'wav' } as const;
+      const defaultTranscript = await openai.transcribe({ audio }, { abortSignal: ctx.signal });
       const heard = await openai.transcribe(
-        {
-          model: 'gpt-transcribe',
-          responseFormat: 'text',
-          audio: { data: spoken.data, format: 'wav' },
-        },
+        { responseFormat: 'text', audio },
         { abortSignal: ctx.signal },
       );
+      assert.equal(defaultTranscript.text, 'Parcel ready.');
       assert.equal(heard.text, 'Parcel ready.');
+      assert.deepEqual(formats, ['json', 'text']);
       const unsupported = ai({ name: 'anthropic', apiKey: 'fixture-not-a-key' });
       await assert.rejects(
         () => unsupported.transcribe({ audio: { data: spoken.data, format: 'wav' } }),
@@ -113,7 +121,7 @@ export const examples: readonly Example[] = [
   },
   {
     id: '21-audio/batch-openai',
-    title: 'Choose batch STT and TTS for independent artifacts',
+    title: 'Pin explicit legacy batch models for multipart STT and raw PCM speech',
     features: ['transcribe', 'speak', 'multipart', 'pcm16', 'batch-artifact'],
     modes: ['offline'],
     async run(ctx) {
@@ -139,6 +147,7 @@ export const examples: readonly Example[] = [
         }
         assert.ok(String(url).endsWith('/audio/speech'));
         const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        assert.equal(body.model, 'gpt-4o-mini-tts');
         assert.equal(body.input, 'Ship order seven.');
         assert.equal(body.voice, 'alloy');
         assert.equal(body.response_format, 'pcm'); // Ax pcm16 -> OpenAI pcm.
@@ -175,6 +184,109 @@ export const examples: readonly Example[] = [
         proof: 'SDK multipart and binary mapping only',
         livePrerequisite: 'OpenAI STT/TTS endpoint permissions and actual spoken input',
       };
+    },
+  },
+  {
+    id: '21-audio/batch-openai-speech-selection',
+    title: 'Select Realtime or HTTP for batch speech and distinguish admission from transport',
+    features: ['speak', 'gpt-realtime-2.1-mini', 'gpt-audio-1.5', 'WAV', 'beforeExecution'],
+    modes: ['offline'],
+    async run(ctx) {
+      const pcm = silentWav().subarray(44).toString('base64');
+      const httpRequests: Record<string, unknown>[] = [];
+      const socketFrames: Record<string, unknown>[] = [];
+      const admitted: string[] = [];
+      const unexpectedFetch: typeof fetch = async () => assert.fail('Denied before transport');
+      class SpeechSocket extends EventTarget {
+        constructor(url: string, options?: { headers?: Record<string, string> }) {
+          super();
+          assert.equal(url, 'wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1-mini');
+          assert.equal(
+            new Headers(options?.headers).get('authorization'),
+            'Bearer fixture-not-a-key',
+          );
+          queueMicrotask(() => this.dispatchEvent(new Event('open')));
+        }
+
+        send(data: string) {
+          const frame = JSON.parse(data) as Record<string, unknown>;
+          socketFrames.push(frame);
+          if (frame.type === 'session.update') this.receive({ type: 'session.updated' });
+          if (frame.type === 'response.create') {
+            this.receive({ type: 'response.output_audio.delta', delta: pcm });
+            this.receive({ type: 'response.done', response: { status: 'completed' } });
+          }
+        }
+
+        receive(frame: object) {
+          queueMicrotask(() => {
+            this.dispatchEvent(new MessageEvent('message', { data: JSON.stringify(frame) }));
+          });
+        }
+
+        close() {
+          this.dispatchEvent(new Event('close'));
+        }
+      }
+      const openai = ai({
+        name: 'openai',
+        apiKey: 'fixture-not-a-key',
+        options: {
+          fetch: async (url, init) => {
+            assert.equal(String(url), 'https://api.openai.com/v1/chat/completions');
+            const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+            httpRequests.push(body);
+            return json({ choices: [{ message: { audio: { data: pcm } } }] });
+          },
+        },
+      });
+      const gemini = ai({ name: 'google-gemini', apiKey: 'fixture-not-a-key' });
+      const previousGuard = axGlobals.beforeExecution;
+      try {
+        axGlobals.beforeExecution = (event) => {
+          admitted.push(event.operation);
+          return false;
+        };
+        const call = { abortSignal: ctx.signal, webSocket: SpeechSocket, timeout: 1_000 };
+        const text = 'Parcel ready.';
+        const defaultSpeech = await openai.speak({ text }, call);
+        assert.equal(httpRequests.length, 0);
+        assert.equal(defaultSpeech.format, 'wav');
+        assert.equal(defaultSpeech.sampleRate, 24_000);
+        assert.equal(defaultSpeech.channels, 1);
+        assert.deepEqual(Buffer.from(defaultSpeech.data, 'base64'), silentWav());
+        assert.deepEqual(
+          socketFrames.map((frame) => frame.type),
+          ['session.update', 'conversation.item.create', 'response.create'],
+        );
+        assert.match(JSON.stringify(socketFrames[0]), /"voice":"alloy"/);
+
+        const mp3 = await openai.speak({ text, format: 'mp3' }, call);
+        const wav = await openai.speak({ text, voice: 'nova' }, call);
+        assert.deepEqual([mp3.format, wav.format], ['mp3', 'wav']);
+        assert.deepEqual(
+          httpRequests.map(({ model, audio }) => ({ model, audio })),
+          [
+            { model: 'gpt-audio-1.5', audio: { voice: 'alloy', format: 'mp3' } },
+            { model: 'gpt-audio-1.5', audio: { voice: 'nova', format: 'wav' } },
+          ],
+        );
+        assert.equal(socketFrames.length, 3);
+        assert.deepEqual(
+          admitted,
+          [],
+          'Neither OpenAI batch speech route reaches the global guard',
+        );
+
+        await assert.rejects(
+          () => gemini.speak({ text }, { fetch: unexpectedFetch, abortSignal: ctx.signal }),
+          AxExecutionDeniedError,
+        );
+        assert.deepEqual(admitted, ['speak']);
+        return { selection: [defaultSpeech.format, mp3.format, wav.format], guardChecks: admitted };
+      } finally {
+        axGlobals.beforeExecution = previousGuard;
+      }
     },
   },
   {

@@ -124,7 +124,9 @@ export const examples: readonly Example[] = [
     ],
     modes: ['offline'],
     async run(ctx) {
-      const skuSchema = z.string().regex(/^SKU-\d$/, 'SKU must use SKU-digit format');
+      const skuSchema = z
+        .string()
+        .refine((sku) => /^SKU-\d$/.test(sku), 'SKU must use SKU-digit format');
       const noteSchema = z.string().optional();
       const idsSchema = z.array(z.string());
       const reads: { sku: string; quantity: number; note: string | undefined }[] = [];
@@ -135,8 +137,8 @@ export const examples: readonly Example[] = [
         .arg('note', noteSchema)
         .returnsField('itemIds', idsSchema)
         .handler(async ({ sku, quantity, note }) => {
-          // Tool builders publish schemas, but do not wrap handlers with the
-          // original validators. Validate untrusted model arguments on the host.
+          // AxGen checks the published JSON Schema before dispatch. The host
+          // still enforces refinements that the published schema cannot express.
           const checkedSku: string = skuSchema.parse(sku);
           const checkedNote: string | undefined = noteSchema.parse(note);
           reads.push({ sku: checkedSku, quantity, note: checkedNote });

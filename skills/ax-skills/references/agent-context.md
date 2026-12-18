@@ -1,6 +1,6 @@
 # AxAgent Context Tool Selection
 
-Use this decision guide when choosing a context feature, distinguishing `contextMap` from `contextPolicy` or memory, or designing long-context agents. Select the tool, then use the implementation reference. Source API snapshot: `@ax-llm/ax` 25.6.6.
+Choose a context mechanism here, then read only its implementation reference. Source API snapshot: `@ax-llm/ax` 25.6.14.
 
 ## Select by Need and Scope
 
@@ -14,6 +14,7 @@ Use this decision guide when choosing a context feature, distinguishing `context
 | Tune prompts, instructions, or demonstrations offline | Instruction text | A program; offline | `agent.optimize(...)` (GEPA) | [Agent optimization](agent-optimize.md) |
 | Retrieve task-relevant facts or guides | Retrieval | On demand; memories are per run, loaded skills can persist | `recall(...)` / `discover({ skills })` | [Memory and runtime skills](agent-memory-skills.md#retrieval-defaults-and-stage-ownership) |
 | Apply loaded facts or preferences in the final answer | Responder memory | Loaded memories in this run; off by default | `responderMemories: true` | [Responder memories](agent-memory-skills.md#responder-memories) |
+| Preload relevant context or rerank advisory discovery hints | Optional decision selector | Explicit opt-in; adds decision calls and can send task snippets and catalog metadata to a separate service. It changes neither topology nor tool authority. | `decisionOptions` | [Optional context selection](agent-memory-skills.md#optional-context-selection) |
 
 ## Defaults
 

@@ -1,6 +1,6 @@
 # AxAgent Observability
 
-Use for execution admission, runtime visibility, usage accounting, progress, callbacks, logs, and traces in `@ax-llm/ax`. Source API snapshot: 25.6.6. See [agent authoring](agent.md), [RLM execution and replay](agent-rlm.md), and [memory and skills](agent-memory-skills.md).
+Use for execution admission, runtime visibility, usage accounting, progress, callbacks, logs, and traces in `@ax-llm/ax`. Source API snapshot: 25.6.14. See [agent authoring](agent.md), [RLM execution and replay](agent-rlm.md), and [memory and skills](agent-memory-skills.md).
 
 ## Choose the smallest hook
 
@@ -9,7 +9,7 @@ Use for execution admission, runtime visibility, usage accounting, progress, cal
 | Allow or deny work before it starts | [`axGlobals.beforeExecution`](#global-execution-guard) |
 | Development prompt/runtime trace | `debug: true` |
 | Structured per-turn submitted code, runtime result, observation/replay output, provider thoughts, actor stage | `actorTurnCallback` |
-| Context pressure and compaction | `onContextEvent` |
+| Context selection, relevance hints, prompt pressure, and compaction | [`onContextEvent`](#context-event-observability) |
 | Actor-emitted real-time task progress | `agentStatusCallback` |
 | Calls that reach a host runtime binding, before handler execution | `onFunctionCall` |
 | Model prompts/responses after a run | `getChatLog()` |
@@ -232,22 +232,25 @@ const supportAgent = agent('query:string -> answer:string', {
 
 ## Context event observability
 
-`onContextEvent` reports prompt pressure and compaction for logs, evals, and dashboards; it does not directly change model behavior.
+`onContextEvent` observes context management; it does not directly change model behavior.
 
 | Event | Meaning/payload |
 | --- | --- |
+| `context_selection` | [Preload mode](agent-memory-skills.md#optional-context-selection): `stage`, `turn`, candidate count `candidates`, and preloaded IDs in `skills`, `memories`, `namespaces`, and `tools` (qualified names). `outcome`: `selected` loaded something; `unneeded` loaded nothing (including no approved item that fit); `unavailable` the attempt failed without a terminal error; `budget` no shared subquery slot was available. |
 | `budget_check` | Character-based pressure before an actor turn; detailed metrics stay out of the actor prompt |
 | `checkpoint_created`, `checkpoint_cleared` | Lifecycle, covered turns, reason |
 | `tombstone_created` | Compact resolved-error summary creation |
 | `action_compacted` | An action rendered in less space in replay; `stage`, action `turn`, `mode: 'distill' \| 'compact'`, `reason`, `originalChars`, `renderedChars`. `mode: 'compact'` with `reason: 'older_observation'` describes an older paused observation replayed as an excerpt, not tool-result deletion or a new call. |
-| `relevance_ranking` | Once per ranked domain per forward when `relevanceRanking` is enabled; `domain: 'modules' \| 'skills' \| 'memories'`, most-relevant-first `shortlist: { id, score }[]`, `suppressed` true if the low-confidence guard emitted no hint |
+| `relevance_ranking` | Local or decision-ranked hints, once per ranked domain per forward: `stage`, `domain: 'modules' \| 'skills' \| 'memories'`, `taskChars`, surfaced `shortlist: { id, score }[]`, and `suppressed` when the shortlist is empty |
 | `field_auto_promoted` | Once per field/run when `autoUpgrade` keeps an oversized undeclared input runtime-only; `fieldName`, `originalChars`, `promptPreviewChars` (undefined if no inline preview was kept) |
 
-Measure advisory-hint usefulness by joining each forward's `relevance_ranking.shortlist` IDs to subsequent loads: modules use internal `discover` calls (`onFunctionCall`, `kind: 'internal'`, `name: 'discover'`, `args.request`) plus module parts of external `qualifiedName`s; skills use `onLoadedSkills` / `used(id)`; memories use `onLoadedMemories` / `used(id)`.
+Preload mode emits no selection event if there is no task text or no candidate. Cancellation and execution denial are not fallback outcomes. Selection events omit task text and bodies, but IDs may be sensitive. A `selected` event is not a dispatch or use record.
+
+Join `relevance_ranking.shortlist` or `context_selection` IDs per run with `onLoadedSkills` / `onLoadedMemories` and separately with `onUsedSkills` / `onUsedMemories`. For tools, distinguish internal `discover` requests (`args.request`) from external `onFunctionCall` bindings and host receipts. None of these streams alone measures answer quality.
 
 Prompt `contextPressure` is intentionally only `ok`, `watch`, or `critical` plus one short instruction. Character-based metrics are provider-neutral; read the callback rather than scraping actor prompts. Compaction events describe replay rendering, not a once-per-action audit log. `onContextEvent` is fail-open; do not treat it as a durable trace. See [RLM Context Policy Presets](agent-rlm.md#context-policy-presets) for behavior configuration.
 
-See the [context event types](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/agent/contextEvents.ts) and [actor turn implementation](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/agent/agentInternal/actorLoopTurn.ts).
+See the [context event types](https://github.com/ax-llm/ax/blob/25.6.14/src/ax/agent/contextEvents.ts) and [actor turn implementation](https://github.com/ax-llm/ax/blob/25.6.14/src/ax/agent/agentInternal/actorLoopTurn.ts).
 
 ```typescript
 const supportAgent = agent('query:string -> answer:string', {
@@ -355,7 +358,7 @@ type AxChatLogEntry = {
 
 ### Usage and trace access
 
-`getUsage()` splits actor/responder usage. Each array contains an `AxProgramUsage` entry per model/run, merged by `(ai, model)`. `getStagedUsage()` splits pipeline stages: `ctx` has only distiller actor; `task` has executor actor plus responder. `getTraces()` returns pipeline Ax program traces rather than chat messages or token summaries. `resetUsage()` resets actor and responder together.
+`getUsage()` splits actor/responder usage. `getStagedUsage()` splits pipeline stages: `ctx` has distiller actor usage; `task` has executor actor and responder usage. Reported [context decision](agent-memory-skills.md#optional-context-selection) usage belongs to the actor stage that made the decision, not the responder. Use [`axGlobals.onUsage`](#centralized-usage-observer) for centralized reported usage rather than counting context events. `getTraces()` returns program traces, not chat messages or token summaries. `resetUsage()` resets actor and responder usage together.
 
 ```typescript
 const usage = myAgent.getUsage();

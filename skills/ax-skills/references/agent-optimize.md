@@ -1,8 +1,23 @@
 # AxAgent Optimization and Evaluation
 
-Use for `agent.optimize(...)`, task datasets, judge options, optimization targets, evaluation semantics, delegation tuning, and saved `optimizedProgram` artifacts in `@ax-llm/ax`. Source API snapshot: 25.6.6. Configure a runnable agent first; see [agent authoring](agent.md). Generic `ax(...)`/`flow(...)` tuning with top-level `optimize(program, train, metric, options)` belongs in [GEPA](gepa.md), not this agent workflow. Keep examples short and copyable; repeat general agent guidance only when needed.
+Use for `agent.optimize(...)` instruction and demo tuning and for top-level `optimize(agent, options)` execution search in `@ax-llm/ax`. Source API snapshot: 25.6.14. Configure a runnable agent first; see [agent authoring](agent.md). The four-argument `optimize(program, train, metric, options)` tunes generic programs; see [GEPA](gepa.md).
 
 `agent.optimize(...)` changes exposed program components and can supply inference demos; it does not update weights. For backend SFT or RL, use [Training](train.md). A training `stages` selector routes model calls; the optimization `target` selects program components. For recurring feedback that should become reusable guidance rather than a model update, use [Playbooks](playbook.md).
+
+## Execution search
+
+In TypeScript, import `optimize` for execution policy search: `await optimize(assistant, executionOptions)` compares stage assignments and explicitly allowed policies. It returns a recommended `plan` only after validation and does not install it. Use `assistant.optimize(tasks, options)` to tune instructions and demos and obtain an `optimizedProgram` instead. See [Flow execution search](flow.md#execution-search) for the shared options, budgets, and artifact bindings.
+
+- Supply `createProgram: (input) => createIsolatedAgent(input)` even for stateless agents. Create a fresh agent and a fresh tool sandbox for each example under each policy, including the current-policy baseline. `replaySafe: true` declares that evaluation uses read-only, simulated, or resettable effects; it does not make live actions safe to repeat. Keep declared `examples` and `validationExamples` disjoint by input and ID. Validation checks the selected policy against the baseline; do not use those cases to select candidates.
+- Inspect `assistant.getExecutionPlan({ detail: true })` before setting `paths`, for example `paths: ['root/responder']`. The stage paths are `root/distiller`, `root/executor`, and `root/responder`. Search leaves pinned stage services and model keys fixed. Use `constraints.requiredPaths` for stages that must run, such as `['root/executor']` when the executor must fetch evidence. A direct response can otherwise skip it.
+- In `metric(prediction, example, reports)`, score the final output against `example.expected` and verify required actions and forbidden effects in the sandbox. Stage reports establish which routes ran, not which tool effects committed. Use handler-issued receipts and authoritative state, not attempted calls or the answer's account of them. Use hard quality constraints for must-pass cases; include decision calls and retries when comparing cost or latency.
+- To measure discovery variants, supply one `decisionModel` and `contextModes: ['rank', 'preload']` on an agent without a pinned constructor decision service. Compare against the unchanged discovery policy with the same quality and effect checks. The constructor's `decisionOptions: { ai, mode }` controls [discovery hints](agent-context.md), not managed execution routing or final verification.
+- The execution binding `decisionModel` can also serve `routing: { path, query, when, minProbability }` and `verification: { evidence, checks, minProbability, onFailure: 'reject' }`. `query(input)` and `evidence(input, output)` send only developer-selected text; key `when` by allowed names in `models` for one unpinned path. An inconclusive routing decision keeps the original assignment. Verification checks the final draft and does not approve earlier tool effects. Only for repeatable stateless work, `onFailure: 'escalate', replaySafe: true` can run the original policy once and check its output again.
+- For genuinely stateless, read-only requests without required stages or pinned stages, `specialize: { stateless: true, minSupport: 2, maxDemos: 4 }` can propose a generator from successful cases sharing a stage trajectory. Supply independent `specializationExamples`, omit `paths`, and pass `escalation: { replaySafe: true, accept }`, where `accept(input, output)` guards the draft before release and rejection falls back to the original agent. Keep `result.demos` private and bind them separately as `demos` when applying the plan.
+- For a narrower bypass, `rewrites: { skipDistiller: { stateless: true } }` requires `canSkipDistiller` in the detailed plan, no declared context fields, and an unpinned, non-required distiller. If `paths` is set it must include the distiller. A stateless flag does not change stateful work. Do not use bypass or draft retry to skip or replay required actions, approvals, writes, or continuations.
+- Apply a validated plan explicitly with `axApplyExecutionPlan(assistant, result.plan, bindings)` after checking that `result.plan` exists. Keep the original policy and its bindings available; roll back by using the original agent or the previous validated wrapper. Record the revision, model bindings, partitions, scoring and sandbox setup so comparisons are repeatable. Revalidate when the graph, tools, models, or guards change.
+
+[`24-agent-optimize/execution-receipt-gate`](../examples/24-agent-optimize.ts) compares scripted responder assignments. It rejects an answer that overstates stock despite costing less than the baseline, requires exactly one read receipt and no reservation, and validates and applies the correct assignment on held-out input. The prices are fixture values, not benchmark results.
 
 ## Defaults and target selection
 
@@ -161,29 +176,7 @@ A [global execution guard](agent-observability.md#global-execution-guard) can de
 
 For model cost, use observed provider usage rather than action counts: a cutoff re-ask can spend another model request without adding an action-log turn. In the two-actor pipeline `prediction.turnCount` is the executor action-log count when the executor runs, otherwise the distiller's; it is not the total provider request count. See [usage and traces](agent-observability.md#chat-logs-usage-and-traces).
 
-```typescript
-const result = await assistant.optimize(tasks, {
-  target: 'actor',
-  metric: ({ prediction, example }) => {
-    if (prediction.completionType !== 'final' || !prediction.output) {
-      return 0;
-    }
-
-    let score = 0;
-    if (prediction.output.answer.includes('Jim')) score += 0.4;
-    // Score the recorded attempt here, not whether the email was sent.
-    if (
-      prediction.functionCalls.some(
-        (call) => call.qualifiedName === 'email.sendEmail'
-      )
-    ) {
-      score += 0.4;
-    }
-    if (prediction.turnCount <= 3) score += 0.2;
-    return score;
-  },
-});
-```
+Grade required outcomes before cost. For sandbox email, require a final outcome and exactly one committed delivery receipt for the expected recipient and subject. An attempted call, a failed delivery, or a response that mentions the recipient earns no credit. Use `assistant.optimize(env, options)` with an `environment(...)` when scoring needs fresh tool state and a verifier before teardown; see [Training](train.md). Probe duplicate and failed deliveries with `env.audit` before tuning.
 
 ## Built-in judge pattern
 
@@ -243,7 +236,7 @@ const result = await optimizer.compile(program, train, metric, {
 - Action traces expose qualified MCP/UCP operations, approvals, task transitions, raw protocol errors, and business outcomes to judges/custom metrics.
 - Each rollout starts from clean continuation state; saved `getState()`/`setState(...)` runtime state is not used.
 - During optimize/eval, `askClarification(...)` is a scored outcome, not routed through the responder. Custom metrics receive `prediction.completionType === 'askClarification'`, populated `prediction.clarification`, and absent `prediction.output`.
-- Final outcomes have `prediction.completionType === 'final'` and populated `prediction.output`. This can include [fallback synthesis after the actor exhausts its turn budget](agent-rlm.md#mental-model), not just explicit actor completion; verify required evidence or effects separately.
+- Final outcomes have `prediction.completionType === 'final'` and populated `prediction.output`; verify required evidence and effects separately. An unfinished executor raises `AxAgentTurnLimitError` during evaluation, not a final outcome synthesized by the responder. See [agent runtime](agent-rlm.md#mental-model).
 - Responder targets are usually low-signal for clarification-heavy tasks.
 
 ## Delegation tuning

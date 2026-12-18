@@ -11,6 +11,7 @@ import {
   type AxEventContext,
   type AxEventIngress,
   AxExecutionDeniedError,
+  type AxFlowRunReport,
   type AxGenOut,
   type AxGenReplyContract,
   AxInMemoryEventStore,
@@ -583,54 +584,82 @@ export const examples: readonly Example[] = [
   },
   {
     id: '16-flow/program-cache',
-    title: 'Named programs, demos, application-owned cache and flow tool schema',
-    features: ['flow', 'namedPrograms', 'setDemos', 'cachingFunction', 'toFunction', 'chat-log'],
+    title: 'Project and validate the public result on fresh and cached calls',
+    features: ['flow', 'signature', 'executeFields', 'cachingFunction', 'toFunction', 'onRun'],
     modes: ['offline'],
     async run(ctx) {
       let calls = 0;
       const cache = new Map<string, AxGenOut>();
-      const workflow = flow<{ question: string }, { answer: string }>()
+      const reports: AxFlowRunReport[] = [];
+      const policyTag = 'private-policy-tag';
+      const workflow = flow({
+        signature: 'question:string, policyTag:string -> answer:string, approved:boolean',
+      })
         .node('answerQuestion', 'question:string -> answer:string')
-        .execute('answerQuestion', (state) => ({ question: state.question }))
-        .returns((state) => ({ answer: state.answerQuestionResult.answer }))
-        .description('Answer Question', 'Read-only answer from an explicit question.');
-      const programs = workflow.namedPrograms();
-      assert.ok(programs.some((program) => program.id.endsWith('answerQuestion')));
-      workflow.setDemos([
-        {
-          programId: 'root.answerQuestion',
-          traces: [{ question: 'What is a backup?', answer: 'An independent recovery copy.' }],
-        },
-      ]);
-      const ai = scriptedAI(() => {
+        .executeFields('answerQuestion', { question: 'question' })
+        .returns((state) => ({
+          answer: state.answerQuestionResult.answer,
+          approved: state.policyTag === policyTag && !('debugNote' in state),
+          localNote: state.policyTag,
+        }))
+        .description('Answer Question', 'Read-only answer with an application policy result.');
+      const ai = scriptedAI((request) => {
         calls++;
+        assert.doesNotMatch(JSON.stringify(request.chatPrompt), /private-policy-tag|debugNote/);
         return reply('Answer: A backup is an independent recovery copy.');
       });
       const forwardOptions = {
         ...options(ctx),
+        onRun: (report: AxFlowRunReport) => reports.push(report),
         cachingFunction: async (key: string, value?: AxGenOut): Promise<AxGenOut | undefined> => {
           if (value === undefined) return cache.get(key);
           cache.set(key, value);
           return undefined;
         },
       };
-      const first = await workflow.forward(ai, { question: 'What is a backup?' }, forwardOptions);
+      const input = { question: 'What is a backup?', policyTag, debugNote: 'not a flow input' };
+      const first = await workflow.forward(ai, input, forwardOptions);
+      assert.deepEqual(first, {
+        answer: 'A backup is an independent recovery copy.',
+        approved: true,
+      });
       const chatLogEntries = workflow.getChatLog().length;
       assert.ok(chatLogEntries > 0);
-      const second = await workflow.forward(ai, { question: 'What is a backup?' }, forwardOptions);
-      assert.deepEqual(first, second);
+      const secondInput = { ...input, debugNote: 'changed' };
+      const second = await workflow.forward(ai, secondInput, forwardOptions);
+      assert.deepEqual(second, first);
+      assert.deepEqual(workflow.getChatLog(), []);
+      assert.equal(reports[1]?.status, 'cached');
+      assert.deepEqual(reports[1]?.usage, []);
+
+      assert.deepEqual(
+        await workflow.forward(ai, input, {
+          ...forwardOptions,
+          cachingFunction: () => ({ ...first, localNote: policyTag }),
+        }),
+        first,
+      );
+      await assert.rejects(
+        workflow.forward(ai, input, {
+          ...forwardOptions,
+          cachingFunction: () => ({ answer: first.answer, approved: 'yes' }),
+        }),
+        /approved/i,
+      );
       assert.equal(calls, 1);
+      assert.deepEqual(
+        reports.map(({ status }) => status),
+        ['completed', 'cached', 'cached', 'failed'],
+      );
+      assert.doesNotMatch(JSON.stringify(reports), /private-policy-tag/);
       const tool = workflow.toFunction();
-      assert.ok(tool.name.length > 0 && tool.parameters);
+      assert.deepEqual(Object.keys(tool.parameters?.properties ?? {}), ['question', 'policyTag']);
       return {
         first,
         modelCalls: calls,
-        cacheEntries: cache.size,
-        chatLogEntries,
-        programs: programs.map(({ id }) => id),
-        toolName: tool.name,
+        latestStatuses: reports.map(({ status }) => status),
         boundary:
-          'Volatile cache stores accepted output, not authorization, durability or an exactly-once effect ledger.',
+          'The raw tool schema exposes both declared inputs. Bind trusted policy data in a narrower model-facing tool. A cache hit is not authorization.',
       };
     },
   },
@@ -1055,6 +1084,81 @@ flowchart TD
     },
   },
   {
+    id: '16-flow/mermaid-guarded-decision',
+    title: 'A single Mermaid edge gates a prose node on native decision evidence',
+    features: ['flow', 'mermaid', 'decisionModel', 'onProgress', 'execution-plan'],
+    modes: ['offline'],
+    async run(ctx) {
+      const probabilities = [0.1, 0.9];
+      let decisionCalls = 0;
+      let proseCalls = 0;
+      const decisionModel = ai({
+        name: 'typesafe',
+        apiKey: 'isolated-fixture-not-a-secret',
+        options: {
+          fetch: async (input, init) => {
+            const request = new Request(input, init);
+            assert.equal(new URL(request.url).pathname, '/v1/systemone');
+            const probability = probabilities[decisionCalls++];
+            assert.notEqual(probability, undefined);
+            return Response.json({
+              model: 'jev-fixture',
+              answers: { blocked: { type: 'noul', noul: probability } },
+              usage: { input_tokens: 12, output_tokens: 1 },
+            });
+          },
+        },
+      });
+      const workflow = flow<{ ticket: string }, { responseText?: string }>(
+        `flowchart TD
+  %%ax triage: ticket:string -> blocked:boolean(evidence, refusal return)
+  %%ax draft: ticket:string -> responseText:string
+  triage{blocked} -->|true| draft`,
+        { options: { decisionModel } },
+      );
+      const branch = workflow
+        .getExecutionPlan({ detail: true })
+        .operations?.find(({ kind }) => kind === 'branch');
+      assert.deepEqual(branch?.unhandled, [false, 'refused']);
+      const writer = scriptedAI(
+        () => {
+          proseCalls++;
+          return reply('Response Text: Send the blocked checkout to support.');
+        },
+        { streaming: false },
+      );
+      const visited: string[] = [];
+      const forwardOptions = {
+        ...options(ctx),
+        modelConfig: {},
+        onProgress: ({ path, status, route }: AxFlowRunReport['events'][number]) => {
+          if (status === 'completed') visited.push(`${path}:${route}`);
+        },
+      };
+
+      const unmatched = await workflow.forward(
+        writer,
+        { ticket: 'A payment question' },
+        forwardOptions,
+      );
+      assert.deepEqual(unmatched, {});
+      assert.equal(proseCalls, 0);
+      const matched = await workflow.forward(
+        writer,
+        { ticket: 'Checkout is blocked' },
+        forwardOptions,
+      );
+      assert.deepEqual(matched, { responseText: 'Send the blocked checkout to support.' });
+      assert.deepEqual(visited, [
+        'root/triage:decision',
+        'root/triage:decision',
+        'root/draft:primary',
+      ]);
+      assert.deepEqual([decisionCalls, proseCalls], [2, 1]);
+      return { unmatched, matched, visited, unhandled: branch?.unhandled };
+    },
+  },
+  {
     id: '16-flow/automatic-planning',
     title: 'Auto-parallel read dependencies with a per-node AI override and shared limiter',
     features: ['flow', 'auto-parallel', 'execution-plan', 'dynamic-ai-context', 'rate-limiter'],
@@ -1069,17 +1173,23 @@ flowchart TD
       const workflow = flow<{ releaseNote: string }, { topic: string; impact: string }>()
         .node('classifyTopic', 'releaseNote:string -> topic:class "maintenance, feature"')
         .node('describeImpact', 'releaseNote:string -> impact:string')
-        .execute('classifyTopic', (state) => ({ releaseNote: state.releaseNote }))
+        .executeFields('classifyTopic', { releaseNote: 'releaseNote' })
         .execute('describeImpact', (state) => ({ releaseNote: state.releaseNote }), {
           ai: impactModel,
+          reads: ['releaseNote'],
         })
         .returns((state) => ({
           topic: state.classifyTopicResult.topic,
           impact: state.describeImpactResult.impact,
         }));
-      const plan = workflow.getExecutionPlan();
+      const plan = workflow.getExecutionPlan({ detail: true });
       assert.equal(plan.autoParallelEnabled, true);
-      assert.ok(plan.maxParallelism >= 2);
+      assert.equal(plan.maxParallelism, 2);
+      const [classification, impact] = plan.operations ?? [];
+      assert.deepEqual(classification?.bindings, { releaseNote: 'releaseNote' });
+      assert.equal(classification?.decisionEligible, true);
+      assert.deepEqual(impact?.reads, ['releaseNote']);
+      assert.equal(impact?.pinned, true);
       const result = await workflow.forward(
         topicModel,
         { releaseNote: 'Maintenance: checkout will be unavailable for five minutes.' },
@@ -1670,6 +1780,7 @@ flowchart TD
       const control = runControl();
       const bothStarted = Promise.withResolvers<void>();
       const events: AxRunControlEvent[] = [];
+      const reports: AxFlowRunReport[] = [];
       const unsubscribe = control.onEvent((event) => events.push(event));
       const records = ['root/left', 'root/right'].map((path) => ({
         path,
@@ -1797,6 +1908,7 @@ flowchart TD
           {
             ...options(ctx),
             control,
+            onRun: (report) => reports.push(report),
           },
         );
         // Observe rejection before cancellation; the race exposes early failure
@@ -1846,9 +1958,10 @@ flowchart TD
           ).length,
           0,
         );
-        assert.equal(
-          events.filter((event) => event.type === 'aborted' && event.path === 'root').length,
-          1,
+        assert.ok(events.some((event) => event.type === 'aborted' && event.path === 'root'));
+        assert.deepEqual(
+          reports.map(({ status }) => status),
+          ['aborted'],
         );
         return {
           sessions: records.map(({ path, started, rejected, accepted, submissions, closed }) => ({

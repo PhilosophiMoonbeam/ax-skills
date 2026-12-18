@@ -13,7 +13,7 @@ Use for batch speech-to-text (`ai.transcribe()`), batch text-to-speech (`ai.spea
 
 ## Batch Audio Admission
 
-In TypeScript, Gemini batch `transcribe()` and `speak()` run the [global execution guard](agent-observability.md#global-execution-guard). OpenAI Chat batch methods, batch operations on OpenAI-compatible Chat profiles that support them, and Meta Muse Voice batch transcription bypass those checks. See [`15-observability/attributed-execution-guard`](../examples/15-observability.ts) for an offline guard example, not a provider coverage matrix.
+In TypeScript, Gemini batch `transcribe()` and `speak()` run the [global execution guard](agent-observability.md#global-execution-guard). OpenAI Chat batch methods, batch operations on OpenAI-compatible Chat profiles that support them, and Meta Muse Voice batch transcription bypass those checks. The OpenAI `speak()` override bypasses them whether it selects HTTP or a Realtime WebSocket. See [`21-audio/batch-openai-speech-selection`](../examples/21-audio.ts) for the HTTP/WebSocket boundary and Gemini denial before fetch.
 
 Authenticate the caller in the host and pass trusted attribution to covered methods. For an unguarded route, authorize the actual audio operation in the host before dispatch: before the direct call, or at the speech or transcription service boundary when Ax invokes it internally. If that boundary cannot enforce policy, use a covered route or perform the admitted audio operation separately in the host. Gen or Agent entry admission alone does not separately check preprocessing transcription or scripted synthesis.
 
@@ -28,17 +28,11 @@ const llm = ai({ name: 'openai', apiKey: process.env.OPENAI_APIKEY! });
 
 const transcript = await llm.transcribe({
   audio: { data: base64Wav, format: 'wav' },
-  model: 'gpt-4o-mini-transcribe',
   language: 'en',
   prompt: 'Product support call',
 });
 
-const speech = await llm.speak({
-  text: transcript.text,
-  model: 'gpt-4o-mini-tts',
-  voice: 'alloy',
-  format: 'mp3',
-});
+const speech = await llm.speak({ text: transcript.text });
 
 console.log(transcript.text);
 console.log(speech.data);
@@ -47,9 +41,22 @@ console.log(speech.transcript);
 
 Providers without the requested batch audio capability throw `AxMediaNotSupportedError`.
 
-OpenAI's `speak()` defaults to `gpt-4o-mini-tts` with the `alloy` voice and `mp3`. `format: 'pcm'` (or `'pcm16'`) asks OpenAI for its `pcm` output, 16-bit PCM at 24 kHz. Mistral's `speak()` defaults to `voxtral-mini-tts-2603` and sends the voice as `voice_id`.
+### OpenAI Batch Model Selection
 
-OpenAI also offers `gpt-transcribe` (`AxAIOpenAIModel.GPTTranscribe`), billed per minute of audio; it accepts `responseFormat: 'json'` or `'text'` only.
+`transcribe()` defaults to `gpt-transcribe` (`AxAIOpenAIModel.GPTTranscribe`) via multipart `/audio/transcriptions`. It supports `responseFormat: 'json'` (default) or `'text'`. Do not request `verbose_json` on this model.
+
+For TypeScript `speak()`, selection is based on the operation's request, not the service's default chat model:
+
+| `speak()` request | Model and transport | Output if `format` is omitted |
+|---|---|---|
+| No model; default `alloy` or another Realtime voice, no compressed format | `gpt-realtime-2.1-mini`, Realtime WebSocket | Mono 24 kHz WAV |
+| No model; format `mp3`, `aac`, `flac`, or `opus`, or voice `fable`, `nova`, or `onyx` | `gpt-audio-1.5`, HTTP `/chat/completions` | WAV when selected by voice alone |
+| Explicit `gpt-audio-1.5` | HTTP `/chat/completions` | MP3 |
+| Explicit legacy TTS model such as `gpt-4o-mini-tts` | HTTP `/audio/speech` | MP3 |
+
+For Realtime batch speech, provide a WebSocket constructor that can send authorization headers (`options.webSocket` when the runtime default cannot). Use `format: 'pcm16'` or `'pcm'` for raw mono 24 kHz samples instead of WAV. Realtime rejects other formats and limits `speed` to 0.25–1.5. The Chat Completions route conveys `speed` as a model instruction, not a numeric audio setting. Explicit models take precedence over implicit voice and format selection. Generated SDKs default to the HTTP `gpt-audio-1.5` route with MP3; do not infer the TypeScript WebSocket default there.
+
+Mistral's `speak()` defaults to `voxtral-mini-tts-2603` and sends the voice as `voice_id`.
 
 ### Gemini Batch Audio
 
@@ -129,7 +136,7 @@ const result = await voiceAgent.forward(
   },
   {
     speech: {
-      transcribe: { model: 'gpt-4o-mini-transcribe' },
+      transcribe: { language: 'en' },
       speak: { voice: 'alloy', format: 'mp3' },
     },
   }
@@ -441,7 +448,7 @@ Use `.chat()` audio when the response itself is a conversational audio turn. Do 
 
 ## Selected executable examples
 
-- [Batch audio and structured artifacts](../examples/21-audio.ts): `batch-openai`, `batch-provider-boundaries`, `batch-meta`, `scripted-signature`, and `conversation-contract`.
+- [Batch audio and structured artifacts](../examples/21-audio.ts): `batch-openai-speech-selection`, `batch-provider-boundaries`, `batch-openai` (explicit legacy models), `batch-meta`, `scripted-signature`, and `conversation-contract`.
 - [Realtime turns](../examples/22-audio-live.ts): `gemini-binary-live-turn` and `grok-voice-turn`.
 - [Streaming and Meta captions](../examples/31-audio-streams.ts): `openai-http-deltas`, `meta-caption-revisions`, `meta-delta-partials`, `meta-cancel-upload`, and `meta-errors-and-encoding`.
 

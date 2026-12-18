@@ -1,6 +1,6 @@
 # Executable Ax Examples
 
-Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25.6.8**. The declared inventory is **41 flat modules** and **271 cases**; see the [selected cases](#selected-offline-cases) and the separate [acceptance boundary](#verification-scope). This is an executable layer beside the guides, not another skill or a replacement for API contracts. Links resolve relative to this file; run the commands below from the installed skill root.
+Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25.6.14**. The declared inventory is **41 flat modules** and **283 cases**; see the [selected cases](#selected-offline-cases) and the separate [acceptance boundary](#verification-scope). This is an executable layer beside the guides, not another skill or a replacement for API contracts. Links resolve relative to this file; run the commands below from the installed skill root.
 
 ## Select, then run
 
@@ -43,7 +43,7 @@ bun run --no-env-file --cwd examples fix 01-signatures.ts
 
 ### Complete offline acceptance
 
-The default `offline` script selects **268** trusted/scripted cases on Bun. The three Node-only cases below complete the **271-case** inventory. Use **Node 24.15.0** on `PATH`; `offline:node` and `live:node` use Node's native TypeScript type stripping.
+The default `offline` script selects **280** trusted/scripted cases on Bun. The three Node-only cases below complete the **283-case** inventory. Use **Node 24.15.0** on `PATH`; `offline:node` and `live:node` use Node's native TypeScript type stripping.
 
 ```sh
 bun run --no-env-file --cwd examples setup:sqlite:prebuilt
@@ -87,7 +87,7 @@ Supported APIs and exported modes describe intended scope. Only recorded command
 | Module | Focus | Guide |
 | --- | --- | --- |
 | [01-signatures.ts](01-signatures.ts) | String, fluent and Zod 4 enum/array contracts; original runtime validators | [Signatures](../references/signature.md) |
-| [02-generation.ts](02-generation.ts) | Structured generation, memory/few-shot examples and extraction → host rule → explanation | [Generators](../references/gen.md), [Overview](../references/llm.md#memory-and-examples) |
+| [02-generation.ts](02-generation.ts) | Structured generation, memory/few-shot examples, extraction → host rule → explanation, per-call argument validation and streaming retry | [Generators](../references/gen.md), [Overview](../references/llm.md#memory-and-examples) |
 | [03-tools-streaming.ts](03-tools-streaming.ts) | Tool execution, multimodal tool returns, mixed streamed-tool text/history and per-field mixed Zod/native tool schemas | [Generators](../references/gen.md), [Zod fields](../references/signature.md#standard-schema-zod) |
 | [28-advanced-generation.ts](28-advanced-generation.ts) | Advanced execution, recovery and evaluation contracts | [Generators](../references/gen.md) |
 
@@ -97,26 +97,26 @@ For bounded semantic judgments, start with [Native decisions](../references/type
 
 | Module | Focus | Guide |
 | --- | --- | --- |
-| [04-providers.ts](04-providers.ts) | Provider construction, OpenAI and Azure model defaults, image output, Hydrogen limits and streaming; DeepSeek Flash defaults, catalog/runtime image discrepancy, native Chat function-only structured mode and forced-choice rejection | [OpenAI defaults](../references/ai.md#openai-defaults-and-presets), [Hydrogen](../references/ai.md#gemini-4-hydrogen), [DeepSeek boundaries](../references/ai.md#deepseek-notes) |
+| [04-providers.ts](04-providers.ts) | Provider construction, OpenAI and Azure defaults, streamed errors, image output, Gemini 4 and Vertex limits, Baseten Model APIs and DeepSeek feature boundaries | [OpenAI defaults](../references/ai.md#openai-defaults-and-presets), [Gemini 4](../references/ai.md#gemini-4), [Hydrogen](../references/ai.md#gemini-4-hydrogen), [Baseten](../references/ai.md#baseten-model-apis), [DeepSeek](../references/ai.md#deepseek-notes) |
 | [05-provider-routing.ts](05-provider-routing.ts) | Capability routing and operational balancing | [Providers](../references/ai.md) |
 | [27-provider-replay.ts](27-provider-replay.ts) | Provider replay and cache boundaries | [Providers](../references/ai.md) |
 | [33-browser-ai.ts](33-browser-ai.ts) | Chrome-only adapter fixtures and [browser entry](browser/chrome-ai.html); model inference remains unqualified | [Providers](../references/ai.md#chrome-built-in-ai-typescriptjavascript-only) |
 | [34-vercel.ts](34-vercel.ts) | Real Vercel adapter, typed output, nested agent parameters and stream consumption | [Providers](../references/ai.md#vercel-ai-sdk-integration) |
 | [37-document-citations.ts](37-document-citations.ts) | Five native document sources, URL-less locations, block snapshots, passage attribution, local rejection and router preservation | [Document citations](../references/ai.md#anthropic-document-citations), [Logs/usage](../references/gen.md#normalized-chat-logs-and-usage) |
 | [06-decisions.ts](06-decisions.ts) | Jev, OpenAI and Gemini Decisions; provider-specific native contracts, threshold ownership and applicability/category uncertainty | [Native decisions](../references/typesafe.md), [OpenAI Decisions](../references/ai.md#openai-decisions) |
-| [39-decision-patterns.ts](39-decision-patterns.ts) | Focused semantic judgments composed with host-owned policy | [General decision patterns](../references/typesafe.md#general-decision-patterns), [Ax composition](../references/typesafe.md#ax-composition-and-optimization) |
+| [39-decision-patterns.ts](39-decision-patterns.ts) | Focused and batched semantic judgments composed with host-owned policy | [General decision patterns](../references/typesafe.md#general-decision-patterns), [Batch helpers](../references/typesafe.md#batch-decision-helpers), [Ax composition](../references/typesafe.md#ax-composition-and-optimization) |
 | [07-images.ts](07-images.ts) | Image decisions and experimental localization | [Typesafe](../references/typesafe.md), [Signatures](../references/signature.md) |
 | [08-refinement.ts](08-refinement.ts) | Complete-candidate selection and refinement | [Refine](../references/refine.md) |
-| [09-agents.ts](09-agents.ts) | Agent construction and scoped tools | [Core agents](../references/agent.md) |
+| [09-agents.ts](09-agents.ts) | Agent construction, scoped tools and direct-response stage routing | [Core agents](../references/agent.md) |
 | [10-agent-delegation.ts](10-agent-delegation.ts) | Explicit child-agent boundaries | [Core agents](../references/agent.md) |
 | [11-clarification.ts](11-clarification.ts) | Clarification and continuation state | [Core agents](../references/agent.md) |
 | [12-runtime.ts](12-runtime.ts) | RLM execution, regex completion/retained-variable analysis and division controls; live reads versus exported snapshots | [RLM actor code rules](../references/agent-rlm.md#rlm-actor-code-rules) |
 | [36-custom-runtime.ts](36-custom-runtime.ts) | Real structured-plan runtime, host tools and retained state | [RLM](../references/agent-rlm.md#custom-code-runtimes) |
 | [41-docker-session.ts](41-docker-session.ts) | Injected Docker exec and log stream framing, not a daemon test | [Docker session output](../references/llm.md#docker-session-output) |
 | [13-context.ts](13-context.ts) | Context orientation versus within-run policy | [Context chooser](../references/agent-context.md), [RLM](../references/agent-rlm.md) |
-| [14-memory-skills.ts](14-memory-skills.ts) | Recall, constructor catalog normalization and runtime skill discovery | [Memory and skills](../references/agent-memory-skills.md) |
+| [14-memory-skills.ts](14-memory-skills.ts) | Recall, catalog normalization, optional context selection and runtime skill discovery | [Memory and skills](../references/agent-memory-skills.md), [Context selection](../references/agent-memory-skills.md#optional-context-selection) |
 | [15-observability.ts](15-observability.ts) | Usage, callbacks and attribution | [Observability](../references/agent-observability.md) |
-| [32-executor-context.ts](32-executor-context.ts) | Actor and responder cutoff recovery/exhaustion, prompt fidelity wiring, feedback truncation, fresh and batch observation handoffs, observer failures and repeated references versus cycles | [RLM](../references/agent-rlm.md), [Observability](../references/agent-observability.md) |
+| [32-executor-context.ts](32-executor-context.ts) | Stage input handoff, run lifecycle and turn limits, cutoff recovery, feedback truncation, observation handoffs/failures and shared references versus cycles | [RLM](../references/agent-rlm.md), [Observability](../references/agent-observability.md) |
 | [17-events.ts](17-events.ts) | Explicit routes/lifecycle; malformed string envelopes reject before routing/enqueue, valid padded strings remain unchanged | [Event rules](../references/event-runtime.md#rules), [Consumer checks](../references/event-runtime.md#testing) |
 | [18-event-resume.ts](18-event-resume.ts) | Correlated continuation and delivery | [Event runtime](../references/event-runtime.md) |
 | [30-event-storage.ts](30-event-storage.ts) | Event persistence and local storage | [Event runtime](../references/event-runtime.md) |
@@ -125,19 +125,19 @@ For bounded semantic judgments, start with [Native decisions](../references/type
 | [20-mcp-host.ts](20-mcp-host.ts) | Host capabilities, events and authority | [MCP](../references/mcp.md) |
 | [29-mcp-oauth.ts](29-mcp-oauth.ts) | OAuth ownership and protocol fixtures; unexpected legacy SSE listener errors propagate after successful operations rather than from `finally` | [MCP](../references/mcp.md) |
 | [38-mcp-events.ts](38-mcp-events.ts) | Managed subscription selection/ownership/reconnect and identity-bound task continuation | [MCP events](../references/mcp.md#selected-executable-contracts), [Event runtime](../references/event-runtime.md) |
-| [21-audio.ts](21-audio.ts) | Batch and structured audio fixtures | [Audio](../references/audio.md) |
+| [21-audio.ts](21-audio.ts) | Batch and structured audio fixtures, including OpenAI speech transport selection | [Audio](../references/audio.md) |
 | [22-audio-live.ts](22-audio-live.ts) | Realtime protocol fixtures, not a live microphone | [Audio](../references/audio.md) |
 | [31-audio-streams.ts](31-audio-streams.ts) | Streaming audio and turn lifecycle fixtures | [Audio](../references/audio.md) |
 | [23-optimize.ts](23-optimize.ts) | Global optimization, full Flow-tree artifacts and original-demo baseline/bootstrap freshness | [GEPA](../references/gepa.md) |
-| [24-agent-optimize.ts](24-agent-optimize.ts) | Agent optimization, stage-specific actor components, isolated clarification rollouts and required/forbidden delegation policy | [Agent optimization](../references/agent-optimize.md) |
-| [40-training.ts](40-training.ts) | Step episodes and early results; no trainer or backend calls | [Training](../references/train.md) |
+| [24-agent-optimize.ts](24-agent-optimize.ts) | Agent optimization, execution-search receipt checks, stage-specific components, isolated clarification and required/forbidden delegation | [Agent optimization](../references/agent-optimize.md) |
+| [40-training.ts](40-training.ts) | Step episodes, early results, bounded admission and shutdown; no trainer or backend calls | [Training](../references/train.md) |
 | [25-playbooks.ts](25-playbooks.ts) | Program/agent evolution, automatic failure harvesting, persisted lessons and separately owned teacher permissions | [Playbooks](../references/playbook.md#selected-executable-contracts) |
 
 ### 3. Compose after choosing boundaries
 
 | Module | Focus | Guide |
 | --- | --- | --- |
-| [16-flow.ts](16-flow.ts) | Typed dependencies, native evidence, hook precedence/failures, event continuation, pending-node cancellation and OpenTelemetry lifecycle | [Flows](../references/flow.md) |
+| [16-flow.ts](16-flow.ts) | Typed dependencies, Mermaid decision gates, public result/cache validation, hooks, event continuation, pending-tool cancellation and telemetry | [Flows](../references/flow.md) |
 | [26-architecture.ts](26-architecture.ts) | Five application patterns; `evidence-aware-ticket` combines atomic judgments, current/unavailable/stale authoritative facts, ordered host rules and optional outcome acknowledgement | [Architecture](../references/architecture.md#11-compose-small-patterns-and-stage-verification), [Judgment policy](../references/typesafe.md#atomic-judgments-and-host-policy) |
 
 Use `bun run --no-env-file --cwd examples list MODULE_BASENAME` to find the exact case ID. Read that case's `run(ctx)`, imports and referenced helpers—not the corpus—then run `bun run --no-env-file --cwd examples offline CASE_ID` (or `offline:node` if its offline runtime is Node). Return to the guide for constraints; examples demonstrate selected contracts, not every supported combination.
@@ -152,6 +152,7 @@ For provider/API/threshold contracts retain `06-decisions`; for image/Box use `0
 | [`39-decision-patterns/speculative-truth-table`](39-decision-patterns.ts) | Combine independent judgments over shared state in host code; dependent questions require a later request, not sibling answers. |
 | [`39-decision-patterns/rerank-and-reweight`](39-decision-patterns.ts) | Score authorized current candidates once per dimension, preserve native evidence and reweight in code; reject no-match, split or incomplete evidence. |
 | [`39-decision-patterns/verify-escalate`](39-decision-patterns.ts) | Verify a candidate, escalate uncertainty and verify a fallback again before release; errors never authorize effects. |
+| [`39-decision-patterns/batch-decision-helpers`](39-decision-patterns.ts) | Batch checks and shortlist excerpts without exposing host IDs; keep refusal and probabilities available for host policy. |
 
 These cases use injected I/O, not live services or model-quality evidence. Follow the same `list MODULE_BASENAME` → inspect `run(ctx)` → `offline CASE_ID` procedure above. For Flow and optimization boundaries, read [Ax composition and optimization](../references/typesafe.md#ax-composition-and-optimization), not the whole corpus.
 
@@ -163,11 +164,20 @@ These case IDs route to source-backed SDK and interaction contracts, including t
 
 | Exact case ID / module | Contract to inspect |
 | --- | --- |
+| [`02-generation/tool-argument-validation`](02-generation.ts) | Reject invalid arguments by call ID before dispatch without discarding a valid sibling. |
+| [`02-generation/infrastructure-stream-retry`](02-generation.ts) | Replace a divergent retry draft; deduplicate a repeated prefix before appending. |
 | [`04-providers/openai-current-defaults`](04-providers.ts) | Native OpenAI Chat presets, direct Responses and Azure request model versus deployment routing. |
+| [`04-providers/openai-stream-error-frames`](04-providers.ts) | Retry first-frame overload; surface a typed status error without replay after output. |
+| [`04-providers/gemini4-vertex-boundaries`](04-providers.ts) | Compare Gemini 4 thinking and output limits across Developer API and Vertex routes; inspect API-key and bearer auth. |
+| [`04-providers/baseten-model-api`](04-providers.ts) | Inspect model-specific reasoning, session affinity and tool-result image encoding. |
+| [`09-agents/direct-response`](09-agents.ts) | Skip even a pinned executor when the distiller responds directly; preserve responder routing. |
 | [`14-memory-skills/catalog-metadata-only`](14-memory-skills.ts) | Successful and repeated discovery names the returned guides in actor feedback; metadata-only misses do not. |
+| [`14-memory-skills/optional-context-selection`](14-memory-skills.ts) | Preload bounded context without tool execution or preset replacement; distinguish loaded and used IDs. |
 | [`41-docker-session/framed-output`](41-docker-session.ts) | Decode exec output and logs in frame order; preserve plain or malformed bodies as text. |
 | [`12-runtime/division-state-boundaries`](12-runtime.ts) | Compare live runtime bindings with exported snapshots; verify division parsing without relying on postfix state export. |
 | [`32-executor-context/actor-cutoff-recovery`](32-executor-context.ts), [`32-executor-context/responder-cutoff-retry`](32-executor-context.ts) | Recover within the affected stage after a cutoff; replace partial streamed responder output. |
+| [`32-executor-context/run-lifecycle-turn-limit`](32-executor-context.ts) | Stop and reuse an agent; executor exhaustion saves progress and does not run the responder. |
+| [`32-executor-context/stage-input-handoff`](32-executor-context.ts) | Retain the original task alongside distilled evidence across executor turns and pass the result to the responder. |
 | [`17-events/invalid-envelope-before-routing`](17-events.ts) | Reject blank or non-string IDs, sources and types before routing; valid padded values remain unchanged. |
 | [`03-tools-streaming/mixed-tool-text-history`](03-tools-streaming.ts) | Tool-call text retained in next-request history, once-only fixture tool execution and merged deltas. |
 | [`04-providers/hydrogen-thinking-and-limits`](04-providers.ts) | Logical/native thinking mapping, preset override, explicit cap, local unsupported-budget/cache/oversize rejection. |
@@ -184,9 +194,13 @@ These case IDs route to source-backed SDK and interaction contracts, including t
 | [`23-optimize/bootstrap-baseline-freshness`](23-optimize.ts) | Original caller-demo baseline before bootstrap, separate budgets, held-out-only stale-trace exclusion and explicit small-budget rejection. |
 | [`24-agent-optimize/clarification-rollouts`](24-agent-optimize.ts) | Score clarification without responder/output, isolate evaluation continuation state and restore caller state. |
 | [`24-agent-optimize/delegation-call-policy`](24-agent-optimize.ts) | Distinguish required child, ordinary tool and no-child answers; score forbidden delegation and narrowed arguments. |
+| [`24-agent-optimize/execution-receipt-gate`](24-agent-optimize.ts) | Reject a cheaper wrong responder and require the executor path and a real fixture read receipt in evaluation. |
+| [`16-flow/mermaid-guarded-decision`](16-flow.ts) | Route to a prose node only on the matching native decision; unmatched paths emit no prose. |
+| [`16-flow/program-cache`](16-flow.ts) | Project and validate the public result on fresh calls and cache hits; a cache hit has no new model usage. |
 | [`16-flow/runtime-hook-resolution`](16-flow.ts) | Forward/factory/child/global hook precedence without mutation; telemetry fail-open versus limiter rejection; cleanup isolation. |
 | [`16-flow/event-continuation`](16-flow.ts) | Actual Flow event target receives signature-valid event input and correlated event context; owned continuation resumes once. |
-| [`16-flow/session-cancel-pending`](16-flow.ts) | Cancel two controlled pending Flow nodes; reject the run, accept neither result and close node sessions. |
+| [`16-flow/session-cancel-pending`](16-flow.ts) | Cancel two controlled nodes with pending host tools; reject the run, accept neither result and close node sessions. |
+| [`21-audio/batch-openai-speech-selection`](21-audio.ts) | Compare Realtime WAV and HTTP speech routing and inspect which operations reach the admission hook. |
 | [`19-mcp/native-chat`](19-mcp.ts) | Actual `axMCPChat` loop retains raw results and rebuilds next-step tool definitions after a catalog notification. |
 | [`19-mcp/native-flow`](19-mcp.ts) | External native MCP context reaches nested Flow nodes with shared client ownership, raw results and abort propagation. |
 | [`19-mcp/live-evaluation-guard`](19-mcp.ts) | `agent.optimize()` denies live MCP before protocol/model/tool effects; MCP requires replay, not a `sandbox` label. |
@@ -194,6 +208,8 @@ These case IDs route to source-backed SDK and interaction contracts, including t
 | [`38-mcp-events/owned-task-resume`](38-mcp-events.ts) | Real task notifications resume only a trusted identity's namespace/task-correlated continuation; reject foreign ownership and duplicate effects. |
 | [`25-playbooks/automatic-failure-harvesting`](25-playbooks.ts) | Construction-time attachment harvests real recoverable failures, calls `onUpdate`, persists/restores lessons and leaves clean runs unchanged. |
 | [`25-playbooks/teacher-permission`](25-playbooks.ts) | Program reflector/curator permission and distinct agent weakness-miner and proposal-application teacher options, with pre-HTTP denial. |
+| [`40-training/step-episode`](40-training.ts) | Drive only the executor from trainer replies; retry a cutoff without executing it, grade a fixture read and abandon an episode. |
+| [`40-training/step-bounded-shutdown`](40-training.ts) | Cancel queued admission, hold capacity during active cleanup and reject new work after shutdown. |
 
 For citations, native provenance is attribution, not truth; document indices belong to the matching request. For all cases retain the [mode/effect/cleanup rules](#modes-prerequisites-and-effects): scripted HTTP/SSE does not imply external networking, return-mode workers must stop, and owned Flow/event/tool barriers and temporary state must close. No citation fixture requires a real PDF upload, hosted file, credential or billed call. The interaction rows specify bounded contracts, not promises of quality improvement, rollback or generated-language acceptance.
 
@@ -201,4 +217,4 @@ The protocol/playbook rows need only the pinned SDK, scripted AI and owned local
 
 ## Verification scope
 
-A listed case is not an execution receipt. Run the selected case to verify the pinned SDK in your environment. Offline fixtures do not qualify live providers, generated runtimes or model quality.
+A listed case is not an execution receipt. Run the selected case to verify the pinned SDK in your environment. Historical audit JSON remains bound to its original inputs; Beads issue `ax-skills-8m0.10` tracks scoped integration evidence, not a full offline run. Offline fixtures do not qualify live providers, generated runtimes or model quality.

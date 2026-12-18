@@ -9,6 +9,7 @@ import {
   type AxStepServerAgent,
   type AxTurnRecord,
   agent,
+  environment,
   f,
   fn,
 } from '@ax-llm/ax';
@@ -30,6 +31,7 @@ function episodeId(body: AxStepResponse['body']): string {
 type Observation = {
   identity: AxStageIdentity;
   messages: { role: string; content: unknown }[];
+  metadata?: Record<string, unknown>;
 };
 
 type EpisodeTurn = {
@@ -43,31 +45,32 @@ export const examples: readonly Example[] = [
   {
     id: '40-training/step-episode',
     title: 'Drive a trained executor while support answers the other stages',
-    features: ['AxStepServer.handle', 'ax-step/1', 'finish_reason', 'capacity', 'abandon'],
+    features: ['environment.stepServer', 'ax-step/1', 'finish_reason', 'capacity', 'abandon'],
     modes: ['offline'],
     async run(ctx) {
       const reads: string[] = [];
-      const stock = fn('stock')
-        .description('Read the fixture stock for tea')
-        .namespace('inventory')
-        .arg('sku', f.string())
-        .returns(f.number())
-        // This deterministic fixture read can feed final in the same turn.
-        .resultPolicy('data')
-        .handler(async ({ sku }) => {
-          assert.equal(sku, 'tea');
-          reads.push(sku);
-          return 17;
-        })
-        .build();
-      const forwardRuns: Promise<unknown>[] = [];
+      const stock = (world?: { reads: number }) =>
+        fn('stock')
+          .description('Read the fixture stock for tea')
+          .namespace('inventory')
+          .arg('sku', f.string())
+          .returns(f.number())
+          // This deterministic fixture read can feed final in the same turn.
+          .resultPolicy('data')
+          .handler(async ({ sku }) => {
+            assert.equal(sku, 'tea');
+            reads.push(sku);
+            if (world) world.reads++;
+            return 17;
+          })
+          .build();
       const agents: { stop(): void }[] = [];
-      const program = (): AxStepServerAgent => {
+      const program = (world?: { reads: number }): AxStepServerAgent => {
         const worker = agent('question:string -> answer:string', {
           runtime: new AxJSRuntime(),
           functionDiscovery: false,
           directResponse: 'off',
-          functions: [stock],
+          functions: [stock(world)],
         });
         agents.push(worker);
         return {
@@ -76,10 +79,7 @@ export const examples: readonly Example[] = [
           forward(model, values, forwardOptions) {
             const { question } = values;
             assert.ok(typeof question === 'string');
-            // Keep the real forward promise so cleanup can wait for its runtime session.
-            const pending = worker.forward(model, { question }, forwardOptions);
-            forwardRuns.push(pending);
-            return pending;
+            return worker.forward(model, { question }, forwardOptions);
           },
         };
       };
@@ -109,19 +109,32 @@ export const examples: readonly Example[] = [
           return { results: [{ index: 0, content, finishReason: 'stop' }] };
         },
       });
-      const steps = new AxStepServer({
-        program,
+      const privateLabel = 'grader-only-stock-ledger';
+      const env = environment({
+        name: 'Read one stock item without repeating the tool call',
+        count: 1,
+        setup: () => ({ reads: 0 }),
+        generateTask: () => ({
+          input: { question: fixture.question },
+          expected: { answer: fixture.answer, ledger: privateLabel },
+        }),
+        verify: ({ prediction, expected, world }) => ({
+          checks: {
+            stock: prediction.answer === expected.answer,
+            oneRead: world.reads === 1,
+          },
+          reward: world.reads === 1 ? 0 : -1,
+        }),
+      });
+      const metadata = { task_id: 'tea-inventory-v1' };
+      const steps = env.stepServer({
+        program: () => program(),
+        bind: program,
         support,
+        prepare: (example) => ({ example, metadata }),
         stages: ['executor'],
         capacity: 1,
-        examples: [fixture],
         forwardOptions: options(ctx),
-        metric: ({ prediction, example }) => {
-          if (prediction === null || typeof prediction !== 'object' || !('answer' in prediction)) {
-            return 0;
-          }
-          return prediction.answer === example.answer ? 1 : 0;
-        },
       });
       const close = () => steps.close();
       ctx.signal.addEventListener('abort', close, { once: true });
@@ -130,7 +143,7 @@ export const examples: readonly Example[] = [
         const info = await steps.handle({ method: 'GET', path: '/step/info' });
         assert.equal(info.status, 200);
         assert.equal(info.body.protocol, 'ax-step/1');
-        assert.equal(info.body.revision, 2);
+        assert.equal(info.body.revision, 3);
         assert.deepEqual(info.body.stages, ['executor']);
         assert.equal(info.body.capacity, 1);
         const contracts = info.body.reply_contracts as Record<
@@ -150,14 +163,24 @@ export const examples: readonly Example[] = [
         }
         distillerTitle = contracts.distiller.codeFieldTitle;
         const listed = await steps.handle({ method: 'GET', path: '/step/examples' });
-        assert.deepEqual(listed, { status: 200, body: { examples: [fixture] } });
-        const [example] = listed.body.examples as (typeof fixture)[];
+        const [example] = env.scenarios();
+        assert.deepEqual(listed, { status: 200, body: { examples: [example] } });
+        expectError(
+          await steps.handle({
+            method: 'POST',
+            path: '/step/reset',
+            body: { example: env.scenarios('test')[0] },
+          }),
+          400,
+          'invalid_example',
+        );
         const reset = (runId: string) => {
           ctx.signal.throwIfAborted();
           return steps.handle({
             method: 'POST',
             path: '/step/reset',
             body: { example, run_id: runId },
+            signal: ctx.signal,
           });
         };
 
@@ -167,11 +190,14 @@ export const examples: readonly Example[] = [
         assert.equal(start.body.done, false);
         const id = episodeId(start.body);
         const first = start.body.observation as Observation;
+        assert.deepEqual(start.body.metadata, metadata);
+        assert.deepEqual(first.metadata, metadata);
         assert.equal(first.identity.stage, 'executor');
         assert.equal(first.identity.turn, 0);
         assert.equal(first.identity.runId, runId);
         assert.equal(first.messages[0]?.role, 'system');
         assert.ok(first.messages.some((message) => message.role === 'user'));
+        assert.ok(!JSON.stringify(first).includes(privateLabel));
         assert.deepEqual(supportStages, ['distiller']);
         expectError(await reset('refused'), 503, 'no_capacity');
 
@@ -200,8 +226,12 @@ export const examples: readonly Example[] = [
         assert.equal(done.body.done, true);
         assert.equal(done.body.status, 'completed');
         assert.equal(done.body.error, null);
-        assert.equal(done.body.score, 1);
+        assert.equal(done.body.score, 0);
+        assert.equal(done.body.passed, true);
+        assert.deepEqual(done.body.checks, { stock: true, oneRead: true });
+        assert.deepEqual(done.body.metadata, metadata);
         assert.deepEqual(done.body.prediction, { answer: '17' });
+        assert.ok(!JSON.stringify(done.body).includes(privateLabel));
         assert.deepEqual(reads, ['tea']);
         assert.deepEqual(supportStages, ['distiller', 'responder']);
 
@@ -223,6 +253,19 @@ export const examples: readonly Example[] = [
         assert.equal(turns[1]?.record.correction, undefined);
         assert.equal(turns[1]?.record.execution, undefined);
         expectError(await step(id), 410, 'episode_gone');
+
+        const skippedRead = await reset('skipped-read');
+        assert.equal(skippedRead.body.done, false);
+        const guessed = await step(
+          episodeId(skippedRead.body),
+          'stop',
+          `${contracts.executor.codeFieldTitle}: await final("Report tea stock", { answer: 17 });`,
+        );
+        assert.equal(guessed.status, 200);
+        assert.equal(guessed.body.status, 'completed');
+        assert.equal(guessed.body.score, -1);
+        assert.equal(guessed.body.passed, false);
+        assert.deepEqual(guessed.body.checks, { stock: true, oneRead: false });
 
         const next = await reset('abandoned-rollout');
         assert.equal(next.status, 200);
@@ -247,7 +290,61 @@ export const examples: readonly Example[] = [
         ctx.signal.removeEventListener('abort', close);
         close();
         for (const worker of agents) worker.stop();
-        await Promise.allSettled(forwardRuns);
+        await steps.shutdown();
+      }
+    },
+  },
+  {
+    id: '40-training/step-bounded-shutdown',
+    title: 'Cancel a queued reset and hold admission through active cleanup',
+    features: ['AxStepServer.handle', 'queueSize', 'AbortSignal', 'shutdown'],
+    modes: ['offline'],
+    async run() {
+      const started = Promise.withResolvers<void>();
+      const cleanup = Promise.withResolvers<void>();
+      let runs = 0;
+      const steps = new AxStepServer({
+        program: () => agent('question:string -> answer:string', {}),
+        capacity: 1,
+        queueSize: 1,
+        queueTimeoutMs: 30_000,
+        run: async () => {
+          runs++;
+          started.resolve();
+          await cleanup.promise;
+          return { prediction: null, score: 0 };
+        },
+      });
+      const reset = (signal?: AbortSignal) =>
+        steps.handle({ method: 'POST', path: '/step/reset', body: { example: fixture }, signal });
+      try {
+        const active = new AbortController();
+        const running = reset(active.signal);
+        await started.promise;
+        const waiter = new AbortController();
+        const queued = reset(waiter.signal);
+        expectError(await reset(), 503, 'no_capacity');
+        waiter.abort();
+        expectError(await queued, 503, 'no_capacity');
+
+        active.abort();
+        expectError(await running, 410, 'episode_gone');
+        const pending = reset();
+        expectError(await reset(), 503, 'no_capacity');
+
+        const wait = new AbortController();
+        const draining = steps.shutdown(wait.signal);
+        wait.abort();
+        await assert.rejects(draining);
+        expectError(await pending, 503, 'no_capacity');
+        expectError(await reset(), 503, 'server_closed');
+        cleanup.resolve();
+        await steps.shutdown();
+        assert.equal(runs, 1);
+        return { runs };
+      } finally {
+        cleanup.resolve();
+        await steps.shutdown();
       }
     },
   },

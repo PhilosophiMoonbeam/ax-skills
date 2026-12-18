@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { ai, ax, f, flow } from '@ax-llm/ax';
+import { ai, ax, axDecisionChecks, axRerank, f, flow } from '@ax-llm/ax';
 import { type Example, type ExampleContext, options, scriptedAI } from './support.ts';
 
 // Synthetic transport only. All signatures, decoding and Flow execution use Ax.
@@ -591,6 +591,115 @@ export const examples: readonly Example[] = [
         });
       }
       return { outcomes, limitation };
+    },
+  },
+  {
+    id: '39-decision-patterns/batch-decision-helpers',
+    title: 'Keep host IDs local while batching checks and shortlisting relevant excerpts',
+    features: ['axDecisionChecks', 'axRerank', 'status-first evidence', 'shortlist bounds'],
+    modes: ['offline'],
+    async run(ctx) {
+      const criteria = {
+        'check.amount.v1': 'Does the proposed amount match the source?',
+        'check.currency.v1': 'Does the proposed currency match the source?',
+        'check.owner.v1': 'Does the source establish the proposed owner?',
+      } as const;
+      const opts = { minProbability: 0.8, abortSignal: ctx.signal };
+      const evidence = 'Approved receipt excerpt: 42 CAD. Proposed amount: 42; currency: CAD.';
+      const reply = (...probabilities: (number | undefined)[]) => ({
+        results: [
+          {
+            index: 0,
+            content: JSON.stringify(
+              Object.fromEntries(
+                probabilities.map((probability, index) => [
+                  `check${index}`,
+                  probability === undefined
+                    ? { status: 'refused' }
+                    : { status: 'answered', probability },
+                ]),
+              ),
+            ),
+          },
+        ],
+      });
+      let checkRequests = 0;
+      const checks = await axDecisionChecks(
+        scriptedAI(
+          (request) => {
+            checkRequests++;
+            const prompt = JSON.stringify(request.chatPrompt);
+            assert(prompt.includes(evidence));
+            for (const [id, question] of Object.entries(criteria)) {
+              assert(!prompt.includes(id), 'The host check ID must stay local');
+              assert(prompt.includes(question), 'Questions share the same request');
+            }
+            return reply(0.8, 0.62, undefined);
+          },
+          { structuredOutputs: true },
+        ),
+        evidence,
+        criteria,
+        opts,
+      );
+      assert.equal(checkRequests, 1);
+      const amount = checks['check.amount.v1'];
+      assert(amount.status === 'answered');
+      assert.equal(amount.value, true);
+      assert.equal(amount.probability, amount.threshold);
+      const currency = checks['check.currency.v1'];
+      assert(currency.status === 'answered');
+      assert.equal(currency.value, false);
+      assert.equal(currency.probability, 0.62, 'A host hold rule needs the raw probability');
+      const owner = checks['check.owner.v1'];
+      assert.equal(owner.status, 'refused');
+      assert(!('value' in owner) && !('probability' in owner));
+
+      const retrieved = Array.from({ length: 13 }, (_, index) => ({
+        id: `host-receipt-${index}`,
+        text: `[approved-excerpt-${index}]`,
+        privateLabel: 'HOST_ONLY_LABEL',
+      }));
+      const unsure = retrieved.slice(1, 3);
+      const batches = [
+        {
+          candidates: retrieved.slice(0, 12),
+          probabilities: [0.85, 0.62, undefined, 0.82, ...new Array<number>(8).fill(0.1)],
+        },
+        { candidates: retrieved.slice(12), probabilities: [0.9] },
+        { candidates: unsure, probabilities: [0.62, undefined] },
+      ];
+      const query = 'Find the purchase total.';
+      let rankRequests = 0;
+      const ranker = scriptedAI(
+        (request, index) => {
+          rankRequests++;
+          const batch = batches[index];
+          assert(batch, 'Fixture ranking requests exhausted');
+          const prompt = JSON.stringify(request.chatPrompt);
+          assert(prompt.includes(query));
+          assert(!prompt.includes('host-receipt-') && !prompt.includes('HOST_ONLY_LABEL'));
+          const sent = retrieved.filter(({ text }) => prompt.includes(text));
+          assert.deepEqual(sent, batch.candidates);
+          return reply(...batch.probabilities);
+        },
+        { structuredOutputs: true },
+      );
+      const ranked = await axRerank(ranker, query, retrieved, { ...opts, topK: 2 });
+      assert.deepEqual(ranked, [
+        { item: retrieved[12], probability: 0.9 },
+        { item: retrieved[0], probability: 0.85 },
+      ]);
+      assert.deepEqual(await axRerank(ranker, query, unsure, opts), []);
+      assert.deepEqual(await axRerank(ranker, query, [], opts), []);
+      assert.equal(rankRequests, 3);
+      return {
+        checks,
+        rankedIds: ranked.map(({ item }) => item.id),
+        checkRequests,
+        rankRequests,
+        limitation,
+      };
     },
   },
   {
