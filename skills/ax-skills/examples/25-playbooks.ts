@@ -354,18 +354,20 @@ async function automaticFailureHarvesting(ctx: ExampleContext) {
     assert.ok(observed);
     assert.equal(observed.status, 'updated');
     assert.equal(observed.skipReason, undefined);
-    const resolved = observed.signals.find((signal) => signal.kind === 'resolved_error');
-    assert.ok(resolved);
-    assert.ok(resolved.detail.includes('RECOVERABLE_PRAISE_ERROR'));
+    const [failure] = observed.signals;
+    assert.equal(observed.signals.length, 1);
+    assert.ok(failure);
+    // The next turn finished the task without retrying the failed action.
+    assert.equal(failure.kind, 'error_turn');
+    assert.match(failure.detail, /RECOVERABLE_PRAISE_ERROR/);
     assert.equal(
-      resolved.code,
+      failure.code,
       'console.log("Attempting recoverable action"); throw new Error("RECOVERABLE_PRAISE_ERROR");',
     );
-    assert.ok(!resolved.signature.includes('[POLICY]'));
-    assert.equal(resolved.occurrences, 1);
-    const resolvedByTurn = resolved.resolvedByTurn;
-    assert.ok(typeof resolvedByTurn === 'number' && resolvedByTurn > resolved.turn);
-    assert.ok(observed.feedback?.includes(resolved.signature));
+    assert.ok(!failure.signature.includes('[POLICY]'));
+    assert.equal(failure.occurrences, 1);
+    assert.equal(failure.resolvedByTurn, undefined);
+    assert.ok(observed.feedback?.includes(failure.signature));
     assert.ok(
       observed.snapshot.playbook.sections.failures_to_avoid?.some(
         (bullet) => bullet.content === rule,

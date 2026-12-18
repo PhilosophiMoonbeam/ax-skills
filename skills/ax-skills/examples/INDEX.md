@@ -165,6 +165,7 @@ These case IDs route to source-backed SDK and interaction contracts, including t
 | Exact case ID / module | Contract to inspect |
 | --- | --- |
 | [`02-generation/tool-argument-validation`](02-generation.ts) | Reject invalid arguments by call ID before dispatch without discarding a valid sibling. |
+| [`03-tools-streaming/responses-optional-arguments`](03-tools-streaming.ts) | Publish a required nullable pagination cursor and preserve optional fields; reject omitted or wrong-type cursors before dispatch. |
 | [`02-generation/infrastructure-stream-retry`](02-generation.ts) | Replace a divergent retry draft; deduplicate a repeated prefix before appending. |
 | [`04-providers/openai-current-defaults`](04-providers.ts) | Native OpenAI Chat presets, direct Responses and Azure request model versus deployment routing. |
 | [`04-providers/openai-stream-error-frames`](04-providers.ts) | Retry first-frame overload; surface a typed status error without replay after output. |

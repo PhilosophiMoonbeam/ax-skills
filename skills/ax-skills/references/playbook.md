@@ -79,6 +79,8 @@ const result = await apb.evolve(
 
 Agent-level `evolve(dataset, options)` takes `AxAgentEvalDataset` plus options, runs the whole pipeline, and returns baseline/final held-in and held-out scores with per-bullet outcomes, not `{ bestScore }`. Do not confuse it with program-level `pb.evolve(examples, metric)`. To tune full-pipeline agent instructions and demos instead of playbook bullets, use `agent.optimize(...)` ([agent optimization](agent-optimize.md)).
 
+In TypeScript, a successful later turn does not by itself resolve an earlier failure. `resolved_error` requires a successful matching retry (same single callable and arguments, or the same unpaused local code) with no recurrence. A task can finish by another path while the original failure remains an `error_turn`; automatic harvesting can still learn from it.
+
 ### Teacher ownership and expensive models
 
 Each teacher call uses the options configured beside its model:

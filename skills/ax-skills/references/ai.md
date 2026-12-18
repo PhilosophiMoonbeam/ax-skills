@@ -318,7 +318,7 @@ See [global execution guard](agent-observability.md#global-execution-guard) and 
 
 Ax sends Responses function definitions with `strict: false` to prevent the provider from making optional arguments required. Declare optional arguments with `f.string().optional()` (or `.optional()` on the corresponding field type). Ax forwards the parameter schema without rewriting `required` lists, including those inside optional objects and array items. Omit an optional value instead of inventing an empty string or `null`. This setting is for function definitions; a `responseFormat: { type: 'json_schema', schema: ... }` keeps its separate output-schema `strict` setting.
 
-See [`03-tools-streaming/responses-optional-arguments`](../examples/03-tools-streaming.ts).
+If a value explicitly admits `null`, publish that type separately from optionality. See [tool argument validation](gen.md#tool-argument-validation-and-dispatch) and [`03-tools-streaming/responses-optional-arguments`](../examples/03-tools-streaming.ts).
 
 ## Meta Muse
 

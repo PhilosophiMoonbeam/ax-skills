@@ -250,31 +250,58 @@ export const examples: readonly Example[] = [
   },
   {
     id: '03-tools-streaming/responses-optional-arguments',
-    title: 'Preserve optional Responses tool arguments without relaxing native output',
-    features: ['Responses function tools', 'nested optional arguments', 'native JSON Schema'],
+    title: 'Preserve optional fields and a required nullable cursor in Responses tools',
+    features: [
+      'Responses function tools',
+      'nested optional arguments',
+      'nullable cursor',
+      'native JSON Schema',
+    ],
     modes: ['offline'],
     async run(ctx) {
       const received: unknown[] = [];
+      const cursorSchema = z.string().min(1).nullable();
       const readPage = fn('readPage')
-        .description('Read a local account page. Omit cursor for the first page.')
+        .description('Read a local account page. Use cursor: null for the first page.')
         .arg('account', f.string())
-        .arg('cursor', f.string().optional())
+        .arg('cursor', cursorSchema)
         .arg('filter', f.object({ status: f.string(), owner: f.string().optional() }).optional())
         .arg('rows', f.object({ id: f.string(), label: f.string().optional() }).array().optional())
         .handler((args) => {
+          const cursor = cursorSchema.parse(args.cursor);
           received.push(args);
-          return `${args.account}: ${args.cursor ?? 'first page'}`;
+          return `${args.account}: ${cursor ?? 'first page'}`;
         })
         .build();
+      // The builder drops null from this Zod field. Correct only the emitted
+      // type; retain requiredness, the surrounding schema and the host parser.
+      const cursorParameter = readPage.parameters.properties?.cursor;
+      assert.ok(cursorParameter);
+      cursorParameter.type = ['string', 'null'];
       const parameters = structuredClone(readPage.parameters);
-      assert.deepEqual(parameters.required, ['account']);
+      assert.deepEqual(parameters.required, ['account', 'cursor']);
       assert.deepEqual(parameters.properties?.filter?.required, ['status']);
       assert.deepEqual(parameters.properties?.rows?.items?.required, ['id']);
 
       const model = AxAIOpenAIResponsesModel.GPT4OMini;
-      const args = { account: 'demo-account', filter: { status: 'open' }, rows: [{ id: 'row-1' }] };
-      const firstPage = 'demo-account: first page';
-      const callId = 'read-page-1';
+      const account = 'demo-account';
+      const firstArgs = {
+        account,
+        cursor: null,
+        filter: { status: 'open' },
+        rows: [{ id: 'row-1' }],
+      };
+      const nextArgs = { account, cursor: 'page-2' };
+      const firstPage = `${account}: first page`;
+      const nextPage = `${account}: page-2`;
+      const requestTool = (id: string, args: object) => ({
+        type: 'function_call',
+        id: `item-${id}`,
+        call_id: id,
+        name: readPage.name,
+        arguments: JSON.stringify(args),
+        status: 'completed',
+      });
       const requests: AxAIOpenAIResponsesRequest[] = [];
       const service = ai({
         name: 'openai-responses',
@@ -287,34 +314,31 @@ export const examples: readonly Example[] = [
             assert.equal(String(url), 'https://fixture.invalid/v1/responses');
             const request = JSON.parse(String(init?.body)) as AxAIOpenAIResponsesRequest;
             requests.push(request);
-            const first = requests.length === 1;
-            assert.ok(requests.length <= 2, 'Expected one tool call and one final answer');
+            assert.ok(requests.length <= 3, 'Expected two tool steps and one final answer');
             return Response.json({
               id: `response-${requests.length}`,
               model,
               status: 'completed',
-              output: first
-                ? [
-                    {
-                      type: 'function_call',
-                      id: 'function-item-1',
-                      call_id: callId,
-                      name: readPage.name,
-                      arguments: JSON.stringify(args),
-                      status: 'completed',
-                    },
-                  ]
-                : [
-                    {
-                      type: 'message',
-                      id: 'answer-item-1',
-                      role: 'assistant',
-                      status: 'completed',
-                      content: [
-                        { type: 'output_text', text: JSON.stringify({ answerText: firstPage }) },
+              output:
+                requests.length === 1
+                  ? [
+                      requestTool('missing-cursor', { account }),
+                      requestTool('wrong-cursor-type', { account, cursor: 7 }),
+                      requestTool('first-page', firstArgs),
+                    ]
+                  : requests.length === 2
+                    ? [requestTool('next-page', nextArgs)]
+                    : [
+                        {
+                          type: 'message',
+                          id: 'answer-item-1',
+                          role: 'assistant',
+                          status: 'completed',
+                          content: [
+                            { type: 'output_text', text: JSON.stringify({ answerText: nextPage }) },
+                          ],
+                        },
                       ],
-                    },
-                  ],
               usage: { input_tokens: 4, output_tokens: 2, total_tokens: 6 },
             });
           },
@@ -323,7 +347,7 @@ export const examples: readonly Example[] = [
       const signature = f().input('taskText', f.string()).output('answerText', f.string());
       const result = await ax(signature.useStructured().build()).forward(
         service,
-        { taskText: 'Read the first page for demo-account.' },
+        { taskText: 'Read both pages for demo-account.' },
         {
           ...options(ctx),
           stream: false,
@@ -333,7 +357,7 @@ export const examples: readonly Example[] = [
           structuredOutputMode: 'native',
         },
       );
-      assert.equal(requests.length, 2);
+      assert.equal(requests.length, 3);
       for (const request of requests) {
         const tool = request.tools?.find((entry) => entry.type === 'function');
         assert.equal(tool?.name, readPage.name);
@@ -345,14 +369,29 @@ export const examples: readonly Example[] = [
         assert.equal(format.strict, true);
       }
       assert.deepEqual(readPage.parameters, parameters);
-      assert.deepEqual(received, [args], 'No optional arguments were filled in');
-      const nextInput = requests[1]?.input;
-      assert.ok(Array.isArray(nextInput));
       assert.deepEqual(
-        nextInput.find((item) => typeof item === 'object' && item.type === 'function_call_output'),
-        { type: 'function_call_output', call_id: callId, output: firstPage },
+        received,
+        [firstArgs, nextArgs],
+        'Only the valid cursors reached the handler',
       );
-      assert.deepEqual(result, { answerText: firstPage });
+      const outputs = (step: number) => {
+        const input = requests[step]?.input;
+        assert.ok(Array.isArray(input));
+        return input.filter((item) => item.type === 'function_call_output');
+      };
+      const firstOutputs = outputs(1);
+      for (const id of ['missing-cursor', 'wrong-cursor-type']) {
+        const rejected = firstOutputs.find((item) => item.call_id === id);
+        assert.ok(rejected);
+        assert.match(String(rejected.output), /cursor/i);
+      }
+      assert.ok(
+        firstOutputs.some((item) => item.call_id === 'first-page' && item.output === firstPage),
+      );
+      assert.ok(
+        outputs(2).some((item) => item.call_id === 'next-page' && item.output === nextPage),
+      );
+      assert.deepEqual(result, { answerText: nextPage });
       return { result, toolStrict: false, outputStrict: true, requests: requests.length };
     },
   },

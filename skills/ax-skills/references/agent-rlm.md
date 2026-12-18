@@ -171,7 +171,7 @@ For a cheap default actor, use `executorModelPolicy` to upgrade only the executo
 
 Top-level controls:
 
-- `recursionOptions.ai`: routes `llmQuery(...)` sub-query calls to a different AI service than the parent run.
+- `recursionOptions.ai`: routes `llmQuery(...)` from either actor stage to the configured sub-query service.
 - `recursionOptions.model`, `modelConfig`, and other forward options: tune the AxGen call used by `llmQuery(...)`.
 - `maxSubAgentCalls`: shared budget for `llmQuery(...)` and automatic context selection across the whole run. Default is `100`.
 - `maxBatchedLlmQueryConcurrency`: caps batched `llmQuery([...])` concurrency.

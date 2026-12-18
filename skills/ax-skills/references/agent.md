@@ -121,7 +121,7 @@ Without the child's namespace override:
 const result = await utils.writer({ draft: '...' });
 ```
 
-`onFunctionCall` observers report `kind: 'internal'` for agent-derived calls and `kind: 'external'` for user-registered tools; see [observability](agent-observability.md).
+`onFunctionCall` observers report `kind: 'internal'` for agent-derived calls and `kind: 'external'` for user-registered tools. A rejected specialist attempt can appear there without invoking the child. Count dispatch only at the admitted call boundary; verify completion from the child's result or an authoritative receipt. See [observability](agent-observability.md).
 
 ### Reserved namespace names
 
@@ -209,7 +209,7 @@ const snippets = await kb.findSnippets({ topic: 'severity' });
 - Set `.resultPolicy('data')` (or `AxFunction.resultPolicy: 'data'` on a plain function definition) only when the documented successful return value can be consumed deterministically without interpreting fresh prose, caveats, or instructions. Describe argument constraints and return fields/allowed values in the schema and descriptions; inline and discovered docs carry those details. Successful `data` calls can chain or finish in one turn. Failures still produce evidence; this option does not relax handler validation, authorize effects, or change AxGen's native tool loop.
 - For independently known arguments to non-native executor tools, use the [executor `batch(...)` primitive](agent-rlm.md#executor-batches), not concurrent generated calls that bypass the normal observation sequence. Exclude active native background tools and use their results from the native loop.
 
-See `AxFunction` and `AxFunctionBuilder` in the [TypeScript declarations](https://unpkg.com/@ax-llm/ax@25.6.14/index.d.ts). For paged results, document the first request, next request and end condition in the tool contract; see [bounded read recovery](agent-rlm.md#recover-bounded-reads).
+See `AxFunction` and `AxFunctionBuilder` in the [TypeScript declarations](https://unpkg.com/@ax-llm/ax@25.6.14/index.d.ts). For paged results, document the first request, next request and end condition. Publish the cursor's [omission and null contract](gen.md#tool-argument-validation-and-dispatch) before dispatch; see [bounded read recovery](agent-rlm.md#recover-bounded-reads) for resumption.
 
 ### Handler usage attribution
 
