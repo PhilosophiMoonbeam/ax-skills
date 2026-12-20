@@ -1,6 +1,6 @@
 # AxAgent Optimization and Evaluation
 
-Use for `agent.optimize(...)` instruction and demo tuning and for top-level `optimize(agent, options)` execution search in `@ax-llm/ax`. Source API snapshot: 25.6.14. Configure a runnable agent first; see [agent authoring](agent.md). The four-argument `optimize(program, train, metric, options)` tunes generic programs; see [GEPA](gepa.md).
+Use for `agent.optimize(...)` instruction and demo tuning and for top-level `optimize(agent, options)` execution search in `@ax-llm/ax`. Source API snapshot: 25.6.15. Configure a runnable agent first; see [agent authoring](agent.md). The four-argument `optimize(program, train, metric, options)` tunes generic programs; see [GEPA](gepa.md).
 
 `agent.optimize(...)` changes exposed program components and can supply inference demos; it does not update weights. For backend SFT or RL, use [Training](train.md). A training `stages` selector routes model calls; the optimization `target` selects program components. For recurring feedback that should become reusable guidance rather than a model update, use [Playbooks](playbook.md).
 

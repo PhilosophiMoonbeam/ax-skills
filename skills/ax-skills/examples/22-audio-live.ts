@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {
+  AxAIGoogleGeminiModel,
   ai,
   axAIGoogleGeminiLiveAudioDefaultConfig,
   axAIGrokVoiceDefaultConfig,
@@ -9,7 +10,7 @@ import {
 import type { Example } from './support.ts';
 
 // Protocol frames mirror the pinned SDK sources: openai/realtime.ts,
-// google-gemini/live_audio.ts and x-grok/api.ts.
+// google-gemini/{live_audio,realtime}.ts and x-grok/api.ts.
 // This is a transport seam, not a replacement for Ax's session or parser logic.
 function fixtureSocket(onSend: (socket: Socket, frame: Record<string, unknown>) => void) {
   const sockets: Socket[] = [];
@@ -55,6 +56,166 @@ interface Socket {
   readonly sent: Record<string, unknown>[];
   readonly closed: boolean;
   receive(frame: object, binary?: boolean): void;
+}
+
+// Mirrors the 25.6.15 Gemini realtime transport tests. Both HTTP endpoints and
+// the persistent socket are fixture-only; credentials and PCM are synthetic.
+async function exerciseGeminiSessions(abortSignal: AbortSignal) {
+  const pcm = 'AQI=';
+  const incremental = { total_input_tokens: 10, total_output_tokens: 5 };
+  const totals = { total_input_tokens: 20, total_output_tokens: 10 };
+  const duration = { total_audio_seconds: 12, total_audio_video_seconds: 3 };
+  const gemini = ai({ name: 'google-gemini', apiKey: 'fixture-not-a-key' });
+
+  for (const model of [
+    AxAIGoogleGeminiModel.GeminiLive1,
+    AxAIGoogleGeminiModel.GeminiLiveDuplex1,
+  ]) {
+    const duplex = model === AxAIGoogleGeminiModel.GeminiLiveDuplex1;
+    const fixture = fixtureSocket((socket, frame) => {
+      if (frame.event_type === 'interaction.connect') {
+        assert.equal(frame.id, 'interaction-1');
+        socket.receive({ event_type: 'interaction.connected' });
+      }
+      if (frame.event_type === 'interaction.complete') {
+        socket.receive(
+          duplex
+            ? { event_type: 'interaction.completed', usage: duration }
+            : { event_type: 'interaction.cancelled' },
+        );
+      }
+    });
+    const base = 'https://generativelanguage.googleapis.com/v1beta/interactions';
+    const posts: string[] = [];
+    const lookup = { name: 'lookup', description: 'Look up dispatch availability' };
+    const session = await gemini.openRealtimeSession(
+      {
+        model,
+        systemInstruction: 'Answer briefly.',
+        initialContext: 'The caller is asking about dispatch.',
+        thinkingLevel: duplex ? 'low' : 'minimal',
+        ...(duplex ? { functions: [lookup] } : {}),
+      },
+      {
+        abortSignal,
+        webSocket: fixture.Socket,
+        async fetch(input, init) {
+          const url = String(input);
+          posts.push(url);
+          assert.equal(init?.method, 'POST');
+          assert.equal(new Headers(init?.headers).get('x-goog-api-key'), 'fixture-not-a-key');
+          if (url === base) {
+            assert.deepEqual(JSON.parse(String(init?.body)), {
+              model,
+              store: false,
+              system_instruction: 'Answer briefly.',
+              input: 'The caller is asking about dispatch.',
+              input_mode: 'silent',
+              ...(duplex ? { tools: [{ type: 'function', ...lookup }] } : {}),
+              generation_config: {
+                thinking_level: duplex ? 'low' : 'minimal',
+                audio_config: { input_stream: 'audio/pcm;rate=16000' },
+              },
+            });
+            return Response.json({ id: 'interaction-1' });
+          }
+          assert.equal(url, `${base}/interaction-1/auth_tokens`);
+          return Response.json({ auth_token: 'auth_tokens/fixture' });
+        },
+      },
+    );
+
+    try {
+      assert.deepEqual(posts, [base, `${base}/interaction-1/auth_tokens`]);
+      const [socket] = fixture.sockets;
+      assert.ok(socket);
+      assert.equal(
+        socket.url,
+        'wss://generativelanguage.googleapis.com/v1beta/interactions/live?auth_token=auth_tokens%2Ffixture',
+      );
+      const reader = session.events()[Symbol.asyncIterator]();
+      session.sendAudio(pcm);
+      assert.deepEqual(socket.sent.at(-1), { event_type: 'input.audio.append', data: pcm });
+
+      if (duplex) {
+        assert.throws(() => session.sendText('Not a setup message.'), /initial context/);
+        session.sendVideo('ABCD');
+        assert.deepEqual(socket.sent.at(-1), {
+          event_type: 'input.video.append',
+          mime_type: 'image/jpeg',
+          data: 'ABCD',
+        });
+        socket.receive({
+          event_type: 'output.audio.append',
+          stream_id: 'audio-1',
+          data: pcm,
+        });
+        assert.deepEqual((await reader.next()).value, {
+          type: 'audio',
+          streamId: 'audio-1',
+          data: pcm,
+          sampleRate: 24000,
+        });
+        socket.receive({
+          event_type: 'function_call',
+          call_id: 'call-1',
+          name: 'lookup',
+          arguments: { item: 'dispatch' },
+        });
+        const call = (await reader.next()).value;
+        assert.deepEqual(call, {
+          type: 'tool.call',
+          call: { id: 'call-1', name: 'lookup', arguments: { item: 'dispatch' } },
+        });
+        assert.ok(call?.type === 'tool.call');
+        session.submitToolResult(call.call.id, { available: true });
+        assert.deepEqual(socket.sent.at(-1), {
+          event_type: 'function_result',
+          call_id: 'call-1',
+          name: 'lookup',
+          result: { available: true },
+          is_error: false,
+        });
+        await session.complete();
+        assert.deepEqual((await reader.next()).value, {
+          type: 'usage',
+          cumulative: true,
+          usage: duration,
+        });
+        assert.deepEqual((await reader.next()).value, { type: 'status', status: 'completed' });
+      } else {
+        session.sendText('The background task is done.');
+        assert.deepEqual(socket.sent.at(-1), {
+          event_type: 'input',
+          content: [{ type: 'text', text: 'The background task is done.' }],
+        });
+        socket.receive({ event_type: 'output.interrupted' });
+        socket.receive({ event_type: 'usage_update', usage: incremental });
+        socket.receive({ event_type: 'interaction.status_update', status: 'idle', usage: totals });
+        assert.deepEqual((await reader.next()).value, { type: 'interrupted' });
+        assert.deepEqual((await reader.next()).value, {
+          type: 'usage',
+          cumulative: false,
+          usage: incremental,
+        });
+        assert.deepEqual((await reader.next()).value, {
+          type: 'usage',
+          cumulative: true,
+          usage: totals,
+        });
+        assert.deepEqual((await reader.next()).value, { type: 'status', status: 'idle' });
+        assert.equal(socket.closed, false);
+        await assert.rejects(session.complete(), /cancelled/);
+        assert.deepEqual((await reader.next()).value, { type: 'status', status: 'cancelled' });
+      }
+
+      assert.deepEqual(socket.sent.at(-1), { event_type: 'interaction.complete' });
+      assert.equal((await reader.next()).done, true);
+      assert.equal(socket.closed, true);
+    } finally {
+      session.close();
+    }
+  }
 }
 
 export const examples: readonly Example[] = [
@@ -262,7 +423,7 @@ export const examples: readonly Example[] = [
   },
   {
     id: '22-audio-live/gemini-binary-live-turn',
-    title: 'Wait through Gemini acknowledgement, thought, and final audio turns',
+    title: 'Compare Gemini 3.8 one-turn audio with persistent Live 1 and Duplex',
     features: [
       'gemini-live',
       'binary-frames',
@@ -270,11 +431,15 @@ export const examples: readonly Example[] = [
       'thought',
       'output-transcription',
       'voice',
+      'gemini-live-1',
+      'gemini-live-duplex-1',
     ],
     modes: ['offline'],
     async run(ctx) {
+      await exerciseGeminiSessions(ctx.signal);
       const fixture = fixtureSocket((socket, frame) => {
         if (frame.setup) {
+          assert.match(JSON.stringify(frame), /"model":"models\/gemini-3\.8-live"/);
           assert.match(JSON.stringify(frame), /Kore/);
           assert.match(JSON.stringify(frame), /outputAudioTranscription/);
           socket.receive({ setupComplete: {} }, true);
@@ -371,6 +536,7 @@ export const examples: readonly Example[] = [
           outputHz: 24000,
           audioBytes: 6,
           closed: socket.closed,
+          persistentSessions: { live1: 'cancelled', duplex: 'completed' },
           realPrerequisite:
             'Gemini Live entitlement, global WebSocket and mono PCM input; text-provider keys alone do not establish Live access',
         };

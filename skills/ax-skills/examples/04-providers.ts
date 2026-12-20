@@ -482,6 +482,21 @@ export const examples: readonly Example[] = [
         selected,
         'Choose a concrete bundled text model, not the cheapest unverified alias',
       );
+      const rekaCatalog = axGetSupportedAIModels().find((row) => row.name === 'reka');
+      assert.equal(rekaCatalog?.defaultModel, 'reka-edge-2603');
+      assert.ok(rekaCatalog?.models.some((row) => row.name === 'reka-flash-3'));
+      const reka = ai({
+        name: 'reka',
+        apiKey: 'fixture-only',
+        options: {
+          fetch: async () => assert.fail('Capability discovery must not call transport'),
+        },
+      });
+      const flash = reka.getFeatures('reka-flash-3');
+      assert.equal(flash.functions, false);
+      assert.equal(flash.thinking, true);
+      assert.equal(flash.hasThinkingBudget, false);
+      assert.deepEqual(flash.structuredOutputModes, ['native']);
       let sent: Wire | undefined;
       const service = ai({
         name: 'openai',
@@ -751,7 +766,7 @@ export const examples: readonly Example[] = [
         },
       });
       const features = service.getFeatures();
-      assert.equal(features.media.images.supported, false);
+      assert.equal(features.media.images.supported, true);
       assert.deepEqual(features.structuredOutputModes, ['function']);
 
       // Synthetic bytes exercise serialization, not a valid image or provider acceptance.
@@ -814,7 +829,7 @@ export const examples: readonly Example[] = [
         model,
         fetchCalls: requests.length,
         catalogImageInput: true,
-        runtimeImageSupport: false,
+        runtimeImageSupport: true,
         outputRung: 'function',
         scope: 'injected Chat wire and parsing only; no live image acceptance',
       };
@@ -1052,8 +1067,73 @@ export const examples: readonly Example[] = [
       assert.equal(sent?.reasoning_effort, 'none');
       assert.ok(Array.isArray(sent?.tools));
       assert.equal(calls, 2);
+
+      const regionalURL = 'https://bedrock-runtime.us-west-2.amazonaws.com/openai/v1';
+      const hostedGrok = 'global.xai.grok-4.7';
+      const ergo = 'global.amazon.ergo-1.0';
+      const endpoints: string[] = [];
+      const fetch: typeof globalThis.fetch = async (url, init) => {
+        endpoints.push(String(url));
+        sent = body(init);
+        if (String(url) === `${regionalURL}/responses`) {
+          return Response.json({
+            id: 'fixture-bedrock',
+            status: 'completed',
+            model: hostedGrok,
+            output: [
+              {
+                type: 'message',
+                id: 'fixture-message',
+                role: 'assistant',
+                content: [{ type: 'output_text', text: '4', annotations: [] }],
+              },
+            ],
+          });
+        }
+        return chatResponse('4');
+      };
+      const common = { apiURL: regionalURL, apiKey: 'fixture-only', options: { fetch } };
+      const chat = ai({ ...common, name: 'amazon-bedrock', config: { model: ergo } });
+      const responses = ai({
+        ...common,
+        name: 'amazon-bedrock-responses',
+        config: { model: hostedGrok },
+      });
+      const callOptions = { stream: false, abortSignal: ctx.signal };
+      completed(await chat.chat({ chatPrompt: prompt }, callOptions));
+      assert.equal(sent?.model, ergo);
+      assert.ok(Array.isArray(sent?.messages));
+      assert.ok(chat.getFeatures(ergo).serviceTiers?.includes('flex'));
+      assert.ok(!chat.getFeatures(ergo).serviceTiers?.includes('priority'));
+      completed(
+        await chat.chat(
+          { model: hostedGrok, chatPrompt: prompt },
+          { ...callOptions, thinkingTokenBudget: 'highest', serviceTier: 'flex' },
+        ),
+      );
+      assert.equal(sent?.model, hostedGrok);
+      assert.equal(sent?.reasoning_effort, 'xhigh');
+      assert.equal(sent?.service_tier, 'flex');
+      const hosted = completed(
+        await responses.chat(
+          { chatPrompt: prompt },
+          { ...callOptions, thinkingTokenBudget: 'highest', serviceTier: 'flex' },
+        ),
+      );
+      assert.equal(hosted.results[0]?.content, '4');
+      assert.equal(sent?.model, hostedGrok);
+      assert.ok(Array.isArray(sent?.input));
+      assert.equal(sent?.reasoning_effort, undefined);
+      assert.equal(wireObject(sent?.reasoning).effort, 'xhigh');
+      assert.equal(sent?.service_tier, 'flex');
+      assert.deepEqual(endpoints, [
+        `${regionalURL}/chat/completions`,
+        `${regionalURL}/chat/completions`,
+        `${regionalURL}/responses`,
+      ]);
       return {
         schemaAnswer: 4,
+        hostedEndpoints: endpoints,
         astraRejected: ['function tools', 'reasoning none', 'flex tier'],
         solToolsRequire: 'explicit none',
         transport:
@@ -2301,8 +2381,85 @@ export const examples: readonly Example[] = [
     },
   },
   {
+    id: '04-providers/grok-routing-and-replay',
+    title: 'Replay encrypted Grok reasoning without switching protocol',
+    features: ['grok-responses', 'grok-chat', 'encrypted-reasoning-replay'],
+    modes: ['offline'],
+    async run(ctx) {
+      const opaque = 'fixture-encrypted-reasoning';
+      const requests: { endpoint: string; request: Wire }[] = [];
+      const fetch: typeof globalThis.fetch = async (url, init) => {
+        const endpoint = String(url);
+        requests.push({ endpoint, request: body(init) });
+        if (endpoint === 'https://api.x.ai/v1/chat/completions') return chatResponse();
+        assert.equal(endpoint, 'https://api.grok.com/v1/responses');
+        return Response.json({
+          id: 'fixture-grok',
+          object: 'response',
+          status: 'completed',
+          model: 'grok-4.7',
+          output: [
+            { type: 'reasoning', id: 'fixture-reasoning', encrypted_content: opaque, summary: [] },
+            {
+              type: 'message',
+              id: 'fixture-message',
+              role: 'assistant',
+              content: [{ type: 'output_text', text: 'Answer: 4', annotations: [] }],
+            },
+          ],
+          usage: { input_tokens: 12, output_tokens: 3, total_tokens: 15 },
+        });
+      };
+      const common = { apiKey: 'fixture-only', options: { fetch } };
+      const callOptions = { stream: false, abortSignal: ctx.signal };
+      const grok = ai({ ...common, name: 'grok' });
+      const result = completed(await grok.chat({ chatPrompt: prompt }, callOptions));
+      const thoughtBlocks = result.results.flatMap((item) => item.thoughtBlocks ?? []);
+      assert.equal(thoughtBlocks[0]?.encryptedContent, opaque);
+      const first = requests[0]?.request;
+      assert.equal(first?.model, 'grok-4.7');
+      assert.equal(first?.store, false);
+      assert.deepEqual(first?.include, ['reasoning.encrypted_content']);
+      assert.deepEqual(first?.reasoning, { effort: 'xhigh' });
+      assert.equal(first?.reasoning_effort, undefined);
+
+      completed(
+        await grok.chat(
+          {
+            chatPrompt: [
+              ...prompt,
+              { role: 'assistant', content: 'Answer: 4', thoughtBlocks },
+              { role: 'user', content: 'Continue' },
+            ],
+          },
+          callOptions,
+        ),
+      );
+      const replay = requests[1]?.request.input;
+      assert.ok(Array.isArray(replay));
+      assert.ok(
+        replay.some((item) => item.type === 'reasoning' && item.encrypted_content === opaque),
+      );
+
+      const chat = ai({ ...common, name: 'grok-chat' });
+      completed(await chat.chat({ chatPrompt: prompt }, callOptions));
+      assert.equal(requests[2]?.request.model, 'grok-4.7');
+      assert.ok(Array.isArray(requests[2]?.request.messages));
+      assert.equal(requests[2]?.request.input, undefined);
+      assert.deepEqual(
+        requests.map(({ endpoint }) => endpoint),
+        [
+          'https://api.grok.com/v1/responses',
+          'https://api.grok.com/v1/responses',
+          'https://api.x.ai/v1/chat/completions',
+        ],
+      );
+      return { model: first?.model, replayedReasoning: true, chatEndpoint: requests[2]?.endpoint };
+    },
+  },
+  {
     id: '04-providers/openai-current-defaults',
-    title: 'Check OpenAI presets and OpenAI and Azure defaults',
+    title: 'Check OpenAI preset routing and distinct Azure deployment defaults',
     features: ['openai-chat-default', 'openai-config-presets', 'provider-specific-defaults'],
     modes: ['offline'],
     async run(ctx) {
@@ -2322,7 +2479,7 @@ export const examples: readonly Example[] = [
           return Response.json({
             id: 'fixture-response',
             status: 'completed',
-            model: 'gpt-4o',
+            model: 'gpt-6-luna',
             output: [
               {
                 id: 'fixture-message',
@@ -2371,12 +2528,12 @@ export const examples: readonly Example[] = [
         }
       }
       assert.deepEqual(requests, [
-        { endpoint: chatURL, model: 'gpt-5.4-mini' },
-        { endpoint: chatURL, model: 'gpt-5.4-mini' },
+        { endpoint: responsesURL, model: 'gpt-6-luna' },
+        { endpoint: responsesURL, model: 'gpt-6-luna' },
         { endpoint: chatURL, model: 'gpt-5.4' },
         { endpoint: chatURL, model: 'gpt-5.4-nano' },
         { endpoint: chatURL, model: 'gpt-5-mini' },
-        { endpoint: responsesURL, model: 'gpt-4o' },
+        { endpoint: responsesURL, model: 'gpt-6-luna' },
         { endpoint: azureURL, model: 'gpt-5.4-mini' },
       ]);
       return { requests, scope: 'Offline TypeScript requests and Ax usage label only.' };

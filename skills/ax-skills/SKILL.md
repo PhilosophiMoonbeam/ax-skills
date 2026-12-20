@@ -5,13 +5,13 @@ description: Design, implement, and review @ax-llm/ax TypeScript systems. Use fo
 
 # Ax Skills
 
-Use one entrypoint and 20 selectively loaded references: 19 implementation guides plus architecture. The CLI lists 283 cases across 41 executable modules (280 Bun, 3 Node offline); listing is not executed acceptance. No separately installed Ax skill is required.
+Use one entrypoint and 20 selectively loaded references: 19 implementation guides plus architecture. The CLI lists 284 cases across 41 executable modules (281 Bun, 3 Node offline); listing is not executed acceptance. No separately installed Ax skill is required.
 
 ## Working policy
 
 1. **Design, mechanism selection, or cross-language porting:** read [Architecture](references/architecture.md) first, even for a single subsystem such as retrieval, image localization or audio routing. Then load only the selected specialist sections and relevant example. **Narrow coding or debugging:** go directly to the owning row below. Do not preload every guide or the example corpus.
 2. Prefer `ai()`, `ax()`, `agent()`, `flow()`, `optimize()`, `s()`, `f()` and `fn()` where supported; use specialized classes when required.
-3. This collection combines official guidance, design synthesis, and TypeScript examples for `@ax-llm/ax` **25.6.14**. Check shipped declarations; archive prose and offline fixtures do not establish live provider acceptance or generated-language parity.
+3. This collection combines official guidance, design synthesis, and TypeScript examples for `@ax-llm/ax` **25.6.15**. Check shipped declarations; archive prose and offline fixtures do not establish live provider acceptance or generated-language parity.
 4. Keep credentials in application environment/secret storage, never examples or logs. Before verification inspect scripts and obtain task-required authorization. Prefer local type checks and focused tests; never silently run billed model calls, external services, live audio or state-changing operations. Report only checks actually exercised.
 
 ## Architectural orientation
@@ -30,7 +30,7 @@ Use Architecture to turn these alternatives into a justified design and implemen
 | Holistic pre-development understanding, system design, topology, alternatives, trust/state/reliability boundaries, staged verification | [Architecture](references/architecture.md) | Design procedure and deliverable; then selected implementation guides. |
 | Library orientation, imports, factories, basic examples, global defaults, `AxDockerSession`, generated-language bindings | [Library overview](references/llm.md) | [Docker session output](references/llm.md#docker-session-output) is TypeScript-only. For a port, read [generated-language bindings](references/llm.md#generated-language-bindings). |
 | `ai()`, models, deployments, media, embeddings, caching, native sessions, routing and balancing | [AI providers](references/ai.md) | Deployment specifics: [Gemini 4](references/ai.md#gemini-4), [Baseten model APIs](references/ai.md#baseten-model-apis), [Vertex AI locations](references/ai.md#vertex-ai-locations). |
-| `transcribe()`, `speak()`, `:audio`, `speech`, `.chat()` audio, OpenAI Realtime, Gemini Live, Grok Voice, Meta Muse, voices/formats/transcripts | [Audio I/O](references/audio.md) | Batch/scripted artifacts versus conversational/live turns; add Providers and Signatures as needed. |
+| `transcribe()`, `speak()`, `:audio`, `speech`, `.chat()` audio, `openRealtimeSession()`, Gemini Live 1/Duplex, OpenAI Realtime, Grok Voice, Meta Muse | [Audio I/O](references/audio.md) | Batch artifacts, one-turn audio, and persistent audio/video sessions are separate contracts. |
 | String signatures, `s()`, `f()`, `f.box()`/`AxBox`, schemas, modifiers, constraints, value descriptions, typed input/output contracts | [Signatures](references/signature.md) | Schema construction; execution in Generators, native decisions/media in Typesafe. |
 | `ax()`, `AxGen`, forward/streaming, tools, assertions/processors, logs and metrics | [Generators](references/gen.md) | [Tool argument validation and dispatch](references/gen.md#tool-argument-validation-and-dispatch); [tool result media](references/gen.md#returning-media-from-a-tool). |
 | `agent()` / `AxAgent`, tool discovery, `resultPolicy`, children, stage handoff, completion, clarification and resume | [Core agents](references/agent.md) | [Staged answer verification](references/agent.md#answer-verification) and [stage prompt controls](references/agent-rlm.md#stage-prompt-controls). |

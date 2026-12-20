@@ -1,6 +1,6 @@
 # Core AxAgent Construction and Runtime Contracts
 
-Use for `agent(...)`, ordinary tool-using assistants, identity, child delegation, namespaced functions, discovery, `bubbleErrors`, host-side completion, clarification, and public run/state APIs. Generate the smallest correct factory-based shape and copyable code; do not add tutorial prose unless requested. Source API snapshot: `@ax-llm/ax` 25.6.14.
+Use for `agent(...)`, ordinary tool-using assistants, identity, child delegation, namespaced functions, discovery, `bubbleErrors`, host-side completion, clarification, and public run/state APIs. Generate the smallest correct factory-based shape and copyable code; do not add tutorial prose unless requested. Source API snapshot: `@ax-llm/ax` 25.6.15.
 
 ## Choose the Agent Shape
 
@@ -209,7 +209,7 @@ const snippets = await kb.findSnippets({ topic: 'severity' });
 - Set `.resultPolicy('data')` (or `AxFunction.resultPolicy: 'data'` on a plain function definition) only when the documented successful return value can be consumed deterministically without interpreting fresh prose, caveats, or instructions. Describe argument constraints and return fields/allowed values in the schema and descriptions; inline and discovered docs carry those details. Successful `data` calls can chain or finish in one turn. Failures still produce evidence; this option does not relax handler validation, authorize effects, or change AxGen's native tool loop.
 - For independently known arguments to non-native executor tools, use the [executor `batch(...)` primitive](agent-rlm.md#executor-batches), not concurrent generated calls that bypass the normal observation sequence. Exclude active native background tools and use their results from the native loop.
 
-See `AxFunction` and `AxFunctionBuilder` in the [TypeScript declarations](https://unpkg.com/@ax-llm/ax@25.6.14/index.d.ts). For paged results, document the first request, next request and end condition. Publish the cursor's [omission and null contract](gen.md#tool-argument-validation-and-dispatch) before dispatch; see [bounded read recovery](agent-rlm.md#recover-bounded-reads) for resumption.
+See `AxFunction` and `AxFunctionBuilder` in the [TypeScript declarations](https://unpkg.com/@ax-llm/ax@25.6.15/index.d.ts). For paged results, document the first request, next request and end condition. Publish the cursor's [omission and null contract](gen.md#tool-argument-validation-and-dispatch) before dispatch; see [bounded read recovery](agent-rlm.md#recover-bounded-reads) for resumption.
 
 ### Handler usage attribution
 
@@ -251,7 +251,7 @@ const parent = agent('query:string -> answer:string', {
 
 ### Agent authoring option boundaries
 
-Use the [25.6.14 TypeScript declarations](https://unpkg.com/@ax-llm/ax@25.6.14/index.d.ts) for new code: `AxAgentFunctionGroup` requires `namespace` and `title`, `AxAgentFunctionExample` requires `code`, and `functionDiscovery` takes a boolean. Do not use JavaScript tolerance to omit required fields or pass truthy strings.
+Use the [25.6.15 TypeScript declarations](https://unpkg.com/@ax-llm/ax@25.6.15/index.d.ts) for new code: `AxAgentFunctionGroup` requires `namespace` and `title`, `AxAgentFunctionExample` requires `code`, and `functionDiscovery` takes a boolean. Do not use JavaScript tolerance to omit required fields or pass truthy strings.
 
 - A missing or nullish group `title` in an untyped call falls back to the trimmed namespace in discovery docs. An explicitly blank title is rejected: `Agent function group "<namespace>" must define a non-empty title`.
 - A missing or blank group namespace is rejected: `Agent function group namespace must be a non-empty string`. The flat tool default `utils` does not apply.

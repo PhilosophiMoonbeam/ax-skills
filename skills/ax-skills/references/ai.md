@@ -30,7 +30,7 @@ Use `axAIProfiles()` to discover the complete named catalog and `axGetAIProfile(
 
 Use `ai({ name: ... })` for Azure OpenAI, Cohere, DeepSeek, DeepSeek Responses, Mistral, Reka, and Grok. Provider model enums and catalogs are available separately from the factory.
 
-For Bedrock GPT deployments, choose the transport before selecting tools or structured output: the `amazon-bedrock` Chat Completions profile, OpenAI Responses routes, and native AWS `Converse` have different contracts. See [AWS Bedrock](#aws-bedrock) for verified model IDs, native schemas, reasoning/tool constraints, and service tiers.
+Choose the deployment protocol before selecting tools or structured output. See [AWS Bedrock](#aws-bedrock) for the separate Chat, Responses, and native Converse contracts, and [Grok routing and replay](#grok-routing-and-replay) for direct xAI.
 
 Use `ai()` for standard providers, never `new AxAIOpenAI(...)` or hardcoded branded constructors. `axAIProfiles()` is authoritative for names: `openai`, `openai-compatible`, `openai-responses`, `anthropic`, `google-gemini`, `azure-openai`, `deepseek`, `baseten`, `meta`, `meta-chat`, `meta-messages`, `mistral`, `cohere`, `grok`, routers `together`, `openrouter`, `orcarouter`, hosted inference profiles, and configurable local runtimes. Azure requires both `resourceName` and `deploymentName`. Do not mix `thinkingTokenBudget` with explicit `temperature` on Anthropic thinking models: adaptive models omit `temperature`, `topP`, and `topK`; older thinking models ignore `temperature` and `topK`, and send `topP` only at >= 0.95. See the detailed sampling rules below for the source's explicit-value exceptions. Do not invent Meta image, file, model-listing, or response-lifecycle methods: Muse Image uses `chat()`, Voice uses `transcribe()` or realtime `chat()`, and inline data/URLs use normal chat content.
 
@@ -136,24 +136,26 @@ await gemini.chat({ model: 'tiny', chatPrompt: [{ role: 'user', content: 'Hi' }]
 
 ## OpenAI defaults and presets
 
-In TypeScript, `ai({ name: 'openai', apiKey })` sends `gpt-5.4-mini` to Chat Completions when no model is set. Pass a preset helper's return value as `config`; these helpers are not per-call model aliases.
+In TypeScript, `ai({ name: 'openai', apiKey })` now routes to Responses with `gpt-6-luna` when no model is set. Pass a preset helper's return value as `config`; these helpers are not per-call model aliases.
 
-| TypeScript OpenAI Chat configuration | Model |
-|---|---|
-| No model or `axAIOpenAIDefaultConfig()` | `gpt-5.4-mini` |
-| `axAIOpenAICreativeConfig()` | `gpt-5.4-mini` |
-| `axAIOpenAIBestConfig()` | `gpt-5.4` |
-| `axAIOpenAIFastConfig()` | `gpt-5.4-nano` |
+| TypeScript `openai` configuration | Model | Chat protocol |
+|---|---|---|
+| No model or `axAIOpenAIDefaultConfig()` | `gpt-6-luna` | Responses |
+| `axAIOpenAICreativeConfig()` | `gpt-6-luna` | Responses |
+| `axAIOpenAIBestConfig()` | `gpt-5.4` | Chat Completions |
+| `axAIOpenAIFastConfig()` | `gpt-5.4-nano` | Chat Completions |
 
-The direct TypeScript `ai({ name: 'openai-responses', apiKey })` sends `gpt-4o` by default, even though the generated profile metadata says `gpt-5.4-mini`. Python, Java, C++, Go, and Rust use that generated default for both `openai` and `openai-responses`.
+The direct `openai-responses` factory also defaults to `gpt-6-luna`. The generated profiles for Python, Java, C++, Go, and Rust agree on the default model ID for both names; that metadata is not a guarantee of TypeScript routing or session parity.
 
-The [generated `azure-openai` profile](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/ai/provider_profiles.generated.ts) defaults to `gpt-5.4-mini` in TypeScript and all five generated ports. This sets the chat request body's `model` and Ax's usage model label, not the deployment or its capabilities. The endpoint routes by `deploymentName`; look up that deployment to identify which model runs. For retirement dates, see the [Azure model retirement schedule](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule).
+The [generated `azure-openai` profile](https://github.com/ax-llm/ax/blob/25.6.15/src/ax/ai/provider_profiles.generated.ts) still defaults to `gpt-5.4-mini`. This sets the chat request body's `model` and Ax's usage model label, not the deployment or its capabilities. The endpoint routes by `deploymentName`; look up that deployment to identify which model runs. For retirement dates, see the [Azure model retirement schedule](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule).
 
 Ax does not remap an explicit `config.model`, per-call model, or alias target. An enum entry is not proof of model availability. For public OpenAI pins such as `gpt-5`, `gpt-5-mini`, or `gpt-5-nano`, check [OpenAI's deprecations](https://platform.openai.com/docs/deprecations) and account availability if the API returns `model_not_found`. Replace unavailable pins explicitly and check current pricing before switching models. Do not infer Azure deployment or third-party availability from public OpenAI results.
 
-See the [tagged TypeScript config helpers](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/ai/openai/api.ts) and the offline fixture [`04-providers/openai-current-defaults`](../examples/04-providers.ts).
+See the [tagged TypeScript config helpers](https://github.com/ax-llm/ax/blob/25.6.15/src/ax/ai/openai/api.ts) and the offline fixture [`04-providers/openai-current-defaults`](../examples/04-providers.ts).
 
 ## Model Catalog
+
+Other changed chat defaults are Anthropic `claude-haiku-5-5` (see [adaptive thinking rules](#anthropic-model-specific-behavior)), Gemini `gemini-3.8-flash`, Cohere `command-a-03-2025`, and Reka `reka-edge-2603`. Pin `config.model` if the application was evaluated on the previous default. A newly listed model is not necessarily the default: for example, select `reka-flash-3` explicitly for native JSON Schema and reasoning. Flash 3 exposes thoughts, but does not advertise a configurable thinking budget or native function tools. Check `getFeatures(model)` for the exact model rather than inheriting Reka's default function capability or assuming that every reasoning model accepts `thinkingTokenBudget`.
 
 ```typescript
 import { axGetSupportedAIModels } from '@ax-llm/ax';
@@ -305,6 +307,12 @@ For `name: 'openai'`, routing resolves a per-call model key to its underlying mo
 Regular `.chat()` clears `lastSessionModel`, so `getLastUsedChatModel()` and `getLastUsedModelConfig()` both read the selected service. `getMetrics()` reports chat latency/errors for that service, not combined Chat/Responses counters; non-chat metrics still come from the primary service. These are instance snapshots, not per-request telemetry. `openChatSession()` can separately set the last-used chat model.
 
 See [`04-providers/openai-routed-chat-state`](../examples/04-providers.ts).
+
+### Grok routing and replay
+
+For TypeScript `name: 'grok'`, the default `grok-4.7` uses `https://api.grok.com/v1/responses`. The router resolves model preset keys before choosing the protocol. Use `grok-responses` to select Responses explicitly or `grok-chat` to pin Chat Completions (`https://api.x.ai/v1/chat/completions`). Legacy `searchParameters` on `grok` keep the call on Chat Completions; the Responses profile does not provide the Chat profile's audio operations.
+
+On the default Grok 4.7 Responses path, Ax sends `store: false`, requests `reasoning.encrypted_content`, and defaults to `reasoning: { effort: 'xhigh' }`. `none` cannot disable reasoning. When managing history for raw chat, keep returned assistant `thoughtBlocks` alongside assistant text and tool calls: Ax serializes the opaque encrypted blocks back as reasoning items. Do not substitute display `thought` text for encrypted replay or carry these blocks into an unrelated deployment protocol. See [`04-providers/grok-routing-and-replay`](../examples/04-providers.ts).
 
 ### Native OpenAI sessions
 
@@ -501,11 +509,11 @@ const deepseek = ai({
 
 Both `deepseek` (native Chat, `/chat/completions`) and `deepseek-responses` (`/responses`) default to `deepseek-flash` (DeepSeek V4.1-Flash). For repeatable routing, select the intended deployment and model explicitly. `AxAIDeepSeekModel.DeepSeekV4Pro` (`deepseek-v4-pro`) remains a separate, text-input model. `DeepSeekV4Flash` (`deepseek-v4-flash`) is deprecated; the SDK cites DeepSeek's retirement and server-alias policy, not a verified live route. Deprecated `DeepSeekChat` (`deepseek-chat`), `DeepSeekCoder` (`deepseek-coder`), and `DeepSeekReasoner` (`deepseek-reasoner`) remain enum members for source compatibility; neither enum membership nor catalog aliases prove live availability or grant the current Flash model rules.
 
-The current Flash catalog declares text/image input and text output, with a 1,048,576-token context window and 393,216 maximum output tokens. Native Chat still reports `getFeatures().media.images.supported === false`; generic Chat serialization can write base64 image content as an `image_url` data URL, but the injected transport case does not verify live image acceptance or understanding. For capability-gated image input, select an explicit model/deployment advertising image support rather than overriding Flash's features or adding a shim. The catalog limits are not request defaults: set `maxTokens` for the job, which Chat sends as `max_tokens` and Responses sends as `max_output_tokens`.
+The current Flash catalog declares text/image input and text output, with a 1,048,576-token context window and 393,216 maximum output tokens. Both native profiles advertise image input for the exact Flash model in `getFeatures(model).media.images.supported`. Chat serializes base64 image content as an `image_url` data URL; the injected fixture verifies that request shape, not live image acceptance or understanding. The catalog limits are not request defaults: set `maxTokens` for the job, which Chat sends as `max_tokens` and Responses sends as `max_output_tokens`.
 
-For native Chat's exact `deepseek-flash`, `deepseek-v4-flash`, and `deepseek-v4-pro` rules, logical `max` is the fallback only when neither `thinkingTokenBudget` nor `config.reasoningEffort` specifies an effort. It sends `thinking: { type: "enabled" }` and `reasoning_effort: "max"`. `thinkingTokenBudget: 'none'`, or `config.reasoningEffort: 'none'` on its own, sends disabled thinking and omits effort. Logical budgets `minimal`/`low` map to `low`, `medium` and `high` are preserved, and `highest`/`xhigh`/`max` map to `max`. Enabled thinking removes incompatible sampling parameters. `deepseek-reasoner` has a separate rule, not this V4 budget mapping. DeepSeek Responses has no per-model rules; its own dialect filters the `reasoning` object to `effort` and does not inherit the Chat thinking/default-max rules.
+For native Chat's V4 rules (`deepseek-flash`, `deepseek-v4-flash`, `deepseek-v4-flash-vision-exp`, and `deepseek-v4-pro`), logical `max` is the fallback only when neither `thinkingTokenBudget` nor `config.reasoningEffort` specifies an effort. It sends `thinking: { type: "enabled" }` and `reasoning_effort: "max"`. `thinkingTokenBudget: 'none'`, or `config.reasoningEffort: 'none'` on its own, sends disabled thinking and omits effort. Logical budgets `minimal`/`low` map to `low`, `medium` and `high` are preserved, and `highest`/`xhigh`/`max` map to `max`. Enabled thinking removes incompatible sampling parameters. `deepseek-reasoner` has a separate rule, not this V4 budget mapping. DeepSeek Responses has a separate Flash image capability rule; its reasoning dialect filters the `reasoning` object to `effort` and does not inherit the Chat thinking/default-max rules.
 
-For raw `service.chat()` calls on those four IDs, the native Chat rules omit `functionCall: 'auto'` while retaining tool definitions. Caller `required` or named forced choices fail before transport, including a caller naming `__axOutput`; `functionCall: 'none'` removes tools and choice.
+For raw `service.chat()` calls on those V4 IDs, the native Chat rules omit `functionCall: 'auto'` while retaining tool definitions. Caller `required` or named forced choices fail before transport, including a caller naming `__axOutput`; `functionCall: 'none'` removes tools and choice.
 
 Those native Chat rules advertise **function-only** structured output. When structured handling is selected, use the advertised function rung (auto or `structuredOutputMode: 'function'`) and leave `functionCall` unset so AxGen can select its output tool. Without user tools, AxGen may replace a caller-supplied choice with its generated `__axOutput` choice; the Chat profile strips that generated choice but retains the tool definition. The published tool-free `json_object` claim for a singleton, including actor `javascriptCode`, does not hold for those rules. Ordinary non-complex signatures do not themselves select any structured rung. See [generation capability rungs](gen.md#structured-outputs-and-provider-capability-rungs) and the [offline Flash capability case](../examples/04-providers.ts).
 
@@ -685,11 +693,11 @@ For GPT-5.6 and GPT-6 (Astra, Sol, Luna, GPT-6.1 Sol), these map to `none`, `low
 
 ### Anthropic Model-Specific Behavior
 
-- Opus 5.5, Fable 5.1, Fable 5, Opus 5, Opus 4.8, 4.7, and 4.6 plus Sonnet 5, Sonnet 5.5, and Haiku 5.5:
+- Opus 5.5, Fable 5.2, Fable 5.1, Fable 5, Opus 5, Opus 4.8, 4.7, and 4.6 plus Sonnet 5, Sonnet 5.5, and Haiku 5.5:
   adaptive thinking, no manual `budget_tokens`, and no `temperature` / `topP` /
   `topK`. When thoughts are requested, Ax asks Anthropic for summarized
   display; when they are hidden, Ax explicitly requests `display: 'omitted'`.
-- Opus 5.5, Fable 5.1, and Fable 5 always think, so `thinkingTokenBudget:
+- Opus 5.5 and Fable 5/5.1/5.2 always think, so `thinkingTokenBudget:
   'none'` sends the lowest effort with thoughts hidden instead of disabling it.
 - Opus 5 and Sonnet 5 think by default, so `'none'` sends
   `thinking: { type: 'disabled' }`. Opus 5 only allows that at effort `'high'`
@@ -701,7 +709,7 @@ For GPT-5.6 and GPT-6 (Astra, Sol, Luna, GPT-6.1 Sol), these map to `none`, `low
   blocks; `showThoughts: false` suppresses the display `thought` field.
   The generated Python, Go, Java, C++, and Rust clients share these rules,
   including effort validation, native structured output, and signed replay.
-- Opus 5.5, Sonnet 5.5, and Fable 5.1 refuse forced tool choice: Ax throws for
+- Opus 5.5, Sonnet 5.5, and Fable 5.1/5.2 refuse forced tool choice: Ax throws for
   `functionCall: 'required'` or a named function, and structured output uses
   the native `output_config.format` path.
 - Haiku 5.5 (`AxAIAnthropicModel.Claude55Haiku`, also on Vertex):
@@ -716,7 +724,7 @@ For GPT-5.6 and GPT-6 (Astra, Sol, Luna, GPT-6.1 Sol), these map to `none`, `low
   $0.50/$2.50 above 100K, counting cached input toward the threshold. Cache
   reads and 5-minute writes use the corresponding tier. These semantics are
   shared with the generated Python, Go, Java, C++, and Rust packages.
-- Opus 4.8, Opus 5, Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable 5, and Fable 5.1 keep a later system
+- Opus 4.8, Opus 5, Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable 5, Fable 5.1, and Fable 5.2 keep a later system
   message in place on the first-party API; other models hoist it into the
   system prompt. Sonnet 5.5 and Haiku 5.5 preserve later system messages on Vertex,
   keeping the prefix before signed thinking unchanged.
@@ -893,29 +901,31 @@ Ax registry keys are content-based and are not account-scoped. Require a stable 
 
 ## AWS Bedrock
 
-Use the `amazon-bedrock` profile for Bedrock's OpenAI Chat Completions deployment, including Mantle. Supply the account/region-specific OpenAI base URL and a Bedrock API key explicitly:
+Use `amazon-bedrock` for `/chat/completions` or `amazon-bedrock-responses` for `/responses`. Both require an explicit regional Bedrock OpenAI base URL, bearer credentials, and the deployed model ID; neither uses the AWS SDK:
 
 ```typescript
 const bedrock = ai({
-  name: 'amazon-bedrock',
-  apiURL: process.env.BEDROCK_OPENAI_BASE_URL!,
-  apiKey: process.env.BEDROCK_API_KEY!,
-  config: { model: process.env.BEDROCK_MODEL_ID! },
+  name: 'amazon-bedrock-responses', // Use 'amazon-bedrock' for Chat Completions.
+  apiURL: 'https://bedrock-runtime.us-west-2.amazonaws.com/openai/v1',
+  apiKey: process.env.AWS_BEARER_TOKEN_BEDROCK!,
+  config: { model: 'global.xai.grok-4.7' },
 });
 ```
 
-This profile supports native JSON Schema and maps `thinkingTokenBudget` for these Bedrock IDs, including geographic prefixes such as `us.` and `global.`:
+Use the region and inference profile available to your AWS account. For Amazon Ergo 1.0 and hosted Grok 4.7, the verified IDs are `global.amazon.ergo-1.0` and `global.xai.grok-4.7` (also their `us.` variants). Neither uses the direct xAI endpoint. Both advertise native JSON Schema and function structured output; Ergo advertises Standard/Flex and always reasons without an advertised thinking budget. Hosted Grok additionally advertises Priority and maps `max` to `xhigh`; it also cannot disable reasoning. Chat sends flat `reasoning_effort`; Responses sends nested `reasoning.effort`. See [`04-providers/bedrock-transport-constraints`](../examples/04-providers.ts).
+
+For Bedrock GPT deployments, the Chat profile supports native JSON Schema and maps `thinkingTokenBudget` for these IDs, including geographic prefixes such as `us.` and `global.`:
 
 | Models / IDs | Reasoning and function tools on `amazon-bedrock` |
 | --- | --- |
 | GPT-6 Sol (`openai.gpt-6-sol`), Luna (`openai.gpt-6-luna`), GPT-5.6 Sol (`openai.gpt-5.6-sol`) | Function tools require explicit `thinkingTokenBudget: 'none'` or `config.reasoningEffort: 'none'`; an omitted or enabled effort is rejected locally when tools are present. |
-| GPT-6 Astra (`openai.gpt-6-astra`), GPT-6.1 Sol (`openai.gpt-6.1-sol`) | Reasoning is required: disabling it is rejected locally. Function tools are rejected on this profile, without function emulation. |
+| GPT-6 Astra (`openai.gpt-6-astra`), GPT-6.1 Sol (`openai.gpt-6.1-sol`), GPT-6.2 Sol/Astra (`openai.gpt-6.2-sol` / `openai.gpt-6.2-astra`), GPT-6.3 Astra (`openai.gpt-6.3-astra`) | Reasoning is required: disabling it is rejected locally. Function tools are rejected on this profile, without function emulation. |
 
 For these models, the public `thinkingTokenBudget` levels map as follows: `minimal` → `low`; `low`, `medium`, and `high` retain their names; `highest` → `xhigh`; `none` disables reasoning only where permitted above. Requests omit `temperature`, `top_p`, and `stop`. Standard service tier is accepted; unsupported Flex/Priority requests fail locally before transport. GPT-OSS and unknown-model defaults are unchanged; do not extend these verified rules to every Bedrock ID.
 
-For complex signatures, AxGen defaults to native schema output (`response_format: json_schema`), not a function tool. Schema-only output therefore does not require disabling reasoning, including on Astra and GPT-6.1 Sol. For reasoning **and function tools**, use `name: 'openai-responses'` with the same Bedrock base URL instead. These are deployment-profile rules, not native AWS `Converse` rules.
+For complex signatures, AxGen defaults to native schema output (`response_format: json_schema`), not a function tool. Schema-only output therefore does not require disabling reasoning. For reasoning **and function tools**, choose `amazon-bedrock-responses` with the same Bedrock base URL to use the Bedrock profile's Responses rules. These are deployment-profile rules, not native AWS `Converse` rules.
 
-The `openai` and `openai-responses` factory types accept `openai.${string}` and geographically prefixed IDs such as `us.openai.gpt-6-sol` or `global.openai.gpt-6-astra` without a cast. The ID is not a capability check. For recognized Bedrock IDs, Ax applies built-in model info, the GPT-5.6/GPT-6 effort ladders, and the required reasoning rules of Astra and GPT-6.1 Sol. `openai` routes the GPT-6 family to `<apiURL>/responses`. Bedrock GPT Chat Completions omits cache breakpoints, and the Bedrock Astra ID does not expose native chat sessions. See [routed chat state](#openai-routed-chat-state) and the [tagged factory types](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/ai/wrap.ts).
+The `openai` and `openai-responses` factory types accept `openai.${string}` and geographically prefixed IDs such as `us.openai.gpt-6-sol` or `global.openai.gpt-6-astra` without a cast. The ID is not a capability check. For recognized Bedrock IDs, Ax applies built-in model info, the GPT-5.6/GPT-6 effort ladders, and the required reasoning rules of Astra and GPT-6.1 Sol. `openai` routes the GPT-6 family to `<apiURL>/responses`. Bedrock GPT Chat Completions omits cache breakpoints, and the Bedrock Astra ID does not expose native chat sessions. See [routed chat state](#openai-routed-chat-state) and the [tagged factory types](https://github.com/ax-llm/ax/blob/25.6.15/src/ax/ai/wrap.ts).
 
 ```typescript
 const gpt = ai({
@@ -930,7 +940,7 @@ Responses uses string `tool_choice` values (`'auto'`, `'none'`, `'required'`) or
 
 ### Native AWS Converse
 
-Install the optional [`@ax-llm/ax-ai-aws-bedrock@25.6.14`](https://www.npmjs.com/package/@ax-llm/ax-ai-aws-bedrock/v/25.6.14) package for native `Converse` and `ConverseStream`, not Mantle Chat Completions or OpenAI Responses:
+Install the optional [`@ax-llm/ax-ai-aws-bedrock@25.6.15`](https://www.npmjs.com/package/@ax-llm/ax-ai-aws-bedrock/v/25.6.15) package for native `Converse` and `ConverseStream`, not Mantle Chat Completions or OpenAI Responses:
 
 ```typescript
 import { AxAIBedrock, AxAIBedrockModel } from '@ax-llm/ax-ai-aws-bedrock';
@@ -942,13 +952,13 @@ const bedrock = new AxAIBedrock({
 });
 ```
 
-The native client uses the [AWS SDK credential chain](https://github.com/ax-llm/ax/blob/25.6.14/src/aws-bedrock/README.md#authentication). GPT requests use `gptRegion` (default `us-west-2`) and `gptFallbackRegions` (default `['us-east-1']`), not the `region` and `fallbackRegions` in the Claude example. Confirm model entitlement for the AWS account and configured regions. The AWS SDK is a dependency of the optional package, not of `@ax-llm/ax`.
+The native client uses the [AWS SDK credential chain](https://github.com/ax-llm/ax/blob/21205f98be12ed598c68c00337fcf92cf984c93a/src/aws-bedrock/README.md#authentication). GPT requests use `gptRegion` (default `us-west-2`) and `gptFallbackRegions` (default `['us-east-1']`), not the `region` and `fallbackRegions` in the Claude example. Confirm model entitlement for the AWS account and configured regions. The AWS SDK is a dependency of the optional package, not of `@ax-llm/ax`.
 
-Claude models advertise native functions, streaming, image/document input, prompt-cache breakpoints, and model-specific thinking modes. The native GPT-6 family advertises native tools, image input, streaming, and reasoning. GPT-6.2 Sol (`AxAIBedrockModel.Gpt62Sol`, `us.openai.gpt-6.2-sol`), GPT-6.2 Astra (`Gpt62Astra`, `us.openai.gpt-6.2-astra`), and GPT-6.3 Astra (`Gpt63Astra`, `us.openai.gpt-6.3-astra`) advertise the Standard tier and `['native', 'function']` structured-output modes. Query `bedrock.getFeatures(model)` for the exact model; these capabilities do not carry over to the `amazon-bedrock` Chat profile. See the [model IDs](https://github.com/ax-llm/ax/blob/25.6.14/src/aws-bedrock/types.ts) and [capability catalog](https://github.com/ax-llm/ax/blob/25.6.14/src/aws-bedrock/info.ts).
+Claude models advertise native functions, streaming, image/document input, prompt-cache breakpoints, and model-specific thinking modes. The native GPT-6 family advertises native tools, image input, streaming, and reasoning. GPT-6.2 Sol (`AxAIBedrockModel.Gpt62Sol`, `us.openai.gpt-6.2-sol`), GPT-6.2 Astra (`Gpt62Astra`, `us.openai.gpt-6.2-astra`), and GPT-6.3 Astra (`Gpt63Astra`, `us.openai.gpt-6.3-astra`) advertise the Standard tier and `['native', 'function']` structured-output modes. Query `bedrock.getFeatures(model)` for the exact model; these capabilities do not carry over to the `amazon-bedrock` Chat profile. See the [model IDs](https://github.com/ax-llm/ax/blob/21205f98be12ed598c68c00337fcf92cf984c93a/src/aws-bedrock/types.ts) and [capability catalog](https://github.com/ax-llm/ax/blob/21205f98be12ed598c68c00337fcf92cf984c93a/src/aws-bedrock/info.ts).
 
-For strict JSON Schema with reasoning on GPT-6.3 Astra, choose `AxAIBedrockModel.Gpt63Astra` and call `chat()` with `responseFormat: { type: 'json_schema', schema }` and the option `stream: false`. Require every property in the object schema and set `additionalProperties: false`; no function tool is needed. Ax sets the Converse schema in `outputConfig.textFormat` and adds `text.format.strict: true` to `additionalModelRequestFields` without overwriting `reasoning.effort`. It does not send OpenAI `response_format`. The catalog lists ceilings of 1,050,000 context tokens and 130,000 output tokens. See the [tagged GPT-6.3 Astra example](https://github.com/ax-llm/ax/blob/25.6.14/src/examples/typescript/generation/aws-bedrock-gpt-63-astra.ts).
+For strict JSON Schema with reasoning on GPT-6.3 Astra, choose `AxAIBedrockModel.Gpt63Astra` and call `chat()` with `responseFormat: { type: 'json_schema', schema }` and the option `stream: false`. Require every property in the object schema and set `additionalProperties: false`; no function tool is needed. Ax sets the Converse schema in `outputConfig.textFormat` and adds `text.format.strict: true` to `additionalModelRequestFields` without overwriting `reasoning.effort`. It does not send OpenAI `response_format`. The catalog lists ceilings of 1,050,000 context tokens and 130,000 output tokens. See the [tagged GPT-6.3 Astra example](https://github.com/ax-llm/ax/blob/21205f98be12ed598c68c00337fcf92cf984c93a/src/examples/typescript/generation/aws-bedrock-gpt-63-astra.ts).
 
-Native Converse omits `toolConfig` for `functionCall: 'none'` or no functions. With functions, it maps default/`'auto'` to `{ auto: {} }`, `'required'` to `{ any: {} }`, and a named choice to `{ tool: { name } }`. Keep these wire rules separate from Responses and the `amazon-bedrock` Chat profile. See the [tagged Converse mapper](https://github.com/ax-llm/ax/blob/25.6.14/src/aws-bedrock/api.ts).
+Native Converse omits `toolConfig` for `functionCall: 'none'` or no functions. With functions, it maps default/`'auto'` to `{ auto: {} }`, `'required'` to `{ any: {} }`, and a named choice to `{ tool: { name } }`. Keep these wire rules separate from Responses and the `amazon-bedrock` Chat profile. See the [tagged Converse mapper](https://github.com/ax-llm/ax/blob/21205f98be12ed598c68c00337fcf92cf984c93a/src/aws-bedrock/api.ts).
 
 In the separate AWS package, `AxAIBedrockModel.ClaudeHaiku55` is `us.anthropic.claude-haiku-5-5`. Haiku 5.5 uses adaptive thinking by default but permits `thinkingTokenBudget: 'none'`. It omits `temperature` and `topP` even with thinking disabled, and advertises both native and function structured-output modes (`['native', 'function']`). This applies to the native AWS client, not to generated packages or other profiles.
 
@@ -991,11 +1001,11 @@ const result = await generateText({
 });
 ```
 
-Use `@ax-llm/ax-ai-sdk-provider@25.6.14` with Ax `25.6.14`. The [integration examples](../examples/34-vercel.ts) use Bun and `ai@7.1.1`. Both the adapter and `ai` publish `engines.node: ">=22"`; the Bun fixtures do not require a Node runtime. Keep their shared provider types coherent; the example package pins `@ai-sdk/provider@4.0.40` and `@ai-sdk/provider-utils@5.0.88` through overrides.
+Use `@ax-llm/ax-ai-sdk-provider@25.6.15` with Ax `25.6.15`. The [integration examples](../examples/34-vercel.ts) use Bun and `ai@7.1.1`. Both the adapter and `ai` publish `engines.node: ">=22"`; the Bun fixtures do not require a Node runtime. Keep their shared provider types coherent; the example package pins `@ai-sdk/provider@4.0.40` and `@ai-sdk/provider-utils@5.0.88` through overrides.
 
-`AxAIProvider` does not forward `abortSignal`, `providerOptions`, `responseFormat`, or effective Vercel sampling settings to Ax chat. Vercel typed-output validation is client-side, not native schema enforcement. See the [25.6.14 adapter source](https://github.com/ax-llm/ax/blob/25.6.14/src/aisdk/provider.ts). The fixtures use actual adapter and SDK code with scripted model I/O.
+`AxAIProvider` does not forward `abortSignal`, `providerOptions`, `responseFormat`, or effective Vercel sampling settings to Ax chat. Vercel typed-output validation is client-side, not native schema enforcement. See the [25.6.15 adapter source](https://github.com/ax-llm/ax/blob/21205f98be12ed598c68c00337fcf92cf984c93a/src/aisdk/provider.ts). The fixtures use actual adapter and SDK code with scripted model I/O.
 
-`AxAgentProvider.parameters` converts the agent's function input schema to Zod without invoking the agent or updating messages. The [converter](https://github.com/ax-llm/ax/blob/25.6.14/src/aisdk/util.ts) handles strings, numbers, booleans, arrays and objects; it is not a general JSON Schema validator. See [`34-vercel/agent-parameters`](../examples/34-vercel.ts) for nested required and optional fields. Bound request size in the host before parsing untrusted input.
+`AxAgentProvider.parameters` converts the agent's function input schema to Zod without invoking the agent or updating messages. The [converter](https://github.com/ax-llm/ax/blob/21205f98be12ed598c68c00337fcf92cf984c93a/src/aisdk/util.ts) handles strings, numbers, booleans, arrays and objects; it is not a general JSON Schema validator. See [`34-vercel/agent-parameters`](../examples/34-vercel.ts) for nested required and optional fields. Bound request size in the host before parsing untrusted input.
 
 ## MCP transport and event ingestion
 
@@ -1039,7 +1049,7 @@ Fetch these for full working code:
 
 ## GPT-6 Astra and automatic sessions (TypeScript)
 
-Select `ai({ name: 'openai', config: { model: AxAIOpenAIModel.GPT6Astra }, apiKey })`. Import `ai` and `AxAIOpenAIModel` from `@ax-llm/ax`. Ax automatically routes Astra through Responses. Existing defaults are unchanged. Use `thinkingTokenBudget: 'low'` and `serviceTier: 'standard'`. Astra requires reasoning; `minimal` maps to `low` and `none` throws. Unsupported sampling and log-probability options are removed. EU residency does not support priority processing.
+Select `ai({ name: 'openai', config: { model: AxAIOpenAIModel.GPT6Astra }, apiKey })`. Import `ai` and `AxAIOpenAIModel` from `@ax-llm/ax`. Ax automatically routes Astra through Responses. Use `thinkingTokenBudget: 'low'` and `serviceTier: 'standard'`. Astra requires reasoning; `minimal` maps to `low` and `none` throws. Unsupported sampling and log-probability options are removed. EU residency does not support priority processing.
 
 GPT-6 Sol (`AxAIOpenAIModel.GPT6Sol`) and Luna (`AxAIOpenAIModel.GPT6Luna`) also route through Responses, since Chat Completions refuses their function tools while they reason. Unlike Astra they accept `thinkingTokenBudget: 'none'`, and chat sessions and `configuration_update` remain Astra-only. OpenAI reports a GPT-6 priority request's served tier as `fast`; Ax records it as `priority`.
 

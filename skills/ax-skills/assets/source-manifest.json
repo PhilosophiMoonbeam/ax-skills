@@ -3,11 +3,11 @@
   "source_root": "upstream/ax-llm",
   "upstream": {
     "package": "@ax-llm/ax",
-    "version": "25.6.14",
-    "git_commit": "1b465ce82654fa354b61bb87104919766c2030db",
+    "version": "25.6.15",
+    "git_commit": "21205f98be12ed598c68c00337fcf92cf984c93a",
     "index_url": "https://axllm.dev/typescript/.well-known/agent-skills/index.json",
     "archive_url": "https://axllm.dev/typescript/.well-known/agent-skills/ax-llm/skill.tar.gz",
-    "archive_sha256": "cd9b9c215cac2882a47ff52a0f788ca258a349be3e05b0643b04c0e04706c836"
+    "archive_sha256": "f208b571e4a232cb6c371dae609762a1f51ed2906753fe19d9f046545abf7beb"
   },
   "sources": [
     {
@@ -16,7 +16,7 @@
         "SKILL.md",
         "references/llm.md"
       ],
-      "sha256": "f414b3e01d5f51d5f673a6a184f5cedb83f5f2204217a690ee92627a23a213f8",
+      "sha256": "b1cdd83ab23c01dfbef11ae4054aafde5546bc825f0cb5842219fd3ae4320ddf",
       "original_bytes": 3650,
       "original_lines": 57
     },
@@ -79,18 +79,18 @@
       "destinations": [
         "references/ai.md"
       ],
-      "sha256": "4777bc96e38c4a4a4be1ec27803a00302720d46353a79d2e72305869d4fd5da8",
-      "original_bytes": 76059,
-      "original_lines": 1445
+      "sha256": "b074f4bbb5b8962ee04cc4eb8455488ecb69dbce5230e2fa51cdf14431411926",
+      "original_bytes": 77059,
+      "original_lines": 1461
     },
     {
       "source": "upstream/ax-llm/references/ax-audio.md",
       "destinations": [
         "references/audio.md"
       ],
-      "sha256": "3d33c1748725b3a7fbb2c35d892f23bbd5e6d4d455bc747acef526d0ae9d84d5",
-      "original_bytes": 14519,
-      "original_lines": 465
+      "sha256": "251b111c1e1be781e5558831e034daa9dc84a7d7e5c146d73384ec3d7e9ef425",
+      "original_bytes": 15633,
+      "original_lines": 482
     },
     {
       "source": "upstream/ax-llm/references/ax-event-runtime.md",

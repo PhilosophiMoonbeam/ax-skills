@@ -2,7 +2,7 @@
 
 Use this guide to choose an architecture, justify rejected alternatives and produce an implementation reading plan before writing code. For a narrow API change, use the owning reference directly.
 
-This design guidance draws on official Ax guidance and scoped TypeScript SDK evidence for `@ax-llm/ax` **25.6.14**; it does not define additional APIs. The specialist references own the contracts. Check the installed declarations before implementation; TypeScript contracts do not establish generated-language parity.
+This design guidance draws on official Ax guidance and scoped TypeScript SDK evidence for `@ax-llm/ax` **25.6.15**; it does not define additional APIs. The specialist references own the contracts. Check the installed declarations before implementation; TypeScript contracts do not establish generated-language parity.
 
 ## 1. Define the Design Deliverable
 
@@ -79,7 +79,7 @@ For external schemas, use the [Zod-only conversion contract](signature.md#standa
 | Equivalent operational substitutes | `AxBalancer` provides ordered failover or adaptive reliability/latency/estimated-cost selection. Every model behind an alias must be acceptable for this workload. Quality evaluation/content-aware selection is application-owned, not semantic balancing. | [AI providers: Routing And Balancing](ai.md#routing-and-balancing) |
 | Streaming fallback | Failover can occur before the first emitted chunk; partial output cannot be transparently replayed after emission. Define UI failure/reset behavior. | [AI providers: Routing And Balancing](ai.md#routing-and-balancing); [Generators: Streaming output and replacement versions](gen.md#streaming-output-and-replacement-versions) |
 
-For [DeepSeek Flash](ai.md#deepseek-notes), the catalog lists image input but native Chat does not advertise image capability. Serialization is not proof of live acceptance. The native Chat V4 rules advertise function-only structured output; do not assume a tool-free JSON mode.
+[DeepSeek Flash](ai.md#deepseek-notes) advertises image input on its native Chat route. Check the selected model's capabilities; serialization is not proof of live acceptance, and image support does not imply tool-free structured output.
 
 Qualify deployment-specific contracts in [Gemini 4](ai.md#gemini-4), [Baseten model APIs](ai.md#baseten-model-apis) and [Vertex AI locations](ai.md#vertex-ai-locations); do not infer compatibility from the provider name alone.
 
@@ -212,7 +212,7 @@ Stage candidate validation from offline contract checks to isolated held-out rep
 | --- | --- | --- |
 | Batch speech-to-text or text-to-speech | `transcribe()` / `speak()`; verify actual endpoint capability. Input support does not imply output support. | [Audio: Direct Batch APIs](audio.md#direct-batch-apis); [AI providers](ai.md) |
 | Structured response with scripted speech artifact | Signature `:audio` output plus forward-time `speech`; model output is text, synthesized after parsing. Agent audio inputs are transcribed before stages. | [Audio: Audio values and execution boundaries](audio.md#audio-values-and-execution-boundaries) |
-| Conversational/realtime voice | `.chat()` with `modelConfig.audio`, provider formats/turn lifecycle and explicitly selected streaming behavior | [Audio: Conversational `.chat()` Audio](audio.md#conversational-chat-audio) and provider/live sections |
+| Conversational voice or continuous audio/video | Use `.chat()` with `modelConfig.audio` for one turn. For supported persistent Gemini models, assign session ownership, token issuance, concurrent event consumption and completion separately. | [One-turn audio](audio.md#conversational-chat-audio); [persistent Gemini sessions](audio.md#persistent-gemini-live-sessions) |
 | Image/file/media contracts | Top-level restrictions, provider capability and supported metadata; no general assumption that native decisions, generative vision and media degradation are equivalent. | [Signatures: Media boundaries and forwarded metadata](signature.md#media-boundaries-and-forwarded-metadata); [AI providers: Routing And Balancing](ai.md#routing-and-balancing) |
 | Jev localization | Experimental PNG/JPEG and required single Box with Jev 1.14/model/header/dimension/size constraints. Ax supplies the experimental header, not image resizing. Pair Box with presence boolean; consume it only when present. | [Typesafe: Image inputs and Box outputs](typesafe.md#image-inputs-and-box-outputs); [Signatures: Bounding boxes](signature.md#bounding-boxes) |
 

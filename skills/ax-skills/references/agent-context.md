@@ -1,6 +1,6 @@
 # AxAgent Context Tool Selection
 
-Choose a context mechanism here, then read only its implementation reference. Source API snapshot: `@ax-llm/ax` 25.6.14.
+Choose a context mechanism here, then read only its implementation reference. Source API snapshot: `@ax-llm/ax` 25.6.15.
 
 ## Select by Need and Scope
 

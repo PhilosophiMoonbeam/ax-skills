@@ -1,6 +1,6 @@
 # Executable Ax Examples
 
-Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25.6.14**. The declared inventory is **41 flat modules** and **283 cases**; see the [selected cases](#selected-offline-cases) and the separate [acceptance boundary](#verification-scope). This is an executable layer beside the guides, not another skill or a replacement for API contracts. Links resolve relative to this file; run the commands below from the installed skill root.
+Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25.6.15**. The declared inventory is **41 flat modules** and **284 cases**; see the [selected cases](#selected-offline-cases) and the separate [acceptance boundary](#verification-scope). This is an executable layer beside the guides, not another skill or a replacement for API contracts. Links resolve relative to this file; run the commands below from the installed skill root.
 
 ## Select, then run
 
@@ -43,7 +43,7 @@ bun run --no-env-file --cwd examples fix 01-signatures.ts
 
 ### Complete offline acceptance
 
-The default `offline` script selects **280** trusted/scripted cases on Bun. The three Node-only cases below complete the **283-case** inventory. Use **Node 24.15.0** on `PATH`; `offline:node` and `live:node` use Node's native TypeScript type stripping.
+The default `offline` script selects **281** trusted/scripted cases on Bun. The three Node-only cases below complete the **284-case** inventory. Use **Node 24.15.0** on `PATH`; `offline:node` and `live:node` use Node's native TypeScript type stripping.
 
 ```sh
 bun run --no-env-file --cwd examples setup:sqlite:prebuilt
@@ -97,7 +97,7 @@ For bounded semantic judgments, start with [Native decisions](../references/type
 
 | Module | Focus | Guide |
 | --- | --- | --- |
-| [04-providers.ts](04-providers.ts) | Provider construction, OpenAI and Azure defaults, streamed errors, image output, Gemini 4 and Vertex limits, Baseten Model APIs and DeepSeek feature boundaries | [OpenAI defaults](../references/ai.md#openai-defaults-and-presets), [Gemini 4](../references/ai.md#gemini-4), [Hydrogen](../references/ai.md#gemini-4-hydrogen), [Baseten](../references/ai.md#baseten-model-apis), [DeepSeek](../references/ai.md#deepseek-notes) |
+| [04-providers.ts](04-providers.ts) | Provider construction, OpenAI and Azure defaults, streamed errors, image output, Gemini 4 and Vertex limits, Baseten and DeepSeek limits, Grok routing and Bedrock profiles | [OpenAI defaults](../references/ai.md#openai-defaults-and-presets), [Gemini 4](../references/ai.md#gemini-4), [Hydrogen](../references/ai.md#gemini-4-hydrogen), [Baseten](../references/ai.md#baseten-model-apis), [DeepSeek](../references/ai.md#deepseek-notes) |
 | [05-provider-routing.ts](05-provider-routing.ts) | Capability routing and operational balancing | [Providers](../references/ai.md) |
 | [27-provider-replay.ts](27-provider-replay.ts) | Provider replay and cache boundaries | [Providers](../references/ai.md) |
 | [33-browser-ai.ts](33-browser-ai.ts) | Chrome-only adapter fixtures and [browser entry](browser/chrome-ai.html); model inference remains unqualified | [Providers](../references/ai.md#chrome-built-in-ai-typescriptjavascript-only) |
@@ -126,7 +126,7 @@ For bounded semantic judgments, start with [Native decisions](../references/type
 | [29-mcp-oauth.ts](29-mcp-oauth.ts) | OAuth ownership and protocol fixtures; unexpected legacy SSE listener errors propagate after successful operations rather than from `finally` | [MCP](../references/mcp.md) |
 | [38-mcp-events.ts](38-mcp-events.ts) | Managed subscription selection/ownership/reconnect and identity-bound task continuation | [MCP events](../references/mcp.md#selected-executable-contracts), [Event runtime](../references/event-runtime.md) |
 | [21-audio.ts](21-audio.ts) | Batch and structured audio fixtures, including OpenAI speech transport selection | [Audio](../references/audio.md) |
-| [22-audio-live.ts](22-audio-live.ts) | Realtime protocol fixtures, not a live microphone | [Audio](../references/audio.md) |
+| [22-audio-live.ts](22-audio-live.ts) | One-turn Realtime and persistent Gemini Live 1/Duplex protocol fixtures; no microphone | [Audio](../references/audio.md), [persistent Gemini sessions](../references/audio.md#persistent-gemini-live-sessions) |
 | [31-audio-streams.ts](31-audio-streams.ts) | Streaming audio and turn lifecycle fixtures | [Audio](../references/audio.md) |
 | [23-optimize.ts](23-optimize.ts) | Global optimization, full Flow-tree artifacts and original-demo baseline/bootstrap freshness | [GEPA](../references/gepa.md) |
 | [24-agent-optimize.ts](24-agent-optimize.ts) | Agent optimization, execution-search receipt checks, stage-specific components, isolated clarification and required/forbidden delegation | [Agent optimization](../references/agent-optimize.md) |
@@ -168,6 +168,7 @@ These case IDs route to source-backed SDK and interaction contracts, including t
 | [`03-tools-streaming/responses-optional-arguments`](03-tools-streaming.ts) | Publish a required nullable pagination cursor and preserve optional fields; reject omitted or wrong-type cursors before dispatch. |
 | [`02-generation/infrastructure-stream-retry`](02-generation.ts) | Replace a divergent retry draft; deduplicate a repeated prefix before appending. |
 | [`04-providers/openai-current-defaults`](04-providers.ts) | Native OpenAI Chat presets, direct Responses and Azure request model versus deployment routing. |
+| [`04-providers/grok-routing-and-replay`](04-providers.ts) | Current xAI text routes use Responses and replay encrypted reasoning; explicit Chat stays separate. |
 | [`04-providers/openai-stream-error-frames`](04-providers.ts) | Retry first-frame overload; surface a typed status error without replay after output. |
 | [`04-providers/gemini4-vertex-boundaries`](04-providers.ts) | Compare Gemini 4 thinking and output limits across Developer API and Vertex routes; inspect API-key and bearer auth. |
 | [`04-providers/baseten-model-api`](04-providers.ts) | Inspect model-specific reasoning, session affinity and tool-result image encoding. |
@@ -218,4 +219,4 @@ The protocol/playbook rows need only the pinned SDK, scripted AI and owned local
 
 ## Verification scope
 
-A listed case is not an execution receipt. Run the selected case to verify the pinned SDK in your environment. Historical audit JSON remains bound to its original inputs; Beads issue `ax-skills-8m0.10` tracks scoped integration evidence, not a full offline run. Offline fixtures do not qualify live providers, generated runtimes or model quality.
+A listed case is not an execution receipt. Run the selected case to verify the pinned SDK in your environment. Historical audit JSON remains bound to its original inputs; Beads issue `ax-skills-48r` records current verification. Offline fixtures do not qualify live providers, generated runtimes or model quality.

@@ -1,6 +1,6 @@
 # Ax Skills Collection
 
-One progressive-disclosure skill for designing and implementing TypeScript applications with `@ax-llm/ax` **25.6.14**, grounded in official guidance and authored synthesis. Use terse Standard Technical English: remove repetition, not distinct contracts, constraints, examples or warnings.
+One progressive-disclosure skill for designing and implementing TypeScript applications with `@ax-llm/ax` **25.6.15**, grounded in official guidance and authored synthesis. Use terse Standard Technical English: remove repetition, not distinct contracts, constraints, examples or warnings.
 
 ## Design first, then implement
 
@@ -29,7 +29,7 @@ bunx --no-env-file --bun skills@latest add https://github.com/PhilosophiMoonbeam
 
 When prompted, select **`ax-skills`** and the target agent host. This collection is intended to be the workspace's one active Ax master. Do not activate a duplicate official `ax-llm` entrypoint or separately registered specialists alongside it; inspect existing installations and deliberately choose which entrypoint remains active.
 
-[Official installation guidance](https://axllm.dev/typescript/skills/) documents upstream setup, not installation of this collection. The shipped 25.6.14 npm postinstall script requires `@ax-llm/ax` in the resolved project root's `dependencies`, `devDependencies` or `optionalDependencies`. It installs the official `ax-llm` master and local guides under that root's `.claude/skills`; it may refresh already installed official specialists but does not add new ones. Transitive-only installs, global installs and CI skip setup; runtime imports do not install skills. Root resolution prefers `INIT_CWD`, then the parent of the topmost `node_modules` in the installed package path. To prevent duplicate setup:
+[Official installation guidance](https://axllm.dev/typescript/skills/) documents upstream setup, not installation of this collection. The shipped 25.6.15 npm postinstall script requires `@ax-llm/ax` in the resolved project root's `dependencies`, `devDependencies` or `optionalDependencies`. It installs the official `ax-llm` master and local guides under that root's `.claude/skills`; it may refresh already installed official specialists but does not add new ones. Transitive-only installs, global installs and CI skip setup; runtime imports do not install skills. Root resolution prefers `INIT_CWD`, then the parent of the topmost `node_modules` in the installed package path. To prevent duplicate setup:
 
 - Set `AX_SKIP_SKILL_INSTALL=1` during package installation to skip that run.
 - Run `bunx --no-env-file --bun @ax-llm/ax skills-auto-install off` from the project root to save `ax.skills.autoInstall: false` in `package.json`; merge that setting before the first installation if needed. `skills-auto-install on` restores future automatic setup. CI and the environment opt-out take precedence.
@@ -49,11 +49,11 @@ bun run --no-env-file --cwd skills/ax-skills/examples offline 01-signatures
 bun run --no-env-file --cwd skills/ax-skills/examples offline
 ```
 
-For an installed skill, run from the directory containing `SKILL.md` with `--cwd examples`. The frozen install writes `node_modules` without lifecycle scripts, including Ax skill setup. The commands disable automatic `.env` loading. The [example index](skills/ax-skills/examples/INDEX.md#quality-commands) explains `check`, `typecheck`, `lint`, `format` and `fix`. `build:browser` uses Bun's bundler. The lockfile pins Ax, Ax Tools and the Ax Vercel provider at **25.6.14**.
+For an installed skill, run from the directory containing `SKILL.md` with `--cwd examples`. The frozen install writes `node_modules` without lifecycle scripts, including Ax skill setup. The commands disable automatic `.env` loading. The [example index](skills/ax-skills/examples/INDEX.md#quality-commands) explains `check`, `typecheck`, `lint`, `format` and `fix`. `build:browser` uses Bun's bundler. The lockfile pins Ax, Ax Tools and the Ax Vercel provider at **25.6.15**.
 
-The declared inventory is **283 cases across 41 modules**. `list` reports exact IDs, modes and per-mode runtimes (`bun` or `node`). Select an exact case ID or module basename, not a prefix or glob. Execution selects the requested mode and runtime; an exact ID in the other runtime reports the correct script.
+The declared inventory is **284 cases across 41 modules**. `list` reports exact IDs, modes and per-mode runtimes (`bun` or `node`). Select an exact case ID or module basename, not a prefix or glob. Execution selects the requested mode and runtime; an exact ID in the other runtime reports the correct script.
 
-The default `offline` lane selects **280 Bun cases**. Complete offline acceptance also requires the three `offline:node` cases, using **Node 24.15.0** on `PATH`:
+The default `offline` lane selects **281 Bun cases**. Complete offline acceptance also requires the three `offline:node` cases, using **Node 24.15.0** on `PATH`:
 
 ```sh
 bun run --no-env-file --cwd skills/ax-skills/examples setup:sqlite:prebuilt
@@ -78,9 +78,9 @@ Declared modes are not execution results. Report actual typecheck, fixture, runt
 
 The **42 official originals** in `upstream/` comprise 20 archive members, 18 specialist wrappers and four nested TypeSafe copies. The separate historical `upstream/typesafe-ai/SKILL.md` supplement is not part of that count. These are maintainer inputs, not installed guidance.
 
-The [progressive archive](https://axllm.dev/typescript/.well-known/agent-skills/ax-llm/skill.tar.gz) selected by the [official index](https://axllm.dev/typescript/.well-known/agent-skills/index.json) supplies **20 exact published members: 446,130 bytes and 8,625 lines**, under `upstream/ax-llm`. The archive SHA-256 is `cd9b9c215cac2882a47ff52a0f788ca258a349be3e05b0643b04c0e04706c836`. All four nested TypeSafe copies listed below are byte-identical to the canonical archive member.
+The [progressive archive](https://axllm.dev/typescript/.well-known/agent-skills/ax-llm/skill.tar.gz) selected by the [official index](https://axllm.dev/typescript/.well-known/agent-skills/index.json) supplies **20 exact published members: 448,244 bytes and 8,658 lines**, under `upstream/ax-llm`. The archive SHA-256 is `f208b571e4a232cb6c371dae609762a1f51ed2906753fe19d9f046545abf7beb`. All four nested TypeSafe copies listed below are byte-identical to the canonical archive member.
 
-[Exact npm metadata](https://registry.npmjs.org/@ax-llm%2fax/25.6.14) identifies `gitHead` as `1b465ce82654fa354b61bb87104919766c2030db`, the [25.6.14 tag revision](https://github.com/ax-llm/ax/tree/1b465ce82654fa354b61bb87104919766c2030db). Core npm tarball SHA-256: `6bdfc234e7ef5615e20eecb1b3e42cd6c129f89d9945f741f647a57f7c0b8557`. The archive records published guidance; use the tag for release source and the npm package for shipped behavior and TypeScript declarations.
+[Exact npm metadata](https://registry.npmjs.org/@ax-llm%2fax/25.6.15) identifies `gitHead` as `21205f98be12ed598c68c00337fcf92cf984c93a`, the [25.6.15 tag revision](https://github.com/ax-llm/ax/tree/21205f98be12ed598c68c00337fcf92cf984c93a). Core npm tarball SHA-256: `9aa8e9a63db5faf4059462e1cae2300b3519c6885a251f65ae1e2f2930a8472e`. The archive records published guidance; use the tag for release source and the npm package for shipped behavior and TypeScript declarations.
 
 Source paths in the table are relative to `upstream/`; destinations are relative to `skills/ax-skills/`. One master directly routes all 20 local references: 19 implementation guides plus architecture. Only `skills/ax-skills/` is distributed; upstream files are evidence, not active entrypoints.
 
@@ -178,10 +178,10 @@ bun run --no-env-file --cwd scripts validate
 
 These maintenance gates do not require Python. The structural validator checks the one master, its metadata and routes, and the preserved source manifest. To check installer discovery separately, run `bunx --no-env-file --bun skills@latest add ./skills/ax-skills --list` and confirm it lists only `ax-skills`. Python remains relevant to optional upstream model training or building native SQLite without a prebuilt binary, not to these maintenance gates.
 
-With the examples directory as the working directory, run `check`, `list`, `offline`, `setup:sqlite:prebuilt`, `offline:node`, and `build:browser`. The declared offline inventory is 283 cases (280 Bun, three Node); offline mode does not use live providers. Inspect host discovery and the actual master and selected guide routes, not just labels.
+With the examples directory as the working directory, run `check`, `list`, `offline`, `setup:sqlite:prebuilt`, `offline:node`, and `build:browser`. The declared offline inventory is 284 cases (281 Bun, three Node); offline mode does not use live providers. Inspect host discovery and the actual master and selected guide routes, not just labels.
 
 Bind current receipts to the official source snapshot, the curated inputs and the checks actually run. Source identity, structural validation, semantic review and fixture execution establish different claims.
 
 Separately exercise pre-development design and implementation scenarios: select generation versus agents versus flows versus event resumption; assign context/state and side-effect ownership; choose retrieval versus compaction versus optimization; then implement cross-cutting tasks such as agent + MCP, provider + structured outputs, audio + generation, and event-driven agent/flow resumption using only the master and selected guides. Review architecture synthesis for source grounding, explicit assumptions and unsupported guarantees. Verify narrow tasks do not require unrelated guides and overlapping tasks can load several.
 
-The [coverage audit](skills/ax-skills/assets/coverage-audit.json) and [examples audit](skills/ax-skills/assets/examples-audit.json) remain historical receipts bound to their original inputs. Beads issue `ax-skills-8m0.10` records scoped integration evidence for the current target. Neither the historical receipts nor the declared inventory establish current full-suite, live-provider, generated-language or application acceptance.
+The [coverage audit](skills/ax-skills/assets/coverage-audit.json) and [examples audit](skills/ax-skills/assets/examples-audit.json) remain historical receipts bound to their original inputs. Beads issue `ax-skills-48r` records integration evidence for the current target. Neither the historical receipts nor the declared inventory establish current full-suite, live-provider, generated-language or application acceptance.

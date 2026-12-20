@@ -1,6 +1,6 @@
 # Ax Library Quick Reference
 
-Ax (`@ax-llm/ax`) is a TypeScript library for typed LLM signatures, streaming and multiple providers. This quick reference covers the Ax 25.6.14 factories and forward contracts.
+Ax (`@ax-llm/ax`) is a TypeScript library for typed LLM signatures, streaming and multiple providers. This quick reference covers the Ax 25.6.15 factories and forward contracts.
 
 Companion guidance: [AI providers](ai.md) covers providers, routing, and adaptive balancing; [Typesafe/Jev](typesafe.md) covers focused semantic judgments, host-owned policy, criteria and native scoring; [signatures](signature.md) covers signatures and types; [generators](gen.md) covers generator behavior. For agents, select [core agents/tools](agent.md), [runtime/RLM/delegation](agent-rlm.md), [callbacks/logs/usage](agent-observability.md), [recall/dynamic skills](agent-memory-skills.md), or [tuning/evaluation](agent-optimize.md). See [flows](flow.md) for workflows and [GEPA](gepa.md) for top-level `optimize(...)` and Pareto optimization.
 
@@ -109,7 +109,7 @@ Load only the owning section for the task, then select its module through the [e
 
 ## Supported packages
 
-Install `@ax-llm/ax@25.6.14`. If needed, pin `@ax-llm/ax-tools@25.6.14` and `@ax-llm/ax-ai-sdk-provider@25.6.14` to match. The [Vercel AI SDK adapter](ai.md#vercel-ai-sdk-integration) and `ai` require Node.js >=22 on Node. The npm `gitHead` matches the [25.6.14 tag](https://github.com/ax-llm/ax/tree/25.6.14) at `1b465ce82654fa354b61bb87104919766c2030db`. The separate Python release is [PyPI `axllm==25.6.14`](https://pypi.org/project/axllm/25.6.14/).
+Install `@ax-llm/ax@25.6.15`. If needed, pin `@ax-llm/ax-tools@25.6.15` and `@ax-llm/ax-ai-sdk-provider@25.6.15` to match. The [Vercel AI SDK adapter](ai.md#vercel-ai-sdk-integration) and `ai` require Node.js >=22 on Node. The npm `gitHead` matches the [25.6.15 tag](https://github.com/ax-llm/ax/tree/25.6.15) at `21205f98be12ed598c68c00337fcf92cf984c93a`. The separate Python release is [PyPI `axllm==25.6.15`](https://pypi.org/project/axllm/25.6.15/).
 
 ## Generated-language bindings
 

@@ -1,6 +1,6 @@
 # Audio inputs, speech artifacts, and realtime turns
 
-Use for batch speech-to-text (`ai.transcribe()`), batch text-to-speech (`ai.speak()`), synthesized `speech:audio` signature outputs, agent audio handling, and conversational/realtime `.chat()` audio. Choose the smallest matching surface; use forward-time `speech` for structured artifacts and `modelConfig.audio` for chat turns. General provider setup and routing belong in [AI configuration](ai.md).
+Use `ai.transcribe()` and `ai.speak()` for batch audio, forward-time `speech` for structured `speech:audio` artifacts, `modelConfig.audio` for conversational `.chat()` turns, and Gemini `openRealtimeSession()` for a persistent interaction. General provider setup and routing belong in [AI configuration](ai.md).
 
 ## Audio values and execution boundaries
 
@@ -8,7 +8,7 @@ Use for batch speech-to-text (`ai.transcribe()`), batch text-to-speech (`ai.spea
 - Output `:audio` is a scripted audio artifact. The model returns plain text for that field; Ax synthesizes it after structured output parsing.
 - Output audio JSON schema is model-facing `string`, not a binary object.
 - Agents transcribe input audio fields before planner/executor/responder stages by default, so agent stages see text instead of base64 audio.
-- Realtime and conversational audio still use `.chat()` and `modelConfig.audio`.
+- Request-based realtime and conversational audio use `.chat()` and `modelConfig.audio`; [persistent Gemini Live sessions](#persistent-gemini-live-sessions) have their own methods and events.
 - Batch signature audio artifacts use forward-time `speech` options, not `modelConfig.audio`.
 
 ## Batch Audio Admission
@@ -339,13 +339,76 @@ console.log(res.results[0]?.content);
 console.log(res.results[0]?.audio?.data);
 ```
 
-Gemini Live uses a one-turn WebSocket call under `.chat()`. It expects PCM input for native audio turns; use `format: 'pcm16'` or `mimeType: 'audio/pcm;rate=16000'`.
-
-The TypeScript Gemini Live implementation requires `globalThis.WebSocket`; unlike the OpenAI/Grok paths, it does not read the per-call `webSocket` option.
+Gemini `.chat()` native audio uses the one-turn `BidiGenerateContent` WebSocket. It expects PCM input; use `format: 'pcm16'` or `mimeType: 'audio/pcm;rate=16000'`. This path requires `globalThis.WebSocket` and does not read the per-call `webSocket` option.
 
 `content` is the transcript of what the model said. Native audio models can also send thought summaries, even without `showThoughts`; those arrive in `thought`. When a model acknowledges the request before it thinks, `.chat()` waits for the answer, and `content` and `audio` hold both utterances.
 
 For audio returned by a function in GenerateContent, see [Gemini multimodal tool results](ai.md#gemini-multimodal-tool-results), not Gemini Live.
+
+## Persistent Gemini Live Sessions
+
+In TypeScript `@ax-llm/ax` 25.6.15, the Gemini Developer API (not Vertex AI) exposes these separate routes:
+
+| Model | Choose it for | Setup and text |
+|---|---|---|
+| `gemini-live-1` (`GeminiLive1`) | Persistent `openRealtimeSession()`, or a separate one-turn `.chat()` with audio output enabled | Session `thinkingLevel` accepts `minimal`, `low`, `medium`, or `high`. Use `sendText()` for discrete text during the session. |
+| `gemini-live-duplex-1` (`GeminiLiveDuplex1`) | Continuous input and output on `openRealtimeSession()` only; `.chat()` rejects it | Text is setup-only: `systemInstruction` sets behavior and `initialContext` is silent input. `sendText()` rejects; if setting `thinkingLevel`, use `low`, `medium`, or `high`, not `minimal`. |
+| `gemini-3.8-live` / `gemini-3.8-live-extended-thinking` | Unchanged one-turn `.chat()` with native audio; not accepted by `openRealtimeSession()` | The [3.8 defaults and thinking rules](#gemini-live-defaults) still apply. |
+
+The persistent API accepts `systemInstruction`, `initialContext`, `thinkingLevel`, `voice`, `language`, and `functions` when provisioning. Unlike `sendText()`, `initialContext` does not request an immediate response. Select the model explicitly or configure it on the client; the existing audio default helper still selects 3.8. See the [tagged implementation](https://github.com/ax-llm/ax/blob/25.6.15/src/ax/ai/google-gemini/realtime.ts) and [transport tests](https://github.com/ax-llm/ax/blob/25.6.15/src/ax/ai/google-gemini/realtime.test.ts).
+
+### WebSocket input and events
+
+Without `webRTC`, `openRealtimeSession()` uses an interaction-scoped WebSocket and waits for the server to acknowledge the connection. This path supports `options.webSocket`, falling back to `globalThis.WebSocket`. Keep sending and consuming events on the same session:
+
+- `sendAudio(base64)` sends raw signed little-endian PCM16, mono, 16 kHz (no WAV header). Duplex needs continuous input; Ax fills gaps with silence on WebSocket.
+- `sendVideo(base64)` sends a JPEG frame; pace it to at most one frame per second.
+- `sendText(text)` sends discrete text on Live 1. Handle `tool.call` in the host and reply once with `submitToolResult(call.id, result, isError?)`.
+- Consume `events()` with one async iterator. `audio` carries base64 24 kHz mono PCM and an optional `streamId`. `transcript` has `source` (`user` or `model`), `transcriptId`, `phase` (`start`, `delta`, `stop`), and optional text and `interim`. Track captions by ID and distinguish interim from confirmed text.
+- Treat `interrupted` as a signal to stop playing stale output, not to close the session. `status: idle` is not terminal. `reconnect` notifies the host that the provider requires reconnection; Ax does not reconnect automatically.
+
+Call and await `complete()` when the interaction is finished. It stops further input and waits for terminal acknowledgement. Keep consuming events through the end to receive any final usage and terminal status. `close()` immediately releases the transport without waiting for final usage; breaking out of `events()` also closes it. An abort signal stops the session, and server cancellation emits `status: cancelled` and rejects `complete()` rather than counting as successful completion. Use `close()` in `finally` for cleanup.
+
+`usage` events expose provider data as received: `cumulative: false` is an incremental update; `cumulative: true` is a running or final total from a status or terminal event. Do not add a cumulative total to previously counted deltas, or count the same terminal and status total twice. For Live 1, the Ax usage observer emits token deltas with cumulative totals reconciled against already reported tokens. Duplex is duration-billed; read fields such as `total_audio_seconds` and `total_audio_video_seconds` from session usage, not the token observer.
+
+### Server token and browser WebRTC
+
+On a trusted backend, authenticate and authorize the caller, then call Gemini `createRealtimeSessionToken(config)` with the developer API key. Ax creates an interaction and mints `{ model, interactionId, authToken }` scoped to it. Send only those scoped credentials to the browser; keep the long-lived key on the backend and avoid logging the token or token-bearing URLs. A trusted WebSocket client can alternatively omit `credentials` and let `openRealtimeSession(config)` perform both provisioning steps. When supplying credentials, put model setup on the backend at minting time; opening an existing interaction does not reconfigure it.
+
+In the browser, call `openRealtimeSession({ credentials, webRTC: { mediaStream, onTrack } })`. The Gemini client constructor requires an API key or credential provider in this release even for an already provisioned session. A lazy `apiKey` callback that throws if called satisfies the constructor without exposing a key or allowing accidental browser provisioning:
+
+```typescript
+import { ai } from '@ax-llm/ax';
+
+const gemini = ai({
+  name: 'google-gemini',
+  apiKey: async () => {
+    throw new Error('Gemini provisioning must run on the server');
+  },
+});
+
+const mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+try {
+  const session = await gemini.openRealtimeSession({
+    credentials, // AxRealtimeSessionCredentials from your authenticated backend
+    webRTC: {
+      mediaStream,
+      onTrack(event) {
+        remoteAudio.srcObject = event.streams[0] ?? new MediaStream([event.track]);
+      },
+    },
+  });
+  try {
+    await runConversation(session); // App consumes events and awaits complete() on finish.
+  } finally {
+    session.close();
+  }
+} finally {
+  for (const track of mediaStream.getTracks()) track.stop();
+}
+```
+
+WebRTC uses native media tracks for media and an event data channel for interaction messages. Handle browser microphone permission and playback in the host. Duplex requires an audio track; do not feed microphone PCM through `sendAudio()` in WebRTC mode (it rejects). Use `onTrack` to receive remote media instead of relying on PCM events for playback.
 
 ## Grok Voice Defaults
 
@@ -449,7 +512,7 @@ Use `.chat()` audio when the response itself is a conversational audio turn. Do 
 ## Selected executable examples
 
 - [Batch audio and structured artifacts](../examples/21-audio.ts): `batch-openai-speech-selection`, `batch-provider-boundaries`, `batch-openai` (explicit legacy models), `batch-meta`, `scripted-signature`, and `conversation-contract`.
-- [Realtime turns](../examples/22-audio-live.ts): `gemini-binary-live-turn` and `grok-voice-turn`.
+- [Realtime turns and sessions](../examples/22-audio-live.ts): `gemini-binary-live-turn` contrasts the unchanged 3.8 turn with persistent Live 1 and Duplex; `grok-voice-turn` covers the separate Grok transport.
 - [Streaming and Meta captions](../examples/31-audio-streams.ts): `openai-http-deltas`, `meta-caption-revisions`, `meta-delta-partials`, `meta-cancel-upload`, and `meta-errors-and-encoding`.
 
 These offline cases use deterministic provider transport fixtures. They demonstrate SDK request mapping, parsing, and lifecycle behavior, not recognition, synthesis quality, or live model entitlement.
