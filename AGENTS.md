@@ -2,6 +2,8 @@
 
 This project uses **bd** (beads) for issue tracking. Execute concurrent work using multi-agent fanouts whenever applicable to do so.
 
+To ensure focused attention in your work we always prefer effective Progressive Disclosure schemes and Terse-yet-complete Standard Technical English prose.
+
 <!-- beads-integration:start -->
 ## Planning Work - Beads bootstrap
 
