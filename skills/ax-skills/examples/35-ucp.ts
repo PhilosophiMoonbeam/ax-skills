@@ -22,8 +22,9 @@ import { type Example, options, scriptedAI } from './support.ts';
 
 // Select either 35-ucp case in the collection's offline runner. No merchant
 // account, credentials or purchases: owned loopback exposes one cart read.
-// Read skills/ax-skills/references/event-runtime.md, agent.md and flow.md
-// for deployment policy. HTTP/loopback permissions below are fixture-only.
+// Read ../references/event-runtime.md, ../references/agent.md and
+// ../references/flow.md for deployment policy. HTTP/loopback permissions
+// below are fixture-only.
 const version = '2026-04-08';
 const cart = { ucp: { version }, id: 'cart-35', total: { amount: 1250, currency: 'USD' } };
 interface SignedWebhook {

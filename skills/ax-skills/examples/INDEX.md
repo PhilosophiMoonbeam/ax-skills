@@ -1,12 +1,12 @@
 # Executable Ax Examples
 
-Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25.6.15**. The declared inventory is **41 flat modules** and **284 cases**; see the [selected cases](#selected-offline-cases) and the separate [acceptance boundary](#verification-scope). This is an executable layer beside the guides, not another skill or a replacement for API contracts. Links resolve relative to this file; run the commands below from the installed skill root.
+Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25.6.15**. The declared inventory is **41 flat modules** and **284 cases**; see the [selected cases](#selected-offline-cases) and the separate [acceptance boundary](#verification-scope). This is an executable layer beside the guides, not another skill or a replacement for API contracts.
 
 ## Select, then run
 
 For design or mechanism selection, start with [Architecture](../references/architecture.md), choose the smallest topology, then read the owning guide and one selected module. For a narrow change, go directly to its guide/module below. Progress **core contracts → selected mechanisms → compositions**; do not preload the example corpus. CLI discovery imports metadata from all numbered modules without running cases; this is not an instruction to load all source into an agent’s context.
 
-Run these commands from the installed `ax-skills` directory containing `SKILL.md`. From the repository root, use `--cwd skills/ax-skills/examples` instead. The examples use their own package and `bun.lock`; they do not need OMP, maintainer dependencies, original `upstream/` fixtures, an Ax checkout, repository scripts or additional skills. Use **Bun 1.4.5** and the package's pinned **Biome 2.6.10**. The authoritative `bun.lock` pins Zod 4.6.7, native TypeScript 7.0.2 and Node types 24.19.4.
+Run all commands in this index from the skill root: the directory containing `SKILL.md` and `examples/`, wherever the skill is installed or checked out. The examples use their own package and `bun.lock`; they do not need OMP, maintainer dependencies, original `upstream/` fixtures, an Ax checkout, repository scripts or additional skills. Use **Bun 1.4.5** and the package's pinned **Biome 2.6.10**. The authoritative `bun.lock` pins Zod 4.6.7, native TypeScript 7.0.2 and Node types 24.19.4.
 
 The overrides for `@ai-sdk/provider` 4.0.40 and `@ai-sdk/provider-utils` 5.0.88 match the exact dependencies declared by the pinned `ai` 7.1.1. Keep both overrides aligned when updating the `ai` pin. The examples package overrides the Ax Vercel adapter's Zod 3 dependency to the same Zod 4.6.7 used by the examples ([GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)); this is a collection-local override, not an upstream compatibility claim. See [`34-vercel/agent-parameters`](34-vercel.ts). Flow uses `@opentelemetry/api` 1.10.0 and `@opentelemetry/sdk-trace` 3.2.0 directly.
 
