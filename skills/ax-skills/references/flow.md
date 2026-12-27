@@ -476,7 +476,7 @@ Rules:
 - `axGlobals.abortSignal` is merged with flow-level abort signals.
 - The [global execution guard](agent-observability.md#global-execution-guard) is awaited before result-cache reads and DAG execution, even on a cache hit. For `streamingForward()` the same check runs on first iteration; the `flow` event has no `streaming` flag.
 
-For a real tracer provider, exporter and shutdown lifecycle, select [`16-flow/opentelemetry-lifecycle`](../examples/16-flow.ts). It uses `@opentelemetry/api` 1.9.0 and `@opentelemetry/sdk-trace-base` 2.0.1; that SDK release is registry-deprecated but tested compatible with this pinned collection.
+For a real tracer provider, exporter and shutdown lifecycle, select [`16-flow/opentelemetry-lifecycle`](../examples/16-flow.ts). It uses `@opentelemetry/api` and `@opentelemetry/sdk-trace` at the versions pinned in the [examples index](../examples/INDEX.md#select-then-run).
 
 ### Progress and run reports
 

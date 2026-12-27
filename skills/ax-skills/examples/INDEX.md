@@ -8,7 +8,7 @@ For design or mechanism selection, start with [Architecture](../references/archi
 
 Run these commands from the installed `ax-skills` directory containing `SKILL.md`. From the repository root, use `--cwd skills/ax-skills/examples` instead. The examples use their own package and `bun.lock`; they do not need OMP, maintainer dependencies, original `upstream/` fixtures, an Ax checkout, repository scripts or additional skills. Use **Bun 1.4.5** and the package's pinned **Biome 2.6.10**. The authoritative `bun.lock` pins Zod 4.6.7, native TypeScript 7.0.2 and Node types 24.19.4.
 
-The package pins `ai` 7.1.1 and overrides `@ai-sdk/provider`/`@ai-sdk/provider-utils` to 4.0.40/5.0.88. It overrides the Ax Vercel adapter's Zod 3 dependency to the same Zod 4.6.7 used by the examples ([GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)); this is a collection-local override, not an upstream compatibility claim. See [`34-vercel/agent-parameters`](34-vercel.ts). Flow uses OpenTelemetry API 1.10.0 and `@opentelemetry/sdk-trace` 3.1.2 directly.
+The overrides for `@ai-sdk/provider` 4.0.40 and `@ai-sdk/provider-utils` 5.0.88 match the exact dependencies declared by the pinned `ai` 7.1.1. Keep both overrides aligned when updating the `ai` pin. The examples package overrides the Ax Vercel adapter's Zod 3 dependency to the same Zod 4.6.7 used by the examples ([GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)); this is a collection-local override, not an upstream compatibility claim. See [`34-vercel/agent-parameters`](34-vercel.ts). Flow uses `@opentelemetry/api` 1.10.0 and `@opentelemetry/sdk-trace` 3.2.0 directly.
 
 ```sh
 bun install --no-env-file --cwd examples --frozen-lockfile --ignore-scripts
@@ -43,7 +43,7 @@ bun run --no-env-file --cwd examples fix 01-signatures.ts
 
 ### Complete offline acceptance
 
-The default `offline` script selects **281** trusted/scripted cases on Bun. The three Node-only cases below complete the **284-case** inventory. Use **Node 24.15.0** on `PATH`; `offline:node` and `live:node` use Node's native TypeScript type stripping.
+The default `offline` script selects **281** trusted/scripted cases on Bun. The three Node-only cases below complete the **284-case** inventory. Use the CI-tested [**Node 24.15.0**](https://nodejs.org/en/blog/release/v24.15.0) on `PATH`. `offline:node` and `live:node` use Node's default [native TypeScript type stripping](https://nodejs.org/docs/v24.15.0/api/typescript.html#type-stripping) to load TypeScript without typechecking; run `check` separately.
 
 ```sh
 bun run --no-env-file --cwd examples setup:sqlite:prebuilt
