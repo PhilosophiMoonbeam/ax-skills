@@ -1,7 +1,7 @@
 ---
 name: ax-ai
 description: This skill helps an LLM generate correct AI provider setup and configuration code using @ax-llm/ax. Use when the user asks about ai(), providers, models, routing, adaptive balancing, presets, embeddings, batch audio with ai.transcribe() or ai.speak(), extended thinking, context caching, or mentions OpenAI/Anthropic/Google/Azure/DeepSeek/Baseten/Meta/Mistral/Cohere/Reka/Grok/Typesafe/Jev with @ax-llm/ax.
-version: "25.6.15"
+version: "25.6.16"
 ---
 
 # AI Provider Codegen Rules (@ax-llm/ax)
@@ -45,6 +45,12 @@ Profile-only branded classes were removed in the major-version migration. Use
 `ai({ name: ... })` for Azure OpenAI, Cohere, DeepSeek, DeepSeek Responses,
 Mistral, Reka, and Grok. Retained low-level classes represent genuine
 transports/runtimes only; legacy model enum and catalog exports remain usable.
+
+For the hosted OpenAI API, check the
+[model shutdown schedule](https://developers.openai.com/api/docs/deprecations)
+when pinning a model. The Chat Completions and Responses enums show published
+shutdown dates. The TypeScript `axAIOpenAIFastConfig()` preset uses
+`gpt-6-luna` with reasoning disabled, so function tools work on Chat Completions.
 
 For Amazon Ergo 1.0 or hosted Grok 4.7, use `amazon-bedrock` (Chat Completions)
 or `amazon-bedrock-responses` with a regional Bedrock `/openai/v1` API URL and
