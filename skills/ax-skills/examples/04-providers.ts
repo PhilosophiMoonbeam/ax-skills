@@ -6,6 +6,7 @@ import {
   AxAIGoogleGeminiEmbedModel,
   AxAIGoogleGeminiModel,
   AxAIMetaModel,
+  AxAIOpenAI,
   AxAIOpenAIEmbedModel,
   AxAIOpenAIModel,
   AxAIServiceAbortedError,
@@ -2469,6 +2470,7 @@ export const examples: readonly Example[] = [
       const azureURL =
         'https://fixture.openai.azure.com/openai/deployments/fixture-deployment/chat/completions';
       const requests: { endpoint: string; model: unknown }[] = [];
+      let fastToolRequest: Wire | undefined;
       const fetch: typeof globalThis.fetch = async (target, init) => {
         const url = new URL(String(target));
         const endpoint = `${url.origin}${url.pathname}`;
@@ -2496,10 +2498,15 @@ export const examples: readonly Example[] = [
           `Unexpected endpoint: ${endpoint}`,
         );
         assert.ok(Array.isArray(request.messages));
+        if (endpoint === chatURL && request.model === 'gpt-6-luna') {
+          fastToolRequest = request;
+        }
         return chatResponse();
       };
       const common = { apiKey: 'fixture-only', options: { fetch } };
       const openai = { ...common, name: 'openai', apiURL } as const;
+      const fastConfig = axAIOpenAIFastConfig();
+      const fastChat = new AxAIOpenAI({ ...common, apiURL, config: fastConfig });
       const azure = ai({
         ...common,
         name: 'azure-openai',
@@ -2510,7 +2517,8 @@ export const examples: readonly Example[] = [
         ai(openai),
         ai({ ...openai, config: axAIOpenAICreativeConfig() }),
         ai({ ...openai, config: axAIOpenAIBestConfig() }),
-        ai({ ...openai, config: axAIOpenAIFastConfig() }),
+        ai({ ...openai, config: fastConfig }),
+        fastChat,
         ai({ ...openai, config: { model: AxAIOpenAIModel.GPT5Mini } }),
         ai({ ...common, name: 'openai-responses', apiURL }),
         azure,
@@ -2518,7 +2526,7 @@ export const examples: readonly Example[] = [
       for (const service of services) {
         const response = completed(
           await service.chat(
-            { chatPrompt: prompt },
+            { chatPrompt: prompt, ...(service === fastChat ? { functions: [tool] } : {}) },
             { stream: false, abortSignal: ctx.signal, retry: { maxRetries: 0 } },
           ),
         );
@@ -2531,11 +2539,17 @@ export const examples: readonly Example[] = [
         { endpoint: responsesURL, model: 'gpt-6-luna' },
         { endpoint: responsesURL, model: 'gpt-6-luna' },
         { endpoint: chatURL, model: 'gpt-5.4' },
-        { endpoint: chatURL, model: 'gpt-5.4-nano' },
+        { endpoint: responsesURL, model: 'gpt-6-luna' },
+        { endpoint: chatURL, model: 'gpt-6-luna' },
         { endpoint: chatURL, model: 'gpt-5-mini' },
         { endpoint: responsesURL, model: 'gpt-6-luna' },
         { endpoint: azureURL, model: 'gpt-5.4-mini' },
       ]);
+      assert.equal(fastToolRequest?.reasoning_effort, 'none');
+      assert.deepEqual(fastToolRequest?.tools, [
+        { type: 'function', function: { name: tool.name, description: tool.description } },
+      ]);
+      assert.equal(fastToolRequest?.tool_choice, 'auto');
       return { requests, scope: 'Offline TypeScript requests and Ax usage label only.' };
     },
   },

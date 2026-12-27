@@ -1,6 +1,6 @@
 # Executable Ax Examples
 
-Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25.6.15**. The declared inventory is **41 flat modules** and **284 cases**; see the [selected cases](#selected-offline-cases) and the separate [acceptance boundary](#verification-scope). This is an executable layer beside the guides, not another skill or a replacement for API contracts.
+Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25.6.16**. The declared inventory is **41 flat modules** and **284 cases**; see the [selected cases](#selected-offline-cases) and the separate [acceptance boundary](#verification-scope). This is an executable layer beside the guides, not another skill or a replacement for API contracts.
 
 ## Select, then run
 
@@ -164,10 +164,10 @@ These case IDs route to source-backed SDK and interaction contracts, including t
 
 | Exact case ID / module | Contract to inspect |
 | --- | --- |
-| [`02-generation/tool-argument-validation`](02-generation.ts) | Reject invalid arguments by call ID before dispatch without discarding a valid sibling. |
+| [`02-generation/tool-argument-validation`](02-generation.ts) | Reject invalid bounds and Unicode patterns by call ID before dispatch without discarding a valid sibling. |
 | [`03-tools-streaming/responses-optional-arguments`](03-tools-streaming.ts) | Publish a required nullable pagination cursor and preserve optional fields; reject omitted or wrong-type cursors before dispatch. |
 | [`02-generation/infrastructure-stream-retry`](02-generation.ts) | Replace a divergent retry draft; deduplicate a repeated prefix before appending. |
-| [`04-providers/openai-current-defaults`](04-providers.ts) | Native OpenAI Chat presets, direct Responses and Azure request model versus deployment routing. |
+| [`04-providers/openai-current-defaults`](04-providers.ts) | GPT-6 Luna fast preset with reasoning disabled: native Chat tools versus factory Responses routing; Azure deployment routing remains separate. |
 | [`04-providers/grok-routing-and-replay`](04-providers.ts) | Current xAI text routes use Responses and replay encrypted reasoning; explicit Chat stays separate. |
 | [`04-providers/openai-stream-error-frames`](04-providers.ts) | Retry first-frame overload; surface a typed status error without replay after output. |
 | [`04-providers/gemini4-vertex-boundaries`](04-providers.ts) | Compare Gemini 4 thinking and output limits across Developer API and Vertex routes; inspect API-key and bearer auth. |
@@ -219,4 +219,4 @@ The protocol/playbook rows need only the pinned SDK, scripted AI and owned local
 
 ## Verification scope
 
-A listed case is not an execution receipt. Run the selected case to verify the pinned SDK in your environment. Historical audit JSON remains bound to its original inputs; Beads issue `ax-skills-48r` records current verification. Offline fixtures do not qualify live providers, generated runtimes or model quality.
+A listed case is not an execution receipt. Run the selected case to verify the pinned SDK in your environment. Historical audit JSON remains bound to its original inputs; Beads issue `ax-skills-je6` records current verification. Offline fixtures do not qualify live providers, generated runtimes or model quality.

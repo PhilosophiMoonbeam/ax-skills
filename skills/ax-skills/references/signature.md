@@ -1,6 +1,6 @@
 # Ax signatures and field contracts
 
-Use for `s()`, `f()`, signature strings, field types, validation, and type-safe inputs/outputs. Source snapshot: Ax 25.6.6. Generator execution belongs in [generator reference](gen.md); focused semantic judgments and native decision criteria belong in [Typesafe reference](typesafe.md).
+Use for `s()`, `f()`, signature strings, field types, validation, and type-safe inputs/outputs. Source snapshot: Ax 25.6.16. Generator execution belongs in [generator reference](gen.md); focused semantic judgments and native decision criteria belong in [Typesafe reference](typesafe.md).
 
 ## String syntax and field types
 
@@ -75,7 +75,9 @@ The string grammar expresses every fluent construct except Standard Schema field
 - `object{ field:type, opt?:type }` nests recursively; append `[]` for object arrays.
 - Inside objects, reject internal `!`, media types, `cache`, and `item`; these apply only at the top level.
 - Inapplicable string modifiers are parse errors (for example `min` on boolean); fluent modifiers silently ignore inapplicable constraints.
-- Double backslashes in quoted values: regex `\d` becomes `pattern "\\d+"`.
+- Double backslashes inside quoted signature values. The regex `^\p{L}+$` is `pattern "^\\p{L}+$"` in signature text and `pattern "^\\\\p{L}+$"` inside a regular TypeScript string literal. The fluent equivalent is `f.string().regex('^\\p{L}+$', 'Letters only')`.
+- For unescaped `\p{…}` or `\P{…}`, Ax's JavaScript runtime tries Unicode (`u`) compilation first and falls back to flagless compilation if it fails. Patterns without property escapes stay flagless. `^\p{L}+$` accepts `café` but rejects `café2`.
+- Generated Python, Java, C++, Go, and Rust also support Unicode property escapes in signature-field patterns. Other field patterns retain their target regex engines; check the target for broader regex compatibility.
 - `AxSignature.toString()` losslessly renders every construct for round-trips, including flow-node serialization into mermaid `%%ax` directives; see [flow reference](flow.md).
 - Signature-level descriptions preserve quotes and backslashes through `toString()` and reparsing. Fluent `.description(...)` accepts ordinary text; string signatures escape embedded quotes and backslashes inside their quoted description.
 
@@ -150,7 +152,7 @@ const sig = f()
 
 ### Standard Schema: Zod
 
-`.input()` / `.output()` accept Zod schemas exposing [Standard Schema v1](https://standardschema.dev) without wrappers/adapters. The [Ax schema converter](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/dsp/standardSchema.ts) accepts only Zod among external vendors, alongside Ax's own native `f.*()` fields. Standard Schema conformance alone does not establish compatibility. Per-field schemas and whole-object schemas work; whole objects decompose in declaration order. Companion `AxFieldOptions` carry Ax-only hints: `{ cache: true }` for input prefix-cache breakpoints; `{ internal: true }` for hidden output scratchpads.
+`.input()` / `.output()` accept Zod schemas exposing [Standard Schema v1](https://standardschema.dev) without wrappers/adapters. The [Ax schema converter](https://github.com/ax-llm/ax/blob/25.6.16/src/ax/dsp/standardSchema.ts) accepts only Zod among external vendors, alongside Ax's own native `f.*()` fields. Standard Schema conformance alone does not establish compatibility. Per-field schemas and whole-object schemas work; whole objects decompose in declaration order. Companion `AxFieldOptions` carry Ax-only hints: `{ cache: true }` for input prefix-cache breakpoints; `{ internal: true }` for hidden output scratchpads.
 
 ```typescript
 import { z } from 'zod';
@@ -198,7 +200,7 @@ Validators must be synchronous; asynchronous Standard Schema validators are reje
 
 The same schema shapes work with `fn().arg()`, `.returns()`, `.returnsField()`; schemas infer handler argument types. Per-argument schemas can mix with `f.*()` arguments and Ax hints:
 
-Unlike generation-field validation, tool-schema conversion does not execute the original validators around the handler. Parse arguments before host effects and validate results explicitly when required; [`03-tools-streaming/standard-schema-fields`](../examples/03-tools-streaming.ts) demonstrates this boundary.
+[AxGen dispatch](gen.md#tool-argument-validation-and-dispatch) checks the emitted parameter schema before calling the handler, not the original Zod validator. Run the original validator before host effects when refinements or transforms matter, and validate results explicitly when required. See [`03-tools-streaming/standard-schema-fields`](../examples/03-tools-streaming.ts).
 
 ```typescript
 import { z } from 'zod';

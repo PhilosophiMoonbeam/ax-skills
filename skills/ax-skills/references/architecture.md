@@ -2,7 +2,7 @@
 
 Use this guide to choose an architecture, justify rejected alternatives and produce an implementation reading plan before writing code. For a narrow API change, use the owning reference directly.
 
-This design guidance draws on official Ax guidance and scoped TypeScript SDK evidence for `@ax-llm/ax` **25.6.15**; it does not define additional APIs. The specialist references own the contracts. Check the installed declarations before implementation; TypeScript contracts do not establish generated-language parity.
+This design guidance draws on official Ax guidance and scoped TypeScript SDK evidence for `@ax-llm/ax` **25.6.16**; it does not define additional APIs. The specialist references own the contracts. Check the installed declarations before implementation; TypeScript contracts do not establish generated-language parity.
 
 ## 1. Define the Design Deliverable
 

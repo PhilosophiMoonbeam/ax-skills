@@ -19,6 +19,7 @@ export const examples: readonly Example[] = [
       'arrays',
       'optional',
       'value descriptions',
+      'Unicode property escapes',
       'round-trip',
     ],
     modes: ['offline', 'live'],
@@ -26,6 +27,7 @@ export const examples: readonly Example[] = [
       // Strings own shape/constraints; outcome descriptions guide, rather than validate, decisions.
       const signature = s(`"Extract invoice facts" invoiceText:string(cache) ->
         invoiceNumber:string(pattern "^INV-[0-9]+$" "INV- then digits"),
+        sellerName:string(pattern "^\\\\p{L}+$" "Seller name, letters only"),
         totalAmount:number(min 0, max 10000),
         lineItems:object{ productName:string(min 1), quantity:number(min 1), note?:string }[],
         tags:string(item "one category")[],
@@ -34,33 +36,34 @@ export const examples: readonly Example[] = [
       const serialized = signature.toString();
       assert.equal(s(serialized).toString(), serialized);
       const gen = ax(signature);
+      const invoice = {
+        invoiceNumber: 'INV-42',
+        sellerName: 'Café',
+        totalAmount: 24,
+        lineItems: [{ productName: 'Notebook', quantity: 2 }],
+        tags: ['stationery'],
+        approved: true,
+        department: 'billing',
+      };
       const ai =
         ctx.mode === 'live'
           ? ctx.ai
-          : scriptedAI(
-              [
-                json({
-                  invoiceNumber: 'INV-42',
-                  totalAmount: 24,
-                  lineItems: [{ productName: 'Notebook', quantity: 2 }],
-                  tags: ['stationery'],
-                  approved: true,
-                  department: 'billing',
-                }),
-              ],
-              { structuredOutputs: true },
-            );
+          : scriptedAI([json({ ...invoice, sellerName: 'Café2' }), json(invoice)], {
+              structuredOutputs: true,
+            });
       const result = await gen.forward(
         ai,
         {
           invoiceText:
-            'INV-42: two Notebook items at $12 each, total $24. Policy permits totals below $100. Department billing. Category stationery.',
+            'INV-42: two Notebook items at $12 each, total $24. Seller: Café. Policy permits totals below $100. Department billing. Category stationery.',
         },
         options(ctx),
       );
       assert.equal(result.invoiceNumber, 'INV-42');
       assert.equal(result.totalAmount, 24);
       assert.equal(result.lineItems[0]?.quantity, 2);
+      assert.equal(result.sellerName, 'Café');
+      if (ctx.mode === 'offline') assert.equal(gen.getChatLog().length, 2);
       return {
         result,
         roundTrip: true,

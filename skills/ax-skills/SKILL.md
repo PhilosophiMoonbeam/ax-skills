@@ -11,7 +11,7 @@ Use one entrypoint and 20 selectively loaded references: 19 implementation guide
 
 1. **Design, mechanism selection, or cross-language porting:** read [Architecture](references/architecture.md) first, even for a single subsystem such as retrieval, image localization or audio routing. Then load only the selected specialist sections and relevant example. **Narrow coding or debugging:** go directly to the owning row below. Do not preload every guide or the example corpus.
 2. Prefer `ai()`, `ax()`, `agent()`, `flow()`, `optimize()`, `s()`, `f()` and `fn()` where supported; use specialized classes when required.
-3. This collection combines official guidance, design synthesis, and TypeScript examples for `@ax-llm/ax` **25.6.15**. Check shipped declarations; archive prose and offline fixtures do not establish live provider acceptance or generated-language parity.
+3. This collection combines official guidance, design synthesis, and TypeScript examples for `@ax-llm/ax` **25.6.16**. Check shipped declarations; archive prose and offline fixtures do not establish live provider acceptance or generated-language parity.
 4. Keep credentials in application environment/secret storage, never examples or logs. Before verification inspect scripts and obtain task-required authorization. Prefer local type checks and focused tests; never silently run billed model calls, external services, live audio or state-changing operations. Report only checks actually exercised.
 
 ## Architectural orientation

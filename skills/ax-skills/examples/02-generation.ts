@@ -477,24 +477,28 @@ export const examples: readonly Example[] = [
     features: [
       'native tool arguments',
       'schema validation',
+      'Unicode property escapes',
       'per-call feedback',
       'sibling dispatch',
     ],
     modes: ['offline'],
     async run(ctx) {
       const prepared: number[] = [];
+      const labels: string[] = [];
       const preview = fn('previewColumn')
         .description('Prepare an in-memory column preview')
         .arg('width', f.number().min(1).max(10))
-        .handler(({ width }) => {
+        .arg('label', f.string().regex('^\\p{L}+$', 'Letters only'))
+        .handler(({ width, label }) => {
           prepared.push(width);
+          labels.push(label);
           return `preview:${width}`;
         })
         .build();
-      const call = (id: string, width: number) => ({
+      const call = (id: string, width: number, label: string) => ({
         id,
         type: 'function' as const,
-        function: { name: 'previewColumn', params: JSON.stringify({ width }) },
+        function: { name: 'previewColumn', params: JSON.stringify({ width, label }) },
       });
       const turn = (
         functionCalls: NonNullable<AxChatResponseResult['functionCalls']>,
@@ -502,18 +506,29 @@ export const examples: readonly Example[] = [
         results: [{ index: 0, functionCalls, finishReason: 'function_call' }],
       });
       const model = scriptedAI((request, index) => {
-        if (index === 0) return turn([call('too-wide', 11), call('valid', 8)]);
+        if (index === 0) {
+          return turn([
+            call('too-wide', 11, 'Élan'),
+            call('bad-label', 10, 'Élan2'),
+            call('valid', 8, 'Café'),
+          ]);
+        }
         const results = request.chatPrompt.filter((message) => message.role === 'function');
         if (index === 1) {
           const rejected = results.find((message) => message.functionId === 'too-wide');
+          const badLabel = results.find((message) => message.functionId === 'bad-label');
           const valid = results.find((message) => message.functionId === 'valid');
           assert(rejected && valid);
           assert.equal(rejected.isError, true);
           assert.match(rejected.result, /`width`.*above maximum/);
+          assert(badLabel);
+          assert.equal(badLabel.isError, true);
+          assert.match(badLabel.result, /`label`.*does not match pattern/);
           assert.notEqual(valid.isError, true);
           assert.equal(valid.result, 'preview:8');
           assert.deepEqual(prepared, [8]);
-          return turn([call('corrected', 10)]);
+          assert.deepEqual(labels, ['Café']);
+          return turn([call('corrected', 10, 'Élan')]);
         }
         assert.equal(index, 2);
         const corrected = results.find((message) => message.functionId === 'corrected');
@@ -524,7 +539,7 @@ export const examples: readonly Example[] = [
       });
       const result = await ax('task:string -> answer:string').forward(
         model,
-        { task: 'Prepare the two column previews.' },
+        { task: 'Prepare the Café and Élan column previews.' },
         {
           ...options(ctx),
           functions: [preview],
@@ -534,6 +549,7 @@ export const examples: readonly Example[] = [
       );
       assert.equal(result.answer, 'Previews ready.');
       assert.deepEqual(prepared, [8, 10]);
+      assert.deepEqual(labels, ['Café', 'Élan']);
       return { result, prepared, rejectedCallId: 'too-wide' };
     },
   },
