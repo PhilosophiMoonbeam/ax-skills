@@ -19,7 +19,7 @@ The architecture guide is authored, source-grounded synthesis, not an official A
 
 For semantic decisions, start with [architecture](skills/ax-skills/references/architecture.md) to separate deterministic facts, bounded atomic judgments and host-owned policy/effects. Use [typed decisions](skills/ax-skills/references/typesafe.md) for candidate selection, question/state design, scoring, verification and provider-specific contracts; then select [39-decision-patterns.ts](skills/ax-skills/examples/39-decision-patterns.ts). Use the [feedback lifecycle](skills/ax-skills/references/typesafe.md#feedback-data-flywheel) for provenance, held-out evaluation and promotion. Generation, Flow and optimization remain complementary mechanisms, not substitutes for authority or evaluation.
 
-The host discovers metadata first, loads the master when the skill activates, then follows its local routes. README and audit assets are supporting documentation, not additional entrypoints. Using the installed collection requires neither the original source snapshot nor a full Ax checkout or separately installed specialist skills. External documentation supplements local guidance; check installed package declarations and authoritative documentation when versions differ.
+The host discovers metadata first, loads the master when the skill activates, then follows local routes. Keep the instructions, contracts and working examples for the pinned SDK in the installed collection. Do not route users to upstream skills or require the source snapshot, an Ax checkout or additional skills. Optional API citations may provide context; they do not replace local guidance. README and audit assets are maintainer material, not entrypoints.
 
 ## Installation and one active Ax master
 

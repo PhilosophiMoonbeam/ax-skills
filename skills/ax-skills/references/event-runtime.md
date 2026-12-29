@@ -77,7 +77,7 @@ await source.publish({ event, identity, trust: 'authenticated' });
 - The in-memory store is volatile and single-process.
 - For cooperating processes on one local disk, use `AxSQLiteEventStore` from
   `@ax-llm/ax-tools/event/sqlite` with explicit retention and
-  `coordination: 'multi-worker'`. The [SQLite adapter](https://github.com/ax-llm/ax/blob/25.6.6/src/tools/event/sqlite.ts)
+  `coordination: 'multi-worker'`. The SQLite adapter
   opens `options.filename` with the native `better-sqlite3` driver. Its options
   do not accept a connection or alternate driver; neither `bun:sqlite` nor
   `node:sqlite` can be injected. Use Node 24.15.0 for the SQLite examples: from
@@ -119,10 +119,10 @@ delivery ledger. Establish completion from the accepted business output in the
 sink callback, current delivery/run state, and removal of the sink dead letter;
 a succeeded run alone does not establish successful sink delivery.
 
-See the [runtime implementation](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/event/runtime.ts)
-and the wake → pause → resume → sink-redrive composition in
+See the wake → pause → resume → sink-redrive composition in
 [`26-architecture.ts`](../examples/26-architecture.ts). This does not add durability
-to the in-memory store or guarantee cross-system exactly-once effects.
+to the in-memory store or guarantee cross-system exactly-once effects. Optional
+source citation: [the runtime implementation at 25.6.6](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/event/runtime.ts).
 
 ## Continuation Pattern
 
@@ -150,7 +150,8 @@ only their own subscriptions on close. Identity must come from the
 application's authenticated client or token mapping; a bare MCP session is
 anonymous. Add `...axMCPEventRoutes({ client })` for catalog invalidation,
 progress/log observation, and task resume. Resource notifications never get an
-implicit wake route. See the [MCP subscription lifecycle](https://github.com/ax-llm/ax/blob/25.6.6/docs/MCP_SUBSCRIPTIONS.md).
+implicit wake route. See [`38-mcp-events/managed-subscriptions`](../examples/38-mcp-events.ts)
+for subscription changes, ownership, and reconnect behavior.
 
 ## UCP Adapter
 
@@ -172,9 +173,10 @@ fresh `created`-last control and rejects old or ambiguous metadata before enqueu
 The [verified webhook example](../examples/35-ucp.ts) also covers real client
 verification, key rotation, tamper/replay rejection and host-bound tenant routing.
 Its volatile replay state is not restart durability; production hosts need
-durable replay/idempotency policy. See the
+durable replay/idempotency policy. Optional source citations:
 [UCP client](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/ucp/client.ts)
-and [request verifier](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/ucp/signing.ts).
+and [request verifier](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/ucp/signing.ts)
+at 25.6.6.
 
 Native UCP attachment is independent of transport. The same example carries
 UCP through Flow → Agent/Gen and preserves structured results; MCP-backed UCP
@@ -183,8 +185,9 @@ does not itself authorize purchases or establish tenant isolation.
 
 ## Generated event runtimes
 
-The [upstream event-runtime guide](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/skills/ax-event-runtime.md)
-describes generated behavior; the local cases exercise TypeScript only.
+The generated-binding contract is summarized below. The installed
+[routing](../examples/17-events.ts) and [continuation](../examples/18-event-resume.ts)
+cases exercise TypeScript only.
 Generated runtimes validate `id`, `source`, and `type` before routing or
 enqueue. Python does not coerce dictionary envelope fields to strings.
 

@@ -162,6 +162,9 @@ function authorityError(authority: string): string | undefined {
   return undefined;
 }
 
+const UPSTREAM_SKILL_URL =
+  /https?:\/\/(?:(?:axllm\.dev|ax-llm\.github\.io)\/(?:[^\s<>)]*\/)?(?:skills|\.well-known\/agent-skills)|(?:github\.com|raw\.githubusercontent\.com)\/ax-llm\/ax\/[^\s<>)]*\/skills)(?=\/|[?#\s<>)]|$)/i;
+
 function overLimit(text: string, limit: number): boolean {
   if (text.length <= limit) return false;
   let count = 0;
@@ -464,6 +467,12 @@ export class Validator {
   ): number {
     const direct = new Set<string>();
     for (const [label, { path, prose }] of documents) {
+      for (const [index, line] of prose.entries()) {
+        if (UPSTREAM_SKILL_URL.test(decodeHtml(line)))
+          this.errors.push(
+            `${label}:${index + 1}: use a local guide instead of an upstream skill URL`,
+          );
+      }
       const base = dirname(join(this.collection, label));
       for (const { target, line } of markdownLinks(prose, label, this.errors)) {
         this.linkCount++;

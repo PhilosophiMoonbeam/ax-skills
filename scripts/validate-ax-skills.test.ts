@@ -173,6 +173,22 @@ test('rejects original installed specialist routes in prose and links', () => {
   }
 });
 
+test('rejects remote Ax skill routes but allows optional API citations', () => {
+  for (const text of [
+    'Source: https://github.com/ax-llm/ax/blob/main/src/ax/skills/ax-train.md',
+    '[Training](https://axllm.dev/python/skills/ax-python-train/)',
+    '<https://ax-llm.github.io/ax/typescript/.well-known/agent-skills/index.json>',
+  ]) {
+    write('references/train.md', `${text}\n`);
+    validate(['references/train.md:1:', 'use a local guide instead of an upstream skill URL']);
+  }
+  write(
+    'references/train.md',
+    '[API](https://github.com/ax-llm/ax/blob/main/docs/ENVIRONMENTS.md)\n',
+  );
+  validate();
+});
+
 test('resolves nested sibling and same-file fragments, including encoded fragments', () => {
   write('examples/right/target.md', '# Deep Topic\n');
   write(
