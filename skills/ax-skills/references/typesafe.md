@@ -139,9 +139,12 @@ const candidates = {
 const questions = {
   applicable: {
     type: 'noul',
-    instructions: 'Does either supplied candidate address the request in state.text?',
+    instructions: 'Does either option in state.candidates address the request in state.text?',
     criteria: {
-      true: 'At least one candidate directly addresses the requested change.',
+      true: {
+        description: 'At least one candidate directly addresses the requested change.',
+        examples: ['A request to move a paragraph matches an option that repositions it.'],
+      },
       false: 'Neither candidate addresses the requested change.',
     },
   },
@@ -157,7 +160,7 @@ const questions = {
   },
 } as const satisfies AxAITypesafeQuestions;
 const result = await client.systemOne({
-  state: { text: 'Please shorten the final sentence.' },
+  state: { text: 'Please shorten the final sentence.', candidates },
   questions,
 });
 const p = result.answers.applicable.noul;
@@ -178,7 +181,7 @@ Keep one-off questions inline. For reusable decisions, keep versioned question w
 - Choice returns `choice`, `probabilities`, `confidence`; Score returns `score`, `probabilities`, `legend`, `confidence`.
 - Responses also include `model` and `usage.input_tokens`/`usage.output_tokens`.
 - Choice/Score probabilities must be finite `[0, 1]` values matching criteria keys, summing to one within inclusive `0.01` tolerance. Totals `0.99` and `1.01` are accepted with floating-point summation allowance. Ax preserves probabilities without renormalizing.
-- Native Ax entries accept text, JSON objects, arrays, or `null`; nested JSON permits finite numbers/booleans, but bare numbers/booleans are invalid entries. Instructions are optional for Noul/Choice/Score; Box has the stricter requirements above. Question IDs identify answers, not instructions.
+- Native Ax entries accept text, JSON objects, arrays, or `null`; nested JSON permits finite numbers/booleans, but bare numbers/booleans are invalid entries. Structured Score criteria can carry numeric metadata, but the score still uses the zero-based level index, not that metadata. Instructions are optional for Noul/Choice/Score; Box has the stricter requirements above. Question IDs identify answers, not instructions.
 - **SDK/schema disagreement:** Ax accepts null state and null Score criteria entries; current OpenAPI excludes both, despite provider advanced prose permitting null criteria. Ax requires Score 2–10 ordered levels; current OpenAPI permits 1–10 while Score prose requires 2–10. Choice allows 1–255 in Ax and the schema. These are distinct contracts, not permission to relax SDK validation. Use concrete non-null state/levels for portable requests; do not invent singleton Choice confidence from a formula defined for multiple options.
 
 State and question craft:
@@ -317,7 +320,9 @@ For prose, call a second `ax()` with a generative provider and pass explicit inp
 
 Local offline contracts: [`06-decisions`](../examples/06-decisions.ts), cases `adapter-values`, `adapter-evidence`, `native-structured`, `native-validation`, `reranking`, `typed-generation-handoff`, and `refusal-policy`; image transport and presence gates: [`07-images`](../examples/07-images.ts), cases `native-localization`, `native-assets`, `generative-localization`, and `validation-and-absence`. Gemini contracts use `06-decisions/google-gemini-decisions-evidence`, `06-decisions/google-gemini-native-multimodal`, and `06-decisions/google-gemini-native-validation`. Injected HTTP answers establish SDK contracts, not inference quality or calibration.
 
-The general offline cases above extend these contracts; no fixture result establishes model quality. Fresh live tests need separate permission, disclosure of transmitted data/credential use and budget approval before execution; commands below are references, not authorization.
+From the installed skill root, follow the [example setup](../examples/INDEX.md#select-then-run), then run `bun run --no-env-file --cwd examples offline 06-decisions/native-structured` for structured criteria, returned answers, and model discovery. Substitute `06-decisions/typed-generation-handoff` for the two-program workflow. No Ax checkout or provider credentials are needed for these fixtures.
+
+Fresh live tests need separate permission, disclosure of transmitted data/credential use and budget approval before execution; see [opt-in live execution](../examples/INDEX.md#opt-in-live-execution). The upstream commands below are optional references, not authorization.
 
 For an authorized TypeSafe evaluation, start with representative, hard and negative cases, including no match. Compare wording variants as separate questions in one request over the same state. Inspect per-question answers and host outcomes, not only aggregates, and check the chosen change on inputs held out from tuning.
 

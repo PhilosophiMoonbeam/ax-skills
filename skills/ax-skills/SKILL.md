@@ -5,7 +5,7 @@ description: Design, implement, debug, and improve @ax-llm/ax TypeScript systems
 
 # Ax Skills
 
-Use one entrypoint and 21 selectively loaded references: 20 specialist guides plus architecture. The CLI lists 284 cases across 41 executable modules (281 Bun, 3 Node offline); listing is not executed acceptance. No separately installed Ax skill is required.
+Use one entrypoint and 21 selectively loaded references: 20 specialist guides plus architecture. Follow the bundled guides and examples; external citations are optional. No Ax source checkout or separately installed skill is required. The CLI lists 284 cases across 41 executable modules (281 Bun, 3 Node offline); listing is not executed acceptance.
 
 ## Working policy
 

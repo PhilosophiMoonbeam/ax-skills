@@ -50,6 +50,8 @@ Agents label stage calls `agent.stage.<stage>` (distiller, executor, responder, 
 
 Use `agent.getReplyContract('executor')` or `'distiller'`, or call `AxAgent.replyContractFor(signature, config, stage)` without supplying an agent instance or running the program. The contract supplies `language`, `codeFieldName`, `codeFieldTitle`, and `outputFields` (`name`, `title`, `isOptional`). Use `gen.getReplyContract()` for generator fields and `flow.getNodeNames()` with `flow.getReplyContract(node)` for node contracts. For scripted replies and SFT targets, use the matching representation: `<title>: <value>` for text, an object keyed by field name for JSON, and an `__axOutput` call with those arguments for native function output. Preserve accepted replies, including function arguments where applicable, rather than replacing them with bare code, final answers, or runtime output. Keep client features consistent between collection and training.
 
+When exporting SFT rows directly from a recorder, filter for verified passing runs, then accepted turns from the stages you intend to train, excluding code-execution errors. Pair each retained reply with that turn's actual prompt, including any correction context.
+
 Python `check_reply(contract, text)` checks code-stage reply text without executing it. It returns extracted code or raises `ValueError`; pass `strict_json=True` for a stage that requires JSON. This is a shape check, not a runtime or safety check. `code_reply(contract, code)` builds JSON with the code under the contract's field name. It does not produce a text label or native function-call envelope. Use it to rebuild JSON targets, not to overwrite a different accepted representation.
 
 ## Serve a TypeScript agent to Python
@@ -124,7 +126,9 @@ On shutdown stop HTTP admission, clear the reaper, and `await steps.shutdown()` 
 
 ## Run Python training
 
-Use [`axllm==25.6.16`](https://pypi.org/project/axllm/25.6.16/) on Python 3.10+. Install only the engine extra needed (`[trl]`, `[verl]`, or `[tinker]`). For a Python-owned simulator, `axllm.train.environment` supplies its own run and verifier; use `env.train(client, renderer=renderer, curriculum=Curriculum())` for the optional Tinker SDK path.
+Use [`axllm==25.6.16`](https://pypi.org/project/axllm/25.6.16/) on Python 3.10+. Core `axllm.train` needs no extra; install only the engine extra you need (`[trl]`, `[verl]`, or `[tinker]`).
+
+For a Python-owned simulator, use `from axllm.train.environment import environment` and supply `setup`, `program(world)`, `generate_task(world, case)` returning `(inputs, expected)`, and `verify` returning named checks. Audit on validation cases with `env.audit({name: (should_pass, probe)})`. Use `env.collect(teacher_policy)` for verified SFT rows or `env.train(client, renderer=renderer, curriculum=Curriculum())` for Tinker SDK GRPO.
 
 - `rollout` returns one scored `Run`; `rollout_groups(..., n=8)` repeats each example and reports scores and advantages. `Episode` exposes `reset()`, `step(completion)`, and `abandon()`; `lockstep_rollouts` batches policy calls. `Observation` exposes messages, stage and turn, and episode/run IDs for batch correlation. A policy returns text or `Completion`; token trainers need the actual sampled token IDs, prompt IDs, and log probabilities, not retokenized reply text. In-process policy or metric exceptions are setup errors, not low-scoring attempts.
 - `sft_records(runs)` rejects errored runs and any `passed=False` or failed named check. Its default bypasses the scalar cutoff only when `checks` is present and all checks pass; `passed=True` alone still needs `score >= 1`. Explicit numeric `min_score` also filters structured passes; explicit `min_score=None` disables only the scalar cutoff. The helper keeps accepted trained turns, excludes runtime errors unless `allow_runtime_errors=True`, and supports `prompt_completion=True`. Keep accepted retries with their actual prompt context. It exports assistant text, not native function-call envelopes.
@@ -144,7 +148,7 @@ TRL GRPO and verl train one token sequence per run. With default executor render
 
 In the direct SDK adapter, `TinkerPolicy` samples for rollouts and returns a `Completion` with exact prompt and sampled token IDs and sampled log probabilities. `TinkerAI` is an Ax AI client that reports usage and honors request `max_tokens` and `temperature` overrides; `ai_from_checkpoint` returns one. The default `reply_of(message)` strips thinking and uses `__axOutput` arguments as reply text when present. Pass `reply_of=` to either class, `ai_from_checkpoint`, or `grpo_train` to customize extraction. On a token-limit cutoff, `TinkerPolicy` returns empty text and `finish_reason="length"`, with decoded partial reply text in `Completion.extra["partial_text"]` and sampled tokens retained.
 
-SDK waits default to 600 seconds; keep finite limits. Timeouts and billing, authentication, or permission errors end the loop; a `TinkerPolicy` that hits one raises it immediately on later calls. For direct SDK GRPO on a local non-agent program, omitting `stages` trains all recorded stages except agent summarizer calls; supplying `support` in that case requires explicit `stages`. Remote training follows the server's stage selection.
+SDK waits default to 600 seconds; keep finite limits. Timeouts and billing, authentication, or permission errors end the loop; a `TinkerPolicy` that hits one raises it immediately on later calls. For direct SDK GRPO on a local non-agent program, omitting `stages` trains all recorded stages except agent summarizer calls; supplying `support` in that case requires explicit `stages`. Remote training follows the server's stage selection. `grpo_train` requires `group_size >= 2` and rejects held-out Ax scenarios; serve and use separate training and test splits.
 
 Inspect `result.report()` before comparing checkpoints. Check `effective_groups`, weighted `loss_tokens`, `optimizer_updates`, and `signal_updates`. Sampled tokens, completed groups, or a saved checkpoint do not prove a meaningful update. `"zero meaningful updates"` is not evidence of learning; `"updated"` is not evidence of held-out improvement. Keep policy usage separate from support usage; missing usage does not mean zero cost.
 
@@ -152,13 +156,25 @@ Prepare verl data on a CPU-only machine with `from axllm.train.verl_data import 
 
 ### Tinker access and checkpoint serving
 
-Check current [pricing and access](https://axllm.dev/typescript/training/tinker/), even for a model labeled free. Keep `TINKER_API_KEY` on the host; use `check_access()` to surface billing refusal before a job. Offline checks and tagged example commands do not establish hosted access, real optimizer updates, cost, or model-quality gains.
+For a first Tinker run without local accelerators, the documented free-tier model is `thinkingmachines/Inkling-2-Mini:peft:65536:free`. Check current [pricing and access](https://axllm.dev/typescript/training/tinker/) before choosing it. Keep `TINKER_API_KEY` on the host; use `check_access()` to surface billing refusal before a job. Offline checks and tagged example commands do not establish hosted access, real optimizer updates, cost, or model-quality gains.
 
 Tinker Serving is a paid beta. End the session that saved the sampler checkpoint first (e.g. close the service successfully) and use a serving ID for the same base model as the LoRA. In TypeScript create `ai({ name: 'openai-compatible', apiKey, apiURL, config: { model } })` with `TINKER_API_KEY`, the literal base URL `https://serving.thinkingmachines.dev/prod/oai/api/v1` (no `/chat/completions` suffix), and a composite `model` such as `thinkingmachines/Inkling-2-Mini:peft:262144:serving;tinker://<run>/sampler_weights/<name>`. Use the actual sampler path, not a training-state checkpoint. Serving is separate from SDK sampling via `ai_from_checkpoint`.
 
 ## Generated-language training skills
 
-Python runs rollouts and training engines. Use `RemoteAgent` on the Python trainer side when the agent runs in another process or language. The C++, Go, Java, and Rust guides cover recording agent stages and serving them over `ax-step/1`, not running training engines in those languages.
+Python runs the training engines. Serve an agent from another process over `ax-step/1` to Python `RemoteAgent`. Keep the fresh agent factory, runtime and support model on the host; read its reply contracts rather than copying TypeScript prompt or option shapes.
+
+| Agent host | Native step server |
+| --- | --- |
+| Python `axllm==25.6.16` | `axllm.train.remote.StepServer(make_agent, metric=metric, capacity=8)`. `start()` returns a loopback URL; call `stop()` and wait for `shutdown(timeout=...)` to return true before releasing resources. |
+| [Go at the `25.6.16` revision](https://pkg.go.dev/github.com/ax-llm/ax/packages/go/train@v0.0.0-20261226201813-ffc7f93d7df7) | `steps, err := train.NewStepServer(options)`. Check `err`, run `go steps.ReapUntil(ctx)` and serve `steps` as an `http.Handler`. Check `steps.Shutdown(ctx)` before releasing resources. |
+| Java `dev.axllm:ax` | `dev.axllm.ax.AxStepServer` is a JDK `HttpHandler`; `start(host, port)` starts HTTP and reaping, and `stop()` stops serving. [Maven Central `25.5.0`](https://repo.maven.apache.org/maven2/dev/axllm/ax/25.5.0/) serves revision 2; the [tagged `25.6.16` source](https://github.com/ax-llm/ax/blob/25.6.16/packages/java/dev/axllm/ax/AxStepServer.java) serves revision 3. |
+| [C++ at tag `25.6.16`](https://github.com/ax-llm/ax/blob/25.6.16/packages/cpp/axllm/train.hpp) | `axllm::train::StepServer` from `axllm/train.hpp`. Built-in `start(host, port)` is POSIX-only; on Windows, host `handle` yourself and arrange reaping. |
+| [Rust `axllm` 25.6.16](https://docs.rs/axllm/25.6.16/axllm/train/struct.StepServer.html) | `axllm::train::StepServer::new(options)`; `start(address)` serves HTTP and reaps idle episodes. `shutdown(timeout)` waits for callbacks; check its return before releasing resources. |
+
+Use the server's advertised capabilities; do not assume TypeScript comparison, candidate, or shutdown options exist in another package. See [tagged cross-language host examples](https://github.com/ax-llm/ax/tree/25.6.16/scripts/step-server-check) for native setup.
+
+If Python owns the verifier, use `program=lambda world: RemoteAgent(url)` in its `environment`. The server receives generated inputs, not the private reference. Match the server's stages and configure support there. Python grades the returned prediction, not the server's score; bind each attempt to an isolated sandbox whose effects the verifier can observe.
 
 ## Evaluate before replacing the baseline
 

@@ -54,7 +54,7 @@ Datetime zones accept `Z`, an offset, `UTC`/`GMT`, IANA names (`2024-05-09 14:30
 
 ## Modifier bags and nested objects
 
-The string grammar expresses every fluent construct except Standard Schema fields. Prefer modifier bags and inline objects for constraints alone; reserve fluent/Standard Schema for schema-backed fields. Bags are optional, comma-separated, and order-independent.
+The string grammar covers native fluent field constraints, not Standard Schema validators. Prefer modifier bags and inline objects for constraints alone, fluent fields for programmatic composition, and Standard Schema for existing Zod validators or transforms. Bags are optional, comma-separated, and order-independent.
 
 ```typescript
 `userAge:number(min 0, max 120), contactEmail:string(format email, cache), codeSnippet:code(python)
@@ -113,7 +113,7 @@ Conventional providers, including OpenAI, receive the question plus `value: desc
 
 For Jev boolean/class criteria, use value descriptions; add `.withEvidence()` to retain AxGen probabilities and `f.score(levels)` for ordered rubrics. Full structured criteria require the separate native client. The adapter's `trueThreshold` converts scalar booleans provider-wide; boolean evidence instead uses its field threshold, default `0.5`, independently of the provider setting. Native Noul remains unthresholded. See [Typesafe reference](typesafe.md) and [Atomic judgments and host policy](typesafe.md#atomic-judgments-and-host-policy).
 
-Boolean/class evidence opt-in is `.withEvidence()` or `(evidence)`. `score "Low, Medium, High"` returns a continuous zero-based index; `(evidence)` retains ordered probabilities and provenance. Boolean `threshold 0.7` applies locally only to evidence fields. `refusal return` adds a tagged answered/refused union. See [decision evidence](typesafe.md#evidence-provenance-and-reranking).
+Boolean/class evidence opt-in is `.withEvidence()` or `(evidence)`. `score "Low, Medium, High"` returns a continuous zero-based index; `(evidence)` retains ordered probabilities and provenance. Boolean `threshold 0.7` applies locally only to evidence fields. Where the provider can return decision refusals, `refusal return` adds a tagged answered/refused union. Fluent equivalent of `boolean(evidence, threshold 0.7, refusal return)`: `f.boolean().withEvidence({ threshold: 0.7, onRefusal: 'return' })`. See [decision evidence](typesafe.md#evidence-provenance-and-reranking).
 
 ## Bounding boxes
 
@@ -196,7 +196,7 @@ Zod 4 arrays retain their element types, including optional arrays. `z.enum([...
 
 This Zod bridge is TypeScript-only. Generated Python, Java, C++, Go, and Rust use native field descriptors for corresponding array, class, and optional contracts; they do not execute JavaScript validators.
 
-Validators must be synchronous; asynchronous Standard Schema validators are rejected. Unsupported introspection shapes can fall back to `json`, so arbitrary Zod features are not guaranteed equivalent prompt or JSON Schema representations. The original schema remains attached for runtime validation.
+Validators must be synchronous; asynchronous Standard Schema validators are rejected. Unsupported introspection shapes can fall back to `json`, so arbitrary Zod features are not guaranteed equivalent prompt or JSON Schema representations. Use `sig.toJSONSchema()` to inspect the output schema; a check missing from that schema may still run through the original validator. For delivery modes, see [structured outputs](gen.md#structured-outputs-and-provider-capability-rungs).
 
 The same schema shapes work with `fn().arg()`, `.returns()`, `.returnsField()`; schemas infer handler argument types. Per-argument schemas can mix with `f.*()` arguments and Ax hints:
 
@@ -266,7 +266,7 @@ f.number('age').min(18).max(120)
 f.number('score').min(0).max(100)
 ```
 
-`f.email()`, `f.url()`, `f.date()`, `f.datetime()` are shorthand for `f.string().email()` etc.; range creators return `{ start: Date; end: Date }`. Validation errors auto-retry with correction feedback.
+`f.email()`, `f.url()`, `f.date()`, `f.datetime()` are shorthand for `f.string().email()` etc.; range creators return `{ start: Date; end: Date }`. AxGen can retry invalid model outputs with correction feedback; fix invalid caller inputs or signature definitions in host code.
 
 ```typescript
 const sig = f()
