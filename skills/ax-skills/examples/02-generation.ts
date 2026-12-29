@@ -555,7 +555,7 @@ export const examples: readonly Example[] = [
   },
   {
     id: '02-generation/infrastructure-stream-retry',
-    title: 'Replace a divergent retry draft but append only after a repeated prefix',
+    title: 'Replace stale streamed drafts and append only after a repeated prefix',
     features: [
       'streamingForward',
       'infrastructure retry',
@@ -564,18 +564,22 @@ export const examples: readonly Example[] = [
     ],
     modes: ['offline'],
     async run(ctx) {
-      async function streamReply(draft: string, retry: readonly string[]) {
+      async function streamReply(
+        attempts: readonly { parts: readonly string[]; disconnect?: boolean }[],
+        validateScore = false,
+      ) {
         const prompts: AxChatRequest['chatPrompt'][] = [];
         const model = scriptedAI((request, index) => {
-          assert(index < 2, 'One infrastructure retry is expected');
+          const attempt = attempts[index];
+          assert(attempt, 'Unexpected extra model request');
           prompts.push(structuredClone(request.chatPrompt));
-          const chunks = (index === 0 ? [draft] : retry)[Symbol.iterator]();
+          const chunks = attempt.parts[Symbol.iterator]();
           return new ReadableStream<AxChatResponse>({
             pull(controller) {
               const part = chunks.next();
               if (!part.done) {
                 controller.enqueue({ results: [{ index: 0, content: part.value }] });
-              } else if (index === 0) {
+              } else if (attempt.disconnect) {
                 controller.error(
                   new AxAIServiceNetworkError(
                     new Error('Fixture stream disconnected'),
@@ -591,7 +595,12 @@ export const examples: readonly Example[] = [
         const chunks: { version: number; text: string }[] = [];
         let version = -1;
         let text = '';
-        for await (const chunk of ax('question:string -> answer:string').streamingForward(
+        const program = ax(
+          validateScore
+            ? 'question:string -> answer:string, score:number'
+            : 'question:string -> answer:string',
+        );
+        for await (const chunk of program.streamingForward(
           model,
           { question: 'Give a short answer.' },
           options(ctx),
@@ -606,14 +615,32 @@ export const examples: readonly Example[] = [
             text += chunk.delta.answer;
           }
         }
-        assert.equal(prompts.length, 2);
-        assert.deepEqual(prompts[1], prompts[0], 'The retry must not see the cut-off draft');
+        assert.equal(prompts.length, attempts.length);
+        assert.deepEqual(prompts.at(-1), prompts.at(-2), 'Retry the same request after disconnect');
         return { chunks, text, version };
       }
 
-      const [replacement, continuation] = await Promise.all([
-        streamReply('Answer: parse', ['Answer: par', 'tial']),
-        streamReply('Answer: hel', ['Answer: he', 'llo']),
+      const [replacement, continuation, shorter, afterSilentRetry] = await Promise.all([
+        streamReply([
+          { parts: ['Answer: parse'], disconnect: true },
+          { parts: ['Answer: par', 'tial'] },
+        ]),
+        streamReply([
+          { parts: ['Answer: hel'], disconnect: true },
+          { parts: ['Answer: he', 'llo'] },
+        ]),
+        streamReply([
+          { parts: ['Answer: Pariss'], disconnect: true },
+          { parts: ['Answer: Paris'] },
+        ]),
+        streamReply(
+          [
+            { parts: ['Answer: first\nScore: bad'] },
+            { parts: [], disconnect: true },
+            { parts: ['Answer: second\nScore: 4'] },
+          ],
+          true,
+        ),
       ]);
       assert.deepEqual(replacement.chunks[0], { version: 0, text: 'parse' });
       assert(replacement.version > 0);
@@ -623,7 +650,17 @@ export const examples: readonly Example[] = [
         { version: 0, text: 'lo' },
       ]);
       assert.equal(continuation.text, 'hello');
-      return { replacement, continuation };
+      assert.deepEqual(shorter.chunks, [
+        { version: 0, text: 'Pariss' },
+        { version: 1, text: 'Paris' },
+      ]);
+      assert.equal(shorter.text, 'Paris');
+      assert.deepEqual(afterSilentRetry.chunks, [
+        { version: 0, text: 'first' },
+        { version: 1, text: 'second' },
+      ]);
+      assert.equal(afterSilentRetry.text, 'second');
+      return { replacement, continuation, shorter, afterSilentRetry };
     },
   },
   {

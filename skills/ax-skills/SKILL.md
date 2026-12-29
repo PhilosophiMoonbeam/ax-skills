@@ -1,11 +1,11 @@
 ---
 name: ax-skills
-description: Design, implement, and review @ax-llm/ax TypeScript systems. Use for architecture, signatures, providers, generators, agents and RLM, context and memory, Flow DAGs, events and MCP, audio, native decisions, observability, evaluation, optimization, and model training.
+description: Design, implement, debug, and improve @ax-llm/ax TypeScript systems. Use for architecture, signatures, providers, generators, agents and RLM, context and memory, Flow DAGs, events and MCP, audio, native decisions, observability, regression tests, evaluation, optimization, and model training.
 ---
 
 # Ax Skills
 
-Use one entrypoint and 20 selectively loaded references: 19 implementation guides plus architecture. The CLI lists 284 cases across 41 executable modules (281 Bun, 3 Node offline); listing is not executed acceptance. No separately installed Ax skill is required.
+Use one entrypoint and 21 selectively loaded references: 20 specialist guides plus architecture. The CLI lists 284 cases across 41 executable modules (281 Bun, 3 Node offline); listing is not executed acceptance. No separately installed Ax skill is required.
 
 ## Working policy
 
@@ -38,6 +38,7 @@ Use Architecture to turn these alternatives into a justified design and implemen
 | `contextMap`/`AxAgentContextMap`, [static `skillsCatalog`](references/agent-memory-skills.md#static-catalog-no-callback), catalog search, `recall()`, `inputs.memories`, `responderMemories`, preloading/carryover, relevance ranking, `discover({ skills })`, loaded/used IDs | [Memory and skills](references/agent-memory-skills.md) | [Responder memories](references/agent-memory-skills.md#responder-memories) control answer-stage visibility, not retrieval or trajectory compaction. Runtime skills are not installable coding skills. |
 | RLM / `AxJSRuntime`, evidence, executor `batch`, replay, cutoff, `executorModelPolicy`, `llmQuery()` | [Agent RLM runtime](references/agent-rlm.md) | [Actor code](references/agent-rlm.md#rlm-actor-code-rules) and [cutoff versus replay truncation](references/agent-rlm.md#actor-output-cutoff-versus-runtime-replay-truncation). |
 | `axGlobals.beforeExecution`, `AxExecutionDeniedError`, `usageContext`, `axGlobals.onUsage`, tenant accounting, runtime callbacks, logs and traces | [Agent observability](references/agent-observability.md) | [Global execution guard](references/agent-observability.md#global-execution-guard) for admission; usage is separate telemetry. The application owns authorization, durable aggregation, privacy and pricing. |
+| Reproduce wrong answers or actions, fix an existing program, and prevent regressions | [Improve a program](references/improve.md) | Local reproduction first; use paired evaluation when model behavior drives the change. |
 | `agent.optimize()`, datasets/targets, metrics, judges and artifacts | [Agent optimization](references/agent-optimize.md) | [Execution search](references/agent-optimize.md#execution-search) for stage-specific plans. |
 | `flow()`, `AxFlow`, DAGs, signatures, branches and parallel work | [Flows](references/flow.md) | [Public contract](references/flow.md#public-contract), [guarded Mermaid](references/flow.md#mermaid-source-author-or-serialize-flows), [decision routing](references/flow.md#dynamic-ai-context-multi-model), [execution plans](references/flow.md#execution-search). |
 | `AxEventRuntime`, non-whitespace string envelope identifiers, generated-runtime validation, inbox/routes, explicit wake/resume, owned continuations, stores, persisted results, sinks | [Event runtime](references/event-runtime.md) | Event lifecycle and reliability; TypeScript validation is not generated-language runtime acceptance or authenticated identity. Add MCP for protocol event sources. |

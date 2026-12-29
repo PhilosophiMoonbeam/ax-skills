@@ -12,7 +12,7 @@ The collection has four disclosure layers:
 | --- | --- | --- |
 | [Master](skills/ax-skills/SKILL.md) | Capability orientation, safety/authorization policy, design-first routing and implementation routes | Always retained when this skill is active |
 | [Architecture guide](skills/ax-skills/references/architecture.md) | Cross-subsystem design decisions, trade-offs and handoff to implementation | On demand for architecture, planning or consequential design changes |
-| 19 implementation references | Source-derived API contracts, constraints, examples and specialist behavior | Only the guides needed for the task |
+| 20 specialist references | Source-derived workflows, API contracts, constraints and examples | Only the guides needed for the task |
 | [41 executable modules](skills/ax-skills/examples/INDEX.md) | Core contracts, architectural compositions, decision patterns and training fixtures | Only the selected module/case after its owning guide |
 
 The architecture guide is authored, source-grounded synthesis, not an official API quotation or a runtime guarantee. Implementation references distinguish published guidance, shipped TypeScript behavior and generated-source scope. Load the owning guides, not the entire corpus.
@@ -76,13 +76,13 @@ Declared modes are not execution results. Report actual typecheck, fixture, runt
 
 ## Official bundle and local mapping
 
-The **42 official originals** in `upstream/` comprise 20 archive members, 18 specialist wrappers and four nested TypeSafe copies. The separate historical `upstream/typesafe-ai/SKILL.md` supplement is not part of that count. These are maintainer inputs, not installed guidance.
+The **46 official originals** in `upstream/` comprise 21 archive members, 19 specialist wrappers and six nested copies. The separate historical `upstream/typesafe-ai/SKILL.md` supplement is not part of that count. These are maintainer inputs, not installed guidance.
 
-The [progressive archive](https://axllm.dev/typescript/.well-known/agent-skills/ax-llm/skill.tar.gz) selected by the [official index](https://axllm.dev/typescript/.well-known/agent-skills/index.json) supplies **20 exact published members: 448,589 bytes and 8,664 lines**, under `upstream/ax-llm`. The archive SHA-256 is `a7b604fd1fe64d2b8d102132871fc77485d44af9c32583c365faf7897072c719`. All four nested TypeSafe copies listed below are byte-identical to the canonical archive member.
+The [progressive archive](https://axllm.dev/typescript/.well-known/agent-skills/ax-llm/skill.tar.gz) selected by the [official index](https://axllm.dev/typescript/.well-known/agent-skills/index.json) supplies **21 exact published members: 452,420 bytes and 8,720 lines**, under `upstream/ax-llm`. The archive SHA-256 is `801c63e61e08a92a78c33f2e83e9ecd20b8a20e5186ed26adcee54126048ee7a`. The four TypeSafe and two improvement-guide nested copies are byte-identical to their corresponding archive members.
 
-[Exact npm metadata](https://registry.npmjs.org/@ax-llm%2fax/25.6.16) identifies `gitHead` as `ffc7f93d7df7a735248c75d21be7a391126f854f`, the [25.6.16 tag revision](https://github.com/ax-llm/ax/tree/ffc7f93d7df7a735248c75d21be7a391126f854f). Core npm tarball SHA-256: `9c79eb9c2a5087fec7367cc921523e1ad60144402459cf298b2453dca4868862`. The archive records published guidance; use the tag for release source and the npm package for shipped behavior and TypeScript declarations.
+[Exact npm metadata](https://registry.npmjs.org/@ax-llm%2fax/25.6.16) identifies `gitHead` as `ffc7f93d7df7a735248c75d21be7a391126f854f`, the [25.6.16 tag revision](https://github.com/ax-llm/ax/tree/ffc7f93d7df7a735248c75d21be7a391126f854f). Core npm tarball SHA-256: `9c79eb9c2a5087fec7367cc921523e1ad60144402459cf298b2453dca4868862`. The archive can change independently of npm and describe newer behavior. Its hash pins the guidance; use the tag and installed declarations for shipped contracts.
 
-Source paths in the table are relative to `upstream/`; destinations are relative to `skills/ax-skills/`. One master directly routes all 20 local references: 19 implementation guides plus architecture. Only `skills/ax-skills/` is distributed; upstream files are evidence, not active entrypoints.
+Source paths in the table are relative to `upstream/`; destinations are relative to `skills/ax-skills/`. One master directly routes all 21 local references: 20 specialist guides plus architecture. Only `skills/ax-skills/` is distributed; upstream files are evidence, not active entrypoints.
 
 | Progressive source | Specialist wrapper | Local destination |
 | --- | --- | --- |
@@ -97,6 +97,7 @@ Source paths in the table are relative to `upstream/`; destinations are relative
 | `ax-llm/references/ax-agent-memory-skills.md` | `ax-agent-memory-skills/SKILL.md` | [references/agent-memory-skills.md](skills/ax-skills/references/agent-memory-skills.md) |
 | `ax-llm/references/ax-agent-rlm.md` | `ax-agent-rlm/SKILL.md` | [references/agent-rlm.md](skills/ax-skills/references/agent-rlm.md) |
 | `ax-llm/references/ax-agent-observability.md` | `ax-agent-observability/SKILL.md` | [references/agent-observability.md](skills/ax-skills/references/agent-observability.md) |
+| `ax-llm/references/ax-improve.md` | `ax-improve/SKILL.md` | [references/improve.md](skills/ax-skills/references/improve.md) |
 | `ax-llm/references/ax-agent-optimize.md` | `ax-agent-optimize/SKILL.md` | [references/agent-optimize.md](skills/ax-skills/references/agent-optimize.md) |
 | `ax-llm/references/ax-flow.md` | `ax-flow/SKILL.md` | [references/flow.md](skills/ax-skills/references/flow.md) |
 | `ax-llm/references/ax-event-runtime.md` | `ax-event-runtime/SKILL.md` | [references/event-runtime.md](skills/ax-skills/references/event-runtime.md) |
@@ -107,9 +108,10 @@ Source paths in the table are relative to `upstream/`; destinations are relative
 | `ax-llm/references/ax-train.md` | `ax-train/SKILL.md` | [references/train.md](skills/ax-skills/references/train.md) |
 | `ax-llm/references/ax-typesafe.md` | `ax-typesafe/SKILL.md` | [references/typesafe.md](skills/ax-skills/references/typesafe.md) |
 | `ax-ai/references/ax-typesafe.md`, `ax-flow/references/ax-typesafe.md`, `ax-gen/references/ax-typesafe.md`, `ax-signature/references/ax-typesafe.md` | Nested copies, not entrypoints | [references/typesafe.md](skills/ax-skills/references/typesafe.md) |
+| `ax-improve/references/ax-agent-observability.md`, `ax-improve/references/ax-train.md` | Nested copies, not entrypoints | [Observability](skills/ax-skills/references/agent-observability.md), [Training](skills/ax-skills/references/train.md) |
 | Authored cross-subsystem synthesis; no one-to-one source | — | [references/architecture.md](skills/ax-skills/references/architecture.md) |
 
-[Source manifest](skills/ax-skills/assets/source-manifest.json) **schema 2** pins only the progressive bundle: source root, package/version, npm revision, canonical index/archive URLs, archive hash and each member's destinations, SHA-256, bytes and lines. `authored_references` separates architecture synthesis from source mappings. The coverage audit binds the wider inventory and review scope separately. Do not restore `skills-lock.json` installer bookkeeping or confuse it with the examples `bun.lock`.
+[Source manifest](skills/ax-skills/assets/source-manifest.json) **schema 2** pins only the progressive bundle: source root, package/version, npm revision, canonical index/archive URLs, archive hash and each member's destinations, SHA-256, bytes and lines. `authored_references` separates architecture synthesis from source mappings. The root `skills-lock.json` records upstream installer selections, not the installed collection's dependencies; those are pinned by the examples `bun.lock`.
 
 ## Routine synchronization and integration
 
@@ -123,7 +125,7 @@ bun run --no-env-file --cwd scripts sources:check
 bun run --no-env-file --cwd scripts sources:update
 ```
 
-Check mode is read-only. Update mode validates the official publication and writes only `upstream/ax-llm` and the schema-2 manifest. It refuses unexpected local files, symlinks and unreviewed changes to pinned bytes. It leaves the 18 specialist wrappers, four nested copies, historical supplement, curated guides, examples lockfile and audit receipts unchanged.
+Check mode is read-only. Update mode validates the official publication and writes only `upstream/ax-llm` and the schema-2 manifest. It refuses unexpected local files, symlinks and unreviewed changes to pinned bytes. An added or removed archive member requires an explicit inventory and route review. The helper leaves the specialist wrappers, nested copies, historical supplement, curated guides, installer lock, examples lockfile and audit receipts unchanged.
 
 Both scripts accept `--repo PATH` and `--collection PATH` and resolve relative collection paths from the repository root. Run `bun --no-env-file scripts/sync-ax-sources.ts` without arguments for a read-only check. It accepts `--index-url URL` and `--npm-url URL` for trusted publications or fixtures; `{version}` expands to the published master version in the npm URL. Check returns 0 for exact agreement and 1 for drift or errors. `--update` returns 0 after a validated import or no-op and cannot be combined with `--check`.
 
@@ -184,4 +186,4 @@ Bind current receipts to the official source snapshot, the curated inputs and th
 
 Separately exercise pre-development design and implementation scenarios: select generation versus agents versus flows versus event resumption; assign context/state and side-effect ownership; choose retrieval versus compaction versus optimization; then implement cross-cutting tasks such as agent + MCP, provider + structured outputs, audio + generation, and event-driven agent/flow resumption using only the master and selected guides. Review architecture synthesis for source grounding, explicit assumptions and unsupported guarantees. Verify narrow tasks do not require unrelated guides and overlapping tasks can load several.
 
-The [coverage audit](skills/ax-skills/assets/coverage-audit.json) and [examples audit](skills/ax-skills/assets/examples-audit.json) remain historical receipts bound to their original inputs. Beads issue `ax-skills-je6` records integration evidence for the current target. Neither the historical receipts nor the declared inventory establish current full-suite, live-provider, generated-language or application acceptance.
+The [coverage audit](skills/ax-skills/assets/coverage-audit.json) and [examples audit](skills/ax-skills/assets/examples-audit.json) remain historical receipts bound to their original inputs. Beads epic `ax-skills-fhk` records integration evidence for the current publication. Neither the historical receipts nor the declared inventory establish current full-suite, live-provider, generated-language or application acceptance.

@@ -584,7 +584,7 @@ export const examples: readonly Example[] = [
   },
   {
     id: '16-flow/program-cache',
-    title: 'Project and validate the public result on fresh and cached calls',
+    title: 'Validate cached public results and refresh after a retained generator changes',
     features: ['flow', 'signature', 'executeFields', 'cachingFunction', 'toFunction', 'onRun'],
     modes: ['offline'],
     async run(ctx) {
@@ -592,10 +592,12 @@ export const examples: readonly Example[] = [
       const cache = new Map<string, AxGenOut>();
       const reports: AxFlowRunReport[] = [];
       const policyTag = 'private-policy-tag';
+      const answerNode = ax('question:string -> answer:string');
+      const revisedInstruction = 'Define the term using recovery after data loss.';
       const workflow = flow({
         signature: 'question:string, policyTag:string -> answer:string, approved:boolean',
       })
-        .node('answerQuestion', 'question:string -> answer:string')
+        .node('answerQuestion', answerNode)
         .executeFields('answerQuestion', { question: 'question' })
         .returns((state) => ({
           answer: state.answerQuestionResult.answer,
@@ -605,8 +607,13 @@ export const examples: readonly Example[] = [
         .description('Answer Question', 'Read-only answer with an application policy result.');
       const ai = scriptedAI((request) => {
         calls++;
-        assert.doesNotMatch(JSON.stringify(request.chatPrompt), /private-policy-tag|debugNote/);
-        return reply('Answer: A backup is an independent recovery copy.');
+        const prompt = JSON.stringify(request.chatPrompt);
+        assert.doesNotMatch(prompt, /private-policy-tag|debugNote/);
+        return reply(
+          prompt.includes(revisedInstruction)
+            ? 'Answer: A backup restores data after loss.'
+            : 'Answer: A backup is an independent recovery copy.',
+        );
       });
       const forwardOptions = {
         ...options(ctx),
@@ -647,9 +654,15 @@ export const examples: readonly Example[] = [
         /approved/i,
       );
       assert.equal(calls, 1);
+
+      answerNode.setInstruction(revisedInstruction);
+      const revised = await workflow.forward(ai, input, forwardOptions);
+      assert.deepEqual(revised, { answer: 'A backup restores data after loss.', approved: true });
+      assert.deepEqual(await workflow.forward(ai, input, forwardOptions), revised);
+      assert.equal(calls, 2, 'The revision invalidates both cache levels and is then reusable');
       assert.deepEqual(
         reports.map(({ status }) => status),
-        ['completed', 'cached', 'cached', 'failed'],
+        ['completed', 'cached', 'cached', 'failed', 'completed', 'cached'],
       );
       assert.doesNotMatch(JSON.stringify(reports), /private-policy-tag/);
       const tool = workflow.toFunction();

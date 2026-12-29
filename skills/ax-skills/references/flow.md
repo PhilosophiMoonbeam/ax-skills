@@ -541,10 +541,13 @@ for (const entry of log) {
 
 Pass `cachingFunction` in `forward()` options, or set
 `axGlobals.cachingFunction`; factory options take neither a cache nor a cache
-namespace. The whole-flow key uses the signature, projected inputs when
-declared, instance identity, child revisions, and primary/decision service
-scope. Do not assume reusable keys across instances or processes, or that a
-key tracks external state, opaque callback behavior, or authorization.
+namespace. In TypeScript the whole-flow key uses the signature, projected
+inputs when declared, flow instance, child revisions, and primary/decision
+service and model scope. Reuse the same flow instance to hit the cache.
+Changing an instruction, examples, or demos on a retained AxGen invalidates
+both the whole-flow result and that node's cached output; nested Flow revisions
+also participate. Do not assume reusable keys across instances or processes,
+or that a key tracks external state, opaque callback behavior, or authorization.
 
 The execution guard runs before the whole-flow cache read. A hit skips node
 execution, but the [public boundary](#public-contract) still projects and
@@ -861,3 +864,10 @@ conversation, pending calls, and control path; successful results merge in plan
 order. Native tests and provider-backed `flows/astra_parallel` examples cover
 coordinated overlap. These are upstream results, not local acceptance of
 generated-provider sessions.
+
+Upstream main's [generated Flow change (#1074)](https://github.com/ax-llm/ax/pull/1074)
+also isolates each AxGen invocation's conversation and traces when it runs
+serially. The retained generator still supplies the current configuration;
+its instruction, examples, and demos affect node and enclosing Flow cache
+identity, including nested flows. This is generated-source evidence, not a
+released-port or cross-language cache-key compatibility guarantee.

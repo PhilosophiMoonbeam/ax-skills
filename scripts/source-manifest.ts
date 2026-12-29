@@ -15,6 +15,7 @@ export const TOPICS: readonly string[] = [
   'flow',
   'gen',
   'gepa',
+  'improve',
   'mcp',
   'playbook',
   'refine',

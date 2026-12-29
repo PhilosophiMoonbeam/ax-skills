@@ -11,10 +11,12 @@ import {
   AxAIOpenAIModel,
   AxAIServiceAbortedError,
   AxAIServiceAuthenticationError,
+  AxAIServiceResponseError,
   AxAIServiceStatusError,
   type AxChatRequest,
   type AxChatResponse,
   type AxContextCacheRegistryEntry,
+  AxTokenLimitError,
   ai,
   ax,
   axAIOpenAIBestConfig,
@@ -277,7 +279,7 @@ export const examples: readonly Example[] = [
   },
   {
     id: '04-providers/openai-stream-error-frames',
-    title: 'Retry first-frame overload but surface a typed error after streamed output',
+    title: 'Classify stream errors and retry only a transient first frame',
     features: ['Chat Completions SSE', 'AxAIServiceStatusError', 'retry boundary'],
     modes: ['offline'],
     async run(ctx) {
@@ -288,10 +290,45 @@ export const examples: readonly Example[] = [
       const throttle = {
         error: { type: 'rate_limit_error', code: 'slow_down', message: 'Fixture rate limit' },
       };
+      const firstFrameErrors = [
+        {
+          frame: { error: { type: 'server_error', code: 403, message: 'Fixture permission' } },
+          kind: AxAIServiceAuthenticationError,
+        },
+        {
+          frame: { error: { type: 'server_error', code: '404', message: 'Fixture missing' } },
+          kind: AxAIServiceStatusError,
+          status: 404,
+        },
+        {
+          frame: { error: { type: 'not_found_error', code: 499.5, message: 'Fixture missing' } },
+          kind: AxAIServiceStatusError,
+          status: 404,
+        },
+        {
+          frame: { error: { code: 400, message: 'Maximum context length exceeded' } },
+          kind: AxTokenLimitError,
+          status: 400,
+        },
+        {
+          frame: { error: { code: 'unlisted_error', message: 'Fixture unknown' } },
+          kind: AxAIServiceResponseError,
+        },
+      ];
       const frames = [
-        [{ error: { code: 'server_is_overloaded', message: 'Fixture overload' } }],
+        [
+          {
+            error: {
+              type: 'invalid_request_error',
+              code: 'server_is_overloaded',
+              message: 'Fixture overload',
+            },
+          },
+        ],
         [chunk('Recovered.', 'stop')],
         [chunk('Partial.', null), throttle],
+        ...firstFrameErrors.map(({ frame }) => [frame]),
+        [{ id: 'fixture-stream', choices: [] }, throttle],
       ];
       let attempts = 0;
       const service = ai({
@@ -338,6 +375,44 @@ export const examples: readonly Example[] = [
         reader.releaseLock();
       }
       assert.equal(attempts, 3);
+
+      for (const [index, { frame, kind, status }] of firstFrameErrors.entries()) {
+        const stream = await open();
+        assert.ok(stream instanceof ReadableStream);
+        const first = stream.getReader();
+        try {
+          await assert.rejects(
+            () => first.read(),
+            (error: unknown) => {
+              assert.ok(error instanceof kind);
+              if (status !== undefined) {
+                assert.ok(error instanceof AxAIServiceStatusError);
+                assert.equal(error.status, status);
+                assert.deepEqual(wireObject(error.responseBody).responseBody, frame);
+              }
+              if (error instanceof AxAIServiceResponseError) {
+                assert.match(error.message, /Fixture unknown/);
+              }
+              return true;
+            },
+          );
+        } finally {
+          first.releaseLock();
+        }
+        assert.equal(attempts, 4 + index);
+      }
+
+      const metadataFirst = await open();
+      assert.ok(metadataFirst instanceof ReadableStream);
+      await assert.rejects(
+        async () => {
+          for await (const reply of metadataFirst) {
+            assert.equal(reply.results[0]?.content, undefined);
+          }
+        },
+        { name: 'AxAIServiceStatusError', status: 429 },
+      );
+      assert.equal(attempts, frames.length);
       return { recovered: text, midStreamStatus: 429, attempts };
     },
   },

@@ -347,7 +347,7 @@ For audio returned by a function in GenerateContent, see [Gemini multimodal tool
 
 ## Persistent Gemini Live Sessions
 
-In TypeScript `@ax-llm/ax` 25.6.15, the Gemini Developer API (not Vertex AI) exposes these separate routes:
+In TypeScript `@ax-llm/ax` 25.6.16, the Gemini Developer API (not Vertex AI) exposes these separate routes:
 
 | Model | Choose it for | Setup and text |
 |---|---|---|
@@ -355,7 +355,7 @@ In TypeScript `@ax-llm/ax` 25.6.15, the Gemini Developer API (not Vertex AI) exp
 | `gemini-live-duplex-1` (`GeminiLiveDuplex1`) | Continuous input and output on `openRealtimeSession()` only; `.chat()` rejects it | Text is setup-only: `systemInstruction` sets behavior and `initialContext` is silent input. `sendText()` rejects; if setting `thinkingLevel`, use `low`, `medium`, or `high`, not `minimal`. |
 | `gemini-3.8-live` / `gemini-3.8-live-extended-thinking` | Unchanged one-turn `.chat()` with native audio; not accepted by `openRealtimeSession()` | The [3.8 defaults and thinking rules](#gemini-live-defaults) still apply. |
 
-The persistent API accepts `systemInstruction`, `initialContext`, `thinkingLevel`, `voice`, `language`, and `functions` when provisioning. Unlike `sendText()`, `initialContext` does not request an immediate response. Select the model explicitly or configure it on the client; the existing audio default helper still selects 3.8. See the [tagged implementation](https://github.com/ax-llm/ax/blob/25.6.15/src/ax/ai/google-gemini/realtime.ts) and [transport tests](https://github.com/ax-llm/ax/blob/25.6.15/src/ax/ai/google-gemini/realtime.test.ts).
+The persistent API accepts `systemInstruction`, `initialContext`, `thinkingLevel`, `voice`, `language`, and `functions` when provisioning. Unlike `sendText()`, `initialContext` does not request an immediate response. Select the model explicitly or configure it on the client; the existing audio default helper still selects 3.8. See the [tagged implementation](https://github.com/ax-llm/ax/blob/25.6.16/src/ax/ai/google-gemini/realtime.ts) and [transport tests](https://github.com/ax-llm/ax/blob/25.6.16/src/ax/ai/google-gemini/realtime.test.ts).
 
 ### WebSocket input and events
 
@@ -409,6 +409,12 @@ try {
 ```
 
 WebRTC uses native media tracks for media and an event data channel for interaction messages. Handle browser microphone permission and playback in the host. Duplex requires an audio track; do not feed microphone PCM through `sendAudio()` in WebRTC mode (it rejects). Use `onTrack` to receive remote media instead of relying on PCM events for playback.
+
+### Generated SDK boundary
+
+[Upstream #1067](https://github.com/ax-llm/ax/blob/24d3c29c/docs/AUDIO.md#generated-packages) adds persistent Gemini Live 1 and Live Duplex 1 **WebSocket** sessions to generated Python, Go, Java, Rust, and C++ source newer than the 25.6.16 tag. Use `open_realtime_session` / `next_event` in Python, Rust, and C++; `OpenRealtimeSession` / `NextEvent` in Go; and `openRealtimeSession` / `nextEvent` in Java. These sessions support scoped credentials, PCM audio, JPEG frames, tool results, normalized events, and graceful completion. Live 1 accepts text during a session; Duplex accepts setup text and Ax sends silence between audio inputs. There is no generated WebRTC session; use the TypeScript browser API above for native media tracks.
+
+TypeScript uses `systemInstruction`, `initialContext`, `thinkingLevel`, `interactionId`, and `authToken`. The generated session config and credential maps use `system_instruction`, `initial_context`, `thinking_level`, `interaction_id`, and `auth_token`, regardless of method naming. These fields differ from the [Interactions wire format](https://github.com/ax-llm/ax/blob/24d3c29c/ir/conformance/axai/gemini-live-1-persistent-interaction.json): provisioning maps initial context to `input` with `input_mode: 'silent'` and places `thinking_level` in `generation_config`. The persistent connection sends `event_type: 'interaction.connect'` with the interaction `id`; it does not use the one-turn `BidiGenerateContent` protocol.
 
 ## Grok Voice Defaults
 

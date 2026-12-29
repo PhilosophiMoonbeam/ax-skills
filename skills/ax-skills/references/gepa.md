@@ -25,6 +25,8 @@ When bootstrap adds demos, budget two validation passes: original baseline and d
 
 One GEPA metric call evaluates one example; a tree rollout, multiple samples, teacher reflection, and an LLM metric can each require additional provider calls. Bound bootstrap separately and account for those costs before choosing a monetary budget.
 
+Built-in TypeScript GEPA and BootstrapFewShot forwards bypass application result-cache reads and writes (`cachingFunction`), so a warmed response cannot stand in for the candidate's output. Provider prompt caching can still reuse the input prefix; it does not replace generation with a stored result. Custom program, tool, and metric caches remain the application's responsibility. Upstream main [#1074](https://github.com/ax-llm/ax/pull/1074) adds generated evaluation coverage against warmed caches; this is not a released-port guarantee.
+
 Bootstrap collects only fresh traces from the current training run. A conditional child last called during baseline validation must not contribute its stale held-out trace as a demo.
 
 ## Metrics and judge boundaries

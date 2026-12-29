@@ -121,7 +121,8 @@ test('does not discover preserved or sibling skills as curated entrypoints', () 
 });
 
 test('requires direct master links to authored and sourced destinations', () => {
-  for (const path of ['references/architecture.md', 'references/train.md']) {
+  const paths = ['references/architecture.md', 'references/improve.md', 'references/train.md'];
+  for (const path of paths) {
     writeMaster(
       validMetadata,
       masterBody.replace(`[${path}](${path})\n`, '[Indirect](examples/guide.md)\n'),
@@ -158,15 +159,15 @@ test('requires the local training reference to exist', () => {
   validate(['reference inventory: missing references/train.md']);
 });
 
-test('rejects original installed training routes in prose and links', () => {
-  for (const text of ['Load ax-train.', 'Consult the `ax-train` skill.']) {
+test('rejects original installed specialist routes in prose and links', () => {
+  for (const text of ['Load ax-train.', 'Consult the `ax-train` skill.', 'Load ax-improve.']) {
     write('references/train.md', `${text}\n`);
     validate([
       'references/train.md:1:',
       'stale original installed-skill link or loading instruction',
     ]);
   }
-  for (const href of ['skill://ax-train', '../skills/ax-train/SKILL.md']) {
+  for (const href of ['skill://ax-train', '../skills/ax-train/SKILL.md', 'skill://ax-improve']) {
     write('references/train.md', `[Training](${href})\n`);
     validate(['references/train.md:1:', href, 'stale original installed-skill link']);
   }

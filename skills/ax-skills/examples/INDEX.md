@@ -160,16 +160,16 @@ For the browser surface, run `bun run --no-env-file --cwd examples build:browser
 
 ## Selected offline cases
 
-These case IDs route to source-backed SDK and interaction contracts, including the protocol and playbook cases below. A listed contract is not a recorded execution result; inspect current `list` metadata before running it. Each case is scoped to offline scripted/injected I/O, not live provider quality. Select its guide section and module only; no extra skill installation is required.
+These cases exercise SDK and interaction contracts with offline fixtures, not live provider quality. Use [Improve a program](../references/improve.md) to turn a reported failure into a focused regression. Select the guide and one case; a listing is not an execution result.
 
 | Exact case ID / module | Contract to inspect |
 | --- | --- |
 | [`02-generation/tool-argument-validation`](02-generation.ts) | Reject invalid bounds and Unicode patterns by call ID before dispatch without discarding a valid sibling. |
 | [`03-tools-streaming/responses-optional-arguments`](03-tools-streaming.ts) | Publish a required nullable pagination cursor and preserve optional fields; reject omitted or wrong-type cursors before dispatch. |
-| [`02-generation/infrastructure-stream-retry`](02-generation.ts) | Replace a divergent retry draft; deduplicate a repeated prefix before appending. |
+| [`02-generation/infrastructure-stream-retry`](02-generation.ts) | Replace a divergent or shorter retry draft; deduplicate replayed prefixes and preserve a pending validation version. |
 | [`04-providers/openai-current-defaults`](04-providers.ts) | GPT-6 Luna fast preset with reasoning disabled: native Chat tools versus factory Responses routing; Azure deployment routing remains separate. |
 | [`04-providers/grok-routing-and-replay`](04-providers.ts) | Current xAI text routes use Responses and replay encrypted reasoning; explicit Chat stays separate. |
-| [`04-providers/openai-stream-error-frames`](04-providers.ts) | Retry first-frame overload; surface a typed status error without replay after output. |
+| [`04-providers/openai-stream-error-frames`](04-providers.ts) | Classify named and numeric codes; retry a first-frame overload but not an error after the first frame. |
 | [`04-providers/gemini4-vertex-boundaries`](04-providers.ts) | Compare Gemini 4 thinking and output limits across Developer API and Vertex routes; inspect API-key and bearer auth. |
 | [`04-providers/baseten-model-api`](04-providers.ts) | Inspect model-specific reasoning, session affinity and tool-result image encoding. |
 | [`09-agents/direct-response`](09-agents.ts) | Skip even a pinned executor when the distiller responds directly; preserve responder routing. |
@@ -198,7 +198,7 @@ These case IDs route to source-backed SDK and interaction contracts, including t
 | [`24-agent-optimize/delegation-call-policy`](24-agent-optimize.ts) | Distinguish required child, ordinary tool and no-child answers; score forbidden delegation and narrowed arguments. |
 | [`24-agent-optimize/execution-receipt-gate`](24-agent-optimize.ts) | Reject a cheaper wrong responder and require the executor path and a real fixture read receipt in evaluation. |
 | [`16-flow/mermaid-guarded-decision`](16-flow.ts) | Route to a prose node only on the matching native decision; unmatched paths emit no prose. |
-| [`16-flow/program-cache`](16-flow.ts) | Project and validate the public result on fresh calls and cache hits; a cache hit has no new model usage. |
+| [`16-flow/program-cache`](16-flow.ts) | Project and validate public results; hits add no model usage, and edits to a retained node's instructions invalidate cached results. |
 | [`16-flow/runtime-hook-resolution`](16-flow.ts) | Forward/factory/child/global hook precedence without mutation; telemetry fail-open versus limiter rejection; cleanup isolation. |
 | [`16-flow/event-continuation`](16-flow.ts) | Actual Flow event target receives signature-valid event input and correlated event context; owned continuation resumes once. |
 | [`16-flow/session-cancel-pending`](16-flow.ts) | Cancel two controlled nodes with pending host tools; reject the run, accept neither result and close node sessions. |
@@ -219,4 +219,4 @@ The protocol/playbook rows need only the pinned SDK, scripted AI and owned local
 
 ## Verification scope
 
-A listed case is not an execution receipt. Run the selected case to verify the pinned SDK in your environment. Historical audit JSON remains bound to its original inputs; Beads issue `ax-skills-je6` records current verification. Offline fixtures do not qualify live providers, generated runtimes or model quality.
+A listed case is not an execution receipt. Run the selected case to verify the pinned SDK in your environment. Historical audit JSON remains bound to its original inputs; Beads epic `ax-skills-fhk` records current verification. Offline fixtures do not qualify live providers, generated runtimes or model quality.
