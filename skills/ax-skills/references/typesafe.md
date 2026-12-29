@@ -4,7 +4,7 @@ Use for TypeScript decision signatures, native questions, probabilities, rubric 
 
 Jev supplies observable semantic judgments → host facts/policy/effects, not direct decision authority. Compute exact arithmetic, counts, dates and lookups in code first; ask only questions whose answers feed an explicit host rule.
 
-For Ax calls, use this guide's request shapes and the installed Ax version's types and validation. Report provider and Ax contracts separately where they differ. Optional live-service references: the [TypeSafe documentation index](https://docs.typesafe.ai/llms.txt) and [OpenAPI document](https://api.typesafe.ai/openapi.json) for exact HTTP schemas. If live docs are unavailable, identify the pinned source and leave current service behavior unconfirmed.
+For live TypeSafe, start at the [documentation index](https://docs.typesafe.ai/llms.txt); use the [OpenAPI document](https://api.typesafe.ai/openapi.json) for exact HTTP schemas. For Ax calls, follow the installed Ax version's types and validation. Report provider and Ax contracts separately where they differ. If live docs are unavailable, identify the pinned source and leave current service behavior unconfirmed.
 
 ## Choose an interface
 
@@ -192,7 +192,7 @@ State and question craft:
 - Batch answer-independent questions over the same sufficient, relevant state. Each must be answerable from state and its own instructions, never another sibling answer. Split calls when an answer determines later state, evidence or options; when context needed by one group interferes with another; or when groups must be cached or versioned independently. Scoring the chosen candidate requires a later request containing that candidate.
 - Evaluate held-out representative inputs, adversarial/irrelevant state, negation, boundaries and option-order changes. Higher confidence after a rewrite does not prove higher accuracy; confidence describes a distribution, not correctness.
 
-Optional provider references: [Noul](https://docs.typesafe.ai/primitives/noul), [Choice](https://docs.typesafe.ai/primitives/choice), [Score](https://docs.typesafe.ai/primitives/score), and [provider SDK API types](https://github.com/typesafe-ai/typesafe-sdk-js/blob/main/src/types.ts).
+Provider guidance: [Noul](https://docs.typesafe.ai/primitives/noul), [Choice](https://docs.typesafe.ai/primitives/choice), [Score](https://docs.typesafe.ai/primitives/score), [official API types](https://github.com/typesafe-ai/typesafe-sdk-js/blob/main/src/types.ts).
 
 ## Atomic judgments and host policy
 
@@ -208,7 +208,7 @@ Jev supplies semantic judgments; code owns authoritative facts/calculations, ord
 - After changing wording, context, model, thresholds, rules or facts contracts, run targeted evaluation on representative labeled cases: uncertain boundaries, overlapping intents, missing/stale facts, inapplicable Choice, absent Box targets and effect denial. Re-evaluate affected judgments and end-to-end policy; no automatic correctness or calibration follows from decomposition.
 - Keep refusal, semantic uncertainty, inapplicability, missing/stale authoritative facts and operational failure distinct. Transport/decode/validation errors are failures, never no, low confidence or inapplicability; do not zero-fill or select a fallback candidate on error. Jev declares no per-question refusal variant.
 
-Treat thresholds as workload-specific policies, not portable error-rate guarantees. For probability routing, speculative fan-out and composite scoring, see [General decision patterns](#general-decision-patterns) and the offline cases there. Optional provider background: [confidence](https://docs.typesafe.ai/confidence) and [System One patterns](https://docs.typesafe.ai/patterns).
+Read [Don’t Call It a Decision Model](https://typesafe.ai/blog/dont-call-it-a-decision-model), [how to build with System One](https://docs.typesafe.ai/concepts/how-to-build-with-system-one), [confidence](https://docs.typesafe.ai/confidence), and TypeSafe [patterns](https://docs.typesafe.ai/patterns) for [probability routing](https://docs.typesafe.ai/patterns/probability-routing), [speculative fan-out](https://docs.typesafe.ai/patterns/fan-out) and [composite scoring](https://docs.typesafe.ai/patterns/composite-scoring). Treat thresholds as workload-specific policies, not portable error-rate guarantees.
 
 Selected examples: [26 architecture](../examples/26-architecture.ts), `26-architecture/evidence-aware-ticket`; [06 decisions](../examples/06-decisions.ts), `06-decisions/threshold-ownership` and `06-decisions/applicability-gate`. Read the architecture case for ordered host policy, then the decision cases for threshold ownership and applicability.
 
@@ -238,7 +238,7 @@ Start with the complete ordered host truth table: accepted, negative/inapplicabl
 
 Use a separate semantic screen only before genuinely different work: larger retrieval, generation or human review. Clear no takes the defined negative path; uncertain holds; errors stay unavailable. Shared-state fan-out may avoid repeated state/round trips, but extra questions still consume work and can introduce distractors. Screening adds a serial stage for positives. Bound candidates, context and concurrency; compare observed total workload including review/errors and returned usage. Neither decomposition, indexing, caching nor screening guarantees numerical savings, latency, invoice reductions or `O(log N)` retrieval.
 
-For a worked starting point, choose the closest installed case below, such as candidate selection, reranking or verification. Optional provider background: the [TypeSafe cookbook](https://docs.typesafe.ai/cookbooks.md) and [pattern index](https://docs.typesafe.ai/patterns.md). Neither defines the Ax SDK contract or grants effect authority.
+For a worked starting point, choose the closest recipe in the provider [cookbook index](https://docs.typesafe.ai/cookbooks.md), such as candidate extraction, reranking or verification. Use the [patterns index](https://docs.typesafe.ai/patterns.md) for smaller composition patterns; neither index defines the Ax SDK contract or grants effect authority.
 
 Offline composition cases in [`39-decision-patterns`](../examples/39-decision-patterns.ts):
 - `39-decision-patterns/candidate-selection`: host-owned copy, applicability, ambiguity, empty pool and failure.
@@ -303,7 +303,7 @@ Version evaluated state/question/rubric/model/policy contracts and reassess affe
 
 `listModels()` returns native cards (`name`, `description`, `release_date`), not changes to configured Ax model aliases. Renewable credential callbacks receive `{ profile, operation, method, url }` on each attempt; operation is `chat` for inference and `models` for discovery. Native instance/per-call cancellation signals both apply.
 
-Context limits apply both to the complete request and to each question including shared state/instructions/criteria. Use the current model's limit, not a fixed budget copied into a prompt. Ax neither silently truncates nor claims exact local token counts. Aliases can move; pin evaluated model versions where supported and re-evaluate changes. Discovery need not enumerate every accepted versioned ID; returned model identity remains diagnostic. Token usage is returned; Ax assumes no model token prices. Contradictory criteria, irrelevant context, option order, indirection and adversarial input can affect judgments; more context or higher confidence is not automatically better. Optional provider references: [models](https://docs.typesafe.ai/models) and [model jaggedness](https://docs.typesafe.ai/model-jaggedness).
+Context limits apply both to the complete request and to each question including shared state/instructions/criteria; consult current [models](https://docs.typesafe.ai/models), not a fixed budget copied into a prompt. Ax neither silently truncates nor claims exact local token counts. Aliases can move; pin evaluated model versions where supported and re-evaluate changes. Discovery need not enumerate every accepted versioned ID; returned model identity remains diagnostic. Token usage is returned; Ax assumes no model token prices. Read [model jaggedness](https://docs.typesafe.ai/model-jaggedness): contradictory criteria, irrelevant context, option order, indirection and adversarial input can affect judgments; more context or higher confidence is not automatically better.
 
 Adapter diagnostics use `program.getUsage()`/`program.getChatLog()`. Logs retain `providerMetadata.typesafe.answers`; direct `.chat()` responses retain the same metadata. Native calls return usage/full answers directly. No generic metadata getter or alternate forward result is needed.
 
@@ -317,13 +317,22 @@ For prose, call a second `ax()` with a generative provider and pass explicit inp
 
 Local offline contracts: [`06-decisions`](../examples/06-decisions.ts), cases `adapter-values`, `adapter-evidence`, `native-structured`, `native-validation`, `reranking`, `typed-generation-handoff`, and `refusal-policy`; image transport and presence gates: [`07-images`](../examples/07-images.ts), cases `native-localization`, `native-assets`, `generative-localization`, and `validation-and-absence`. Gemini contracts use `06-decisions/google-gemini-decisions-evidence`, `06-decisions/google-gemini-native-multimodal`, and `06-decisions/google-gemini-native-validation`. Injected HTTP answers establish SDK contracts, not inference quality or calibration.
 
-The general offline cases above extend these contracts; no fixture result establishes model quality. Fresh live tests need separate permission, disclosure of transmitted data/credential use and budget approval before execution.
+The general offline cases above extend these contracts; no fixture result establishes model quality. Fresh live tests need separate permission, disclosure of transmitted data/credential use and budget approval before execution; commands below are references, not authorization.
 
 For an authorized TypeSafe evaluation, start with representative, hard and negative cases, including no match. Compare wording variants as separate questions in one request over the same state. Inspect per-question answers and host outcomes, not only aggregates, and check the chosen change on inputs held out from tuning.
 
 Keep the TypeSafe credential server-side. Sanitize state and assets before sending when exact replay is needed. Retain the exact sanitized request body or a versioned fixture that reproduces it only when retention is permitted; otherwise retain only permitted provenance and do not claim exact replay. Do not log full requests blindly or retain authorization headers, secrets or unapproved data.
 
-Use the [installed example runner](../examples/INDEX.md) for offline and explicitly authorized live cases. Start with `adapter-values` for described outputs, `native-structured` for native questions, or `typed-generation-handoff` for a separate generation stage. Consult the index for each case's supported modes and explicit credential configuration. Assert response contracts in live checks, never exact model probabilities.
+Run the upstream examples from the root of an Ax source checkout. Supply approved credentials through the environment; these commands do not automatically load `.env` files:
+
+```bash
+bun --no-env-file src/examples/typescript/generation/typesafe.ts
+bun --no-env-file src/examples/typescript/generation/typesafe-native.ts
+bun --no-env-file src/examples/typescript/generation/typesafe-hybrid.ts
+bun --no-env-file src/examples/typescript/generation/value-descriptions.ts
+```
+
+First two require `TYPESAFE_API_KEY` or `TYPESAFE_APIKEY`; last two also require `OPENAI_API_KEY` or `OPENAI_APIKEY`. [Comparison](https://raw.githubusercontent.com/ax-llm/ax/25.6.6/src/examples/typescript/generation/value-descriptions.ts) uses the same described signature across providers; [native](https://raw.githubusercontent.com/ax-llm/ax/25.6.6/src/examples/typescript/generation/typesafe-native.ts) covers all primitives/model discovery; [hybrid](https://raw.githubusercontent.com/ax-llm/ax/25.6.6/src/examples/typescript/generation/typesafe-hybrid.ts) composes two programs. Assert response contracts in live checks, never exact model probabilities.
 
 ## Provider differences
 
@@ -376,4 +385,4 @@ Native answers and per-modality usage are preserved in `providerMetadata.googleG
 
 Native construction accepts `apiURL` including `/v1beta`, `model`, `headers`, `apiKey` or `credentialProvider`, and transport `options`. Native `.create(request, options?)` supports fetch, timeout, retry and cancellation; instance and call signals both apply. Renewable credentials use profile `google-gemini-decisions`, operation `chat`, and override static authentication/custom headers. Bundled capability format lists are narrower than direct transport acceptance; do not treat those lists as an exhaustive media allowlist or promise router eligibility without checking the actual request.
 
-Ax lists signature/native clients for TypeScript, Python, Java, C++, Go and Rust. Their factories are respectively `googleGeminiDecisions`, `google_gemini_decisions`, `Ax.googleGeminiDecisions`, `axllm::google_gemini_decisions`, `axllm.GoogleGeminiDecisions`, and `google_gemini_decisions`. Generated clients use native JSON maps; TypeScript additionally infers literal question names/Choice labels. This is bounded API availability, not universal behavior parity. See the [installed Gemini adapter and native fixtures](../examples/06-decisions.ts). Optional provider reference: [Google's Decisions API](https://aistudio.google.com/docs/decisions-api).
+The official contract lists signature/native clients for TypeScript, Python, Java, C++, Go and Rust. Their factories are respectively `googleGeminiDecisions`, `google_gemini_decisions`, `Ax.googleGeminiDecisions`, `axllm::google_gemini_decisions`, `axllm.GoogleGeminiDecisions`, and `google_gemini_decisions`. Generated clients use native JSON maps; TypeScript additionally infers literal question names/Choice labels. This is bounded API availability, not universal behavior parity. See [Google's Decisions API](https://aistudio.google.com/docs/decisions-api) and upstream `src/examples/typescript/generation/google-gemini-decisions.ts` / `google-gemini-decisions-native.ts`.

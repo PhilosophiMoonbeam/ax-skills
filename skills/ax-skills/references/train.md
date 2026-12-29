@@ -4,8 +4,6 @@ Training updates model weights or a LoRA adapter. [GEPA](gepa.md) changes prompt
 
 For stateless tasks, reuse optimizer examples and a deterministic metric: `{ prediction, example } → number`. For stateful tasks, use a seeded environment. **SFT** teaches the model to reproduce accepted replies from verified teacher runs. **GRPO** samples several policy runs per example and learns from their relative rewards. Tinker's SDK adapter uses score minus group mean and skips equal-score groups. Evaluate both against a held-out baseline.
 
-**Workflow:** Define and audit the grader before collecting data. Record the baseline on validation cases, then collect verified SFT targets or sample GRPO groups using the same reply contract. When the agent runs separately from the Python trainer, validate the step lifecycle and cleanup with the [offline server examples](../examples/40-training.ts) before connecting an engine. Inspect the training signal, choose on validation, and compare the frozen choice on untouched test cases.
-
 ## Seeded environments
 
 Use `environment({ name, seed, count, counts, setup, reset, generateTask, verify, objectives, teardown })` from `@ax-llm/ax`. `count` sets the default split size; override individual sizes with `counts: { validation: 20, test: 40 }`. Each descriptor contains `split`, `seed`, and `difficulty`. Train, validation, and test seeds are disjoint. Make the generated data vary by seed and check for duplicate content across splits; disjoint seeds alone do not prevent leakage.
@@ -22,14 +20,14 @@ For stateful GEPA, use `await agentProgram.optimize(env, options)` with a matchi
 
 For a [reported bug](improve.md), start with a focused regression. For a broader comparison, reuse existing evals. Freeze the task generator, verifier, permissions, and initial data. Create a separate world and program per attempt; do not let one policy's writes, memory, or cached results reach another. Reserve disjoint test cases for the frozen choice.
 
-**TypeScript `@ax-llm/ax@25.6.16`.** The policy receives `world`, `input`, the scenario fields, and `onTurnRecord`. Bind tools to that world and pass `{ onTurnRecord }` to `program.forward(llm, input, { onTurnRecord })`. The recorder supplies turns, not proof of effects.
+**TypeScript `@ax-llm/ax@25.6.16`.** The policy receives `world`, `input`, the scenario fields, and `onTurnRecord`. Bind tools to that world and pass `{ onTurnRecord }` to `program.forward(llm, input, { onTurnRecord })`. The recorder supplies turns, not proof of effects. See the [published declarations](https://unpkg.com/@ax-llm/ax@25.6.16/index.d.ts) and [tagged implementation](https://github.com/ax-llm/ax/blob/ffc7f93/src/ax/train/environment.ts#L252-L308).
 
 - **While iterating**, call `await env.evaluate(baseline, { split: 'validation' })` and `await env.evaluate(candidate, { split: 'validation' })` separately. `evaluate` defaults to `test`, so specify validation both times. Match results by `scenario.split`, `seed`, and `difficulty`. Privately check that regenerated inputs, references, and required check names agree per case. Reject missing, duplicate, or changed pairs. Inspect `checks` and final effects even when both runs fail.
 - **After selection**, use `await env.compare({ baseline, candidate }, { concurrency: 1 })`. The only comparison option is `concurrency` (default `1`, across scenarios). It runs **test** cases and returns an array, pairing by position against the first policy. Seeds do not verify identical tasks; keep the same host-side checks. Inspect each row's `runs`; count whole-case pass flips (`improvements`, `regressions`) separately from score `wins`, `ties`, and `losses`. A higher reward can still fail a mandatory check.
 
 ### Newer publication and main only
 
-The following TypeScript comparison options are documented at revision `c35b56a4`, not in the `25.6.16` pin. **Do not pass them to the pinned `compare`**: an ignored validation split could consume test cases.
+The [upstream comparison implementation](https://github.com/ax-llm/ax/blob/c35b56a4/src/ax/train/environment.ts#L513-L564) and [environment guide](https://github.com/ax-llm/ax/blob/c35b56a4/docs/ENVIRONMENTS.md#compare-policies-on-the-same-cases) describe a newer TypeScript API. **Do not pass these additions to the pinned `compare`**: an ignored validation split could consume test cases.
 
 - `split` defaults to `test`; select `validation` for iteration. `verifyPairs` defaults to `false`. When enabled, Ax compares each regenerated input and private reference with the first snapshot for that scenario before running the policy, and rejects changed required check names for the same scenario across policies or trials. Use plain JSON data (dense arrays, finite numbers excluding negative zero, no `undefined`); object key order does not matter, array order does. The host still restores external state.
 - `trials` defaults to `1`. Each trial uses fresh worlds for the same seeds. Even trials reverse policy execution order; rows stay in declaration order against that trial's first declared policy. Repetitions increase attempts, not distinct cases. Sparse `checkChanges` entries list improved and regressed seeds for each changed check, even on cases that still fail.
@@ -154,19 +152,13 @@ Prepare verl data on a CPU-only machine with `from axllm.train.verl_data import 
 
 ### Tinker access and checkpoint serving
 
-Confirm access and current pricing with the provider before starting a hosted job, even for a model labeled free. Keep `TINKER_API_KEY` on the host; use `check_access()` to surface billing refusal before a job. Offline checks do not establish hosted access, real optimizer updates, cost, or model-quality gains.
+Check current [pricing and access](https://axllm.dev/typescript/training/tinker/), even for a model labeled free. Keep `TINKER_API_KEY` on the host; use `check_access()` to surface billing refusal before a job. Offline checks and tagged example commands do not establish hosted access, real optimizer updates, cost, or model-quality gains.
 
 Tinker Serving is a paid beta. End the session that saved the sampler checkpoint first (e.g. close the service successfully) and use a serving ID for the same base model as the LoRA. In TypeScript create `ai({ name: 'openai-compatible', apiKey, apiURL, config: { model } })` with `TINKER_API_KEY`, the literal base URL `https://serving.thinkingmachines.dev/prod/oai/api/v1` (no `/chat/completions` suffix), and a composite `model` such as `thinkingmachines/Inkling-2-Mini:peft:262144:serving;tinker://<run>/sampler_weights/<name>`. Use the actual sampler path, not a training-state checkpoint. Serving is separate from SDK sampling via `ai_from_checkpoint`.
 
-## Training across languages
+## Generated-language training skills
 
-| Agent host | Training path | Local reference |
-| --- | --- | --- |
-| TypeScript | The host records agent stages, runs tools, and grades. Serve episodes with `AxStepServer` or `env.stepServer`; a Python `RemoteAgent` drives policy completions. | [Step server](#serve-a-typescript-agent-to-python) and [offline examples](../examples/40-training.ts) |
-| Python | Roll out and train local agents, generators, or flows directly. Use `RemoteAgent` instead when an agent is hosted in another process. | [Python rollouts and engines](#run-python-training) |
-| C++, Go, Java, Rust | Keep stage recording, execution, and grading in the host. Use Python for training, through `RemoteAgent` if the host exposes compatible `ax-step/1` endpoints. | [Wire protocol](#ax-step1-lifecycle) and [HTTP boundary](#bind-http-at-the-host-boundary); these are protocol guidance, not native API examples. |
-
-On any remote path, read the advertised stages and reply contracts, preserve the actual completion representation, and keep references and effect verification on the host. The offline fixture exercises the TypeScript server, not native bindings or Python engine integration.
+Python runs rollouts and training engines. Use `RemoteAgent` on the Python trainer side when the agent runs in another process or language. The C++, Go, Java, and Rust guides cover recording agent stages and serving them over `ax-step/1`, not running training engines in those languages.
 
 ## Evaluate before replacing the baseline
 
@@ -174,9 +166,11 @@ Compare the base and trained checkpoints on the same held-out cases, metric, pro
 
 For a remote paired comparison, serve `env.stepServer({ program, bind, support, split: 'test', artifacts: { gepa: { componentMap } } })` on a separate restricted host. `GET /step/info` advertises candidate names; send only an advertised `candidate` at reset, or omit it for the baseline. Never accept inline artifacts.
 
-Unlike pinned TypeScript `compare`, Python `axllm==25.6.16` already supports `verify_pairs`. Import `compare_checkpoints` from `axllm.train` and call `compare_checkpoints(remote, policies, test_cases, artifacts={"candidate": "gepa"}, verify_pairs=True)` with the baseline first in `policies` and `"candidate"` as the candidate policy key. A weights-only comparison can omit `artifacts`. Freeze descriptors and fixture data; use `prepare` to attach a stable opaque public `metadata.task_id` per case for remote verification. Pair verification requires the same ID across checkpoint attempts, not just the same case order; an ID alone does not freeze mutable data. Local Python environments compare regenerated inputs and references privately. Use distinct test seeds; for non-seeded cases pass `held_out=True` and a `case_key` callback returning a distinct nonempty string per case. An errored or incomplete pair fails the comparison. Report paired pass improvements/regressions separately from reward wins/ties/losses.
+Unlike pinned TypeScript `compare`, [Python `axllm==25.6.16`](https://github.com/ax-llm/ax/blob/ffc7f93/packages/python/axllm/train/environment.py#L193-L294) already supports `verify_pairs`. Import `compare_checkpoints` from `axllm.train` and call `compare_checkpoints(remote, policies, test_cases, artifacts={"candidate": "gepa"}, verify_pairs=True)` with the baseline first in `policies` and `"candidate"` as the candidate policy key. A weights-only comparison can omit `artifacts`. Freeze descriptors and fixture data; use `prepare` to attach a stable opaque public `metadata.task_id` per case for remote verification. Pair verification requires the same ID across checkpoint attempts, not just the same case order; an ID alone does not freeze mutable data. Local Python environments compare regenerated inputs and references privately. Use distinct test seeds; for non-seeded cases pass `held_out=True` and a `case_key` callback returning a distinct nonempty string per case. An errored or incomplete pair fails the comparison. Report paired pass improvements/regressions separately from reward wins/ties/losses.
 
-Local checkpoint split selection and `env.compare_report` with repeated trials and diagnostics are newer Python main features (revision `c35b56a4`), not part of `axllm==25.6.16`.
+Local checkpoint split selection and `env.compare_report` with repeated trials and diagnostics are [newer Python main features](https://github.com/ax-llm/ax/blob/c35b56a4/packages/python/axllm/train/environment.py#L445-L454), not part of `axllm==25.6.16`.
 
 Offline, no-key cases in [40-training.ts](../examples/40-training.ts): `40-training/step-episode` covers private seeded grading, required effects, stage routing and abandonment; `40-training/step-bounded-shutdown` covers cancellation and capacity held through cleanup; `40-training/step-early-result` covers a graded result with no policy turns. None executes a trainer.
+
+Primary sources: [seeded environments](https://github.com/ax-llm/ax/blob/25.6.14/docs/ENVIRONMENTS.md), [training guide](https://github.com/ax-llm/ax/blob/25.6.14/docs/AGENT_TRAINING.md), [step protocol](https://github.com/ax-llm/ax/blob/25.6.14/docs/AGENT_TRAINING_STEP_PROTOCOL.md), and [Python SFT filter](https://github.com/ax-llm/ax/blob/25.6.14/packages/python/axllm/train/__init__.py).
 

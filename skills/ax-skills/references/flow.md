@@ -798,6 +798,17 @@ flowchart TD
 
 Local executable contracts: [`16-flow`](../examples/16-flow.ts), cases `typesafe-rubric-score`, `serial-contracts`, `node-turn-contracts`, `branch-boundaries`, `parallel-merge`, `map-reduce`, `async-parallel-map`, `bounded-state-loops`, `program-cache`, `execution-guard-before-cache`, `automatic-session-control`, `mermaid-roundtrip`, `mermaid-guarded-decision`, `automatic-planning`, and `opentelemetry-lifecycle`.
 
+Fetch these for full working code:
+
+- [Flow](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/ax-flow.ts) — complete flow usage
+- [Mermaid Flow](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/ax-flow-mermaid.ts) — author/serialize a flow as a mermaid diagram
+- [Auto-Parallel](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/ax-flow-auto-parallel.ts) — auto-parallelization
+- [Async Map](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/ax-flow-async-map.ts) — async map transforms
+- [Enhanced Demo](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/ax-flow-enhanced-demo.ts) — instance-based nodes
+- [Flow as Function](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/ax-flow-to-function.ts) — flow as callable function
+- [Fluent Builder](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/fluent-flow-example.ts) — fluent builder pattern
+- [Adaptive Provider Balancing](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/typescript/generation/adaptive-balancer.ts) — cost, deadline, reliability, and failover routing
+
 ## Event-Triggered Flows
 
 An AxFlow is an `AxProgrammable` event target. The runtime maps an event into

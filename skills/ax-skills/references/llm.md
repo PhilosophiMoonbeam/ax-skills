@@ -121,7 +121,7 @@ Python, Go, Java, Rust, and C++ expose generated Ax bindings. Check the exact ta
 | Configure agent context, discovery, and recovery | [Agent authoring options](agent.md#agent-authoring-option-boundaries); [discovery](agent.md#discovery-mode); [memory and skills](agent-memory-skills.md) |
 | Check runtime boundaries and recover from truncation | [Generated runtime scope](agent-rlm.md#generated-runtime-scope); [cutoff versus replay truncation](agent-rlm.md#actor-output-cutoff-versus-runtime-replay-truncation) |
 | Install execution admission or record model calls | [Global execution guard](agent-observability.md#global-execution-guard); [stage identity](agent-observability.md#stage-identity) and [turn records](agent-observability.md#turn-records) |
-| Port stage instructions or training workflows | [Stage-specific actor components](agent-optimize.md#stage-specific-actor-components); [training across languages](train.md#training-across-languages) |
+| Port stage instructions or training workflows | [Stage-specific actor components](agent-optimize.md#stage-specific-actor-components); [generated-language training skills](train.md#generated-language-training-skills) |
 | Map events or host a generated event worker | [Array path mapping](event-runtime.md#array-path-mapping); [generated event runtimes](event-runtime.md#generated-event-runtimes) |
 
 For OpenAI credentials, set `OPENAI_API_KEY` and omit the explicit key: use `ai("openai", json!({}))?` in [Rust](https://github.com/ax-llm/ax/blob/25.6.6/website/content-src/languages/rust.json) and `axllm::ai("openai")` in [C++](https://github.com/ax-llm/ax/blob/25.6.6/website/content-src/languages/cpp.json). The [Rust binding](https://github.com/ax-llm/ax/blob/25.6.6/packages/rust/src/lib.rs) also accepts `OPENAI_APIKEY`.
@@ -377,4 +377,4 @@ Prefer the bundled [examples index](../examples/INDEX.md) for version-pinned run
 - [Chat Log](https://github.com/ax-llm/ax/blob/25.6.6/src/examples/chat-log.ts): conversation history and multi-step tool calls.
 - [Marketing](https://github.com/ax-llm/ax/blob/25.6.6/src/examples/marketing.ts): product use case.
 - [MCP Integration](https://github.com/ax-llm/ax/blob/25.6.6/src/examples/mcp-client-memory.ts): MCP integration.
-- [Native decisions](typesafe.md): question design, provider contracts, and executable examples.
+- [Typesafe/Jev](typesafe.md): native decisions, provider contracts, and examples.

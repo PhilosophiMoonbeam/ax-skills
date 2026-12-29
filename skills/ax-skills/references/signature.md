@@ -152,7 +152,7 @@ const sig = f()
 
 ### Standard Schema: Zod
 
-`.input()` / `.output()` accept Zod schemas exposing Standard Schema v1 without wrappers/adapters. Ax accepts only Zod among external vendors, alongside its own native `f.*()` fields. Standard Schema conformance alone does not establish compatibility. Per-field schemas and whole-object schemas work; whole objects decompose in declaration order. Companion `AxFieldOptions` carry Ax-only hints: `{ cache: true }` for input prefix-cache breakpoints; `{ internal: true }` for hidden output scratchpads. See [`01-signatures/standard-schema`](../examples/01-signatures.ts). Optional source citations: [Standard Schema v1](https://standardschema.dev) and [Ax's schema converter at 25.6.16](https://github.com/ax-llm/ax/blob/25.6.16/src/ax/dsp/standardSchema.ts).
+`.input()` / `.output()` accept Zod schemas exposing [Standard Schema v1](https://standardschema.dev) without wrappers/adapters. The [Ax schema converter](https://github.com/ax-llm/ax/blob/25.6.16/src/ax/dsp/standardSchema.ts) accepts only Zod among external vendors, alongside Ax's own native `f.*()` fields. Standard Schema conformance alone does not establish compatibility. Per-field schemas and whole-object schemas work; whole objects decompose in declaration order. Companion `AxFieldOptions` carry Ax-only hints: `{ cache: true }` for input prefix-cache breakpoints; `{ internal: true }` for hidden output scratchpads.
 
 ```typescript
 import { z } from 'zod';

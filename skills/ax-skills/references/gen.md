@@ -341,7 +341,7 @@ console.log(result.thought);
 
 ## Structured outputs and provider capability rungs
 
-In TypeScript, providers advertising `requiresStructuredOutput` (for example Typesafe) automatically receive schemas even for scalar-only signatures. Ax renders JSON instructions/examples and parses objects without changing the signature. Typesafe/OpenAI Decisions support required boolean, class, and ordered rubric score outputs. Value descriptions become native criteria; conventional providers receive readable prompt/schema descriptions. See [Native decisions](typesafe.md) for question design, thresholds, and hybrid text generation. Providers disabling native functions and `functionEmulation` reject tool-bearing programs before rendering prompts.
+In TypeScript, providers advertising `requiresStructuredOutput` (for example Typesafe) automatically receive schemas even for scalar-only signatures. Ax renders JSON instructions/examples and parses objects without changing the signature. Typesafe/OpenAI Decisions support required boolean, class, and ordered rubric score outputs. Value descriptions become native criteria; conventional providers receive readable prompt/schema descriptions. See [Typesafe reference](typesafe.md) for native questions, thresholds, hybrid text generation. Providers disabling native functions and `functionEmulation` reject tool-bearing programs before rendering prompts.
 
 Schema rendering and shape validation do not expand a decision provider's supported outputs. The rich structured example below needs a compatible generative provider, not Jev. A schema-valid judgment still needs a host semantic acceptance/uncertainty gate; neither schema validity nor automatic rendering authorizes an effect.
 

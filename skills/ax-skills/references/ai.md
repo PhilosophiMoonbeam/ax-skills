@@ -110,9 +110,9 @@ const program = ax('question -> answer');
 const result = await program.forward(llm, { question: 'What is 2+2?' });
 ```
 
-The default uses Chrome's sampling settings. Chrome extensions can specify `temperature` and `topK` together; when only one is supplied, Ax obtains the other from `LanguageModel.params()`. An incomplete pair without defaults fails before session creation. Web pages do not support these legacy numeric settings. Streaming chunks contain successive text and are passed through unchanged. Ax releases each session on completion, cancellation, or failure. The adapter supports native JSON Schema output and text conversations, with no tools or embeddings.
+The default uses Chrome's sampling settings. Chrome extensions can specify `temperature` and `topK` together; when only one is supplied, Ax obtains the other from `LanguageModel.params()`. An incomplete pair without defaults fails before session creation. Web pages do not support these legacy numeric settings. Streaming chunks contain successive text and are passed through unchanged. Ax releases each session on completion, cancellation, or failure. The adapter supports native JSON Schema output and text conversations, with no tools or embeddings. For a runnable browser demo, build Ax and open `src/examples/chrome-ai-chat.html` through a local web server.
 
-For the local demo, run `bun run --no-env-file --cwd examples build:browser` from the directory containing `SKILL.md`, serve `examples/browser/` over localhost, and open [`chrome-ai.html`](../examples/browser/chrome-ai.html) through that server. Check Chrome's current desktop/hardware/model prerequisites. The [adapter fixtures](../examples/33-browser-ai.ts) separately verify wire conversion and session cleanup. Fixture success is not local-model inference.
+The local [browser entry](../examples/browser/chrome-ai.html) uses the same public imports; [adapter fixtures](../examples/33-browser-ai.ts) separately verify wire conversion and session cleanup. Build with `bun run --no-env-file --cwd examples build:browser`, serve the browser directory over localhost, and check Chrome's current desktop/hardware/model prerequisites. Fixture success is not local-model inference.
 
 ## Model Presets
 
@@ -153,7 +153,7 @@ The [generated `azure-openai` profile](https://github.com/ax-llm/ax/blob/25.6.15
 
 Ax does not remap an explicit `config.model`, per-call model, or alias target. The [Chat Completions](https://github.com/ax-llm/ax/blob/25.6.16/src/ax/ai/openai/chat_types.ts#L3-L54) and [Responses](https://github.com/ax-llm/ax/blob/25.6.16/src/ax/ai/openai/responses_types.ts#L12-L55) enums annotate published shutdown dates for the hosted OpenAI API. If a hosted pin returns `model_not_found`, check [OpenAI's deprecations](https://developers.openai.com/api/docs/deprecations) and account availability. Replace unavailable pins explicitly and check current pricing before switching models. These shutdown dates do not apply to Azure deployments or Bedrock inference profiles.
 
-See the offline fixture [`04-providers/openai-current-defaults`](../examples/04-providers.ts). Optional source citation: [TypeScript config helpers at 25.6.16](https://github.com/ax-llm/ax/blob/25.6.16/src/ax/ai/openai/api.ts#L95-L131).
+See the [tagged TypeScript config helpers](https://github.com/ax-llm/ax/blob/25.6.16/src/ax/ai/openai/api.ts#L95-L131) and the offline fixture [`04-providers/openai-current-defaults`](../examples/04-providers.ts).
 
 ## Model Catalog
 
@@ -267,7 +267,7 @@ Rules:
 
 Do not infer batch `speak()` / `transcribe()` failover from chat routing. In the pinned [spoken-assistant control](../examples/26-architecture.ts), primary batch failures propagate; the application explicitly selects an alternate. This is separate from conversational chat fallback before output starts.
 
-For an offline setup with equivalent model aliases, see [`05-provider-routing/adaptive-equivalent-alias`](../examples/05-provider-routing.ts).
+See the [adaptive balancer example](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/typescript/generation/adaptive-balancer.ts) for complete provider setup.
 
 ## Generated Runtime Cancellation
 
@@ -964,7 +964,7 @@ The native client uses the [AWS SDK credential chain](https://github.com/ax-llm/
 
 Claude models advertise native functions, streaming, image/document input, prompt-cache breakpoints, and model-specific thinking modes. The native GPT-6 family advertises native tools, image input, streaming, and reasoning. GPT-6.2 Sol (`AxAIBedrockModel.Gpt62Sol`, `us.openai.gpt-6.2-sol`), GPT-6.2 Astra (`Gpt62Astra`, `us.openai.gpt-6.2-astra`), and GPT-6.3 Astra (`Gpt63Astra`, `us.openai.gpt-6.3-astra`) advertise the Standard tier and `['native', 'function']` structured-output modes. Query `bedrock.getFeatures(model)` for the exact model; these capabilities do not carry over to the `amazon-bedrock` Chat profile. See the [model IDs](https://github.com/ax-llm/ax/blob/21205f98be12ed598c68c00337fcf92cf984c93a/src/aws-bedrock/types.ts) and [capability catalog](https://github.com/ax-llm/ax/blob/21205f98be12ed598c68c00337fcf92cf984c93a/src/aws-bedrock/info.ts).
 
-For strict JSON Schema with reasoning on GPT-6.3 Astra, choose `AxAIBedrockModel.Gpt63Astra` and call `chat()` with `responseFormat: { type: 'json_schema', schema }` and the option `stream: false`. Require every property in the object schema and set `additionalProperties: false`; no function tool is needed. Ax sets the Converse schema in `outputConfig.textFormat` and adds `text.format.strict: true` to `additionalModelRequestFields` without overwriting `reasoning.effort`. It does not send OpenAI `response_format`. The catalog lists ceilings of 1,050,000 context tokens and 130,000 output tokens. Optional source citation: [native Bedrock GPT-6.3 Astra example](https://github.com/ax-llm/ax/blob/21205f98be12ed598c68c00337fcf92cf984c93a/src/examples/typescript/generation/aws-bedrock-gpt-63-astra.ts).
+For strict JSON Schema with reasoning on GPT-6.3 Astra, choose `AxAIBedrockModel.Gpt63Astra` and call `chat()` with `responseFormat: { type: 'json_schema', schema }` and the option `stream: false`. Require every property in the object schema and set `additionalProperties: false`; no function tool is needed. Ax sets the Converse schema in `outputConfig.textFormat` and adds `text.format.strict: true` to `additionalModelRequestFields` without overwriting `reasoning.effort`. It does not send OpenAI `response_format`. The catalog lists ceilings of 1,050,000 context tokens and 130,000 output tokens. See the [tagged GPT-6.3 Astra example](https://github.com/ax-llm/ax/blob/21205f98be12ed598c68c00337fcf92cf984c93a/src/examples/typescript/generation/aws-bedrock-gpt-63-astra.ts).
 
 Native Converse omits `toolConfig` for `functionCall: 'none'` or no functions. With functions, it maps default/`'auto'` to `{ auto: {} }`, `'required'` to `{ any: {} }`, and a named choice to `{ tool: { name } }`. Keep these wire rules separate from Responses and the `amazon-bedrock` Chat profile.
 
@@ -1034,13 +1034,28 @@ For MCP integration detail see [MCP](mcp.md); for wake/resume and signed ingesti
 
 For signed UCP lifecycle requests, mount `AxUCPWebhookEventSource.ingest(request)` in application-owned HTTP hosting. Signature, profile, digest, freshness, and replay verification completes before the event runtime sees the request.
 
-## Installed guides and examples
+## External working examples
 
-- [Provider fixtures](../examples/04-providers.ts): embeddings, reasoning budgets, OpenAI defaults, and Gemini Developer API versus Vertex authentication and request behavior.
-- [Provider replay fixtures](../examples/27-provider-replay.ts): replay and cache boundaries. See [Gemini cache guidance](#gemini-system-instructions-and-cache-breakpoints) for Gemini's rules.
-- [Tool and streaming fixtures](../examples/03-tools-streaming.ts): tool execution and multimodal returns. See [Meta Muse](#meta-muse) and [Muse Voice](audio.md#meta-muse-voice) for the provider-specific request shapes.
-- [MCP guide](mcp.md): stdio and HTTP client setup. [Observability examples](../examples/15-observability.ts): instrumentation and tracing.
-- [Example index](../examples/INDEX.md): runner setup, fixture scope, and live-provider prerequisites.
+Fetch these for full working code:
+
+- [Embeddings](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/embed.ts) — embedding generation
+- [Anthropic Thinking](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/anthropic-thinking-function.ts) — extended thinking with functions
+- [Anthropic Thinking Separation](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/anthropic-thinking-separation.ts) — thinking separation
+- [Anthropic Web Search](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/anthropic-web-search.ts) — Anthropic web search
+- [OpenAI Web Search](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/openai-web-search.ts) — OpenAI web search
+- [OpenAI Responses](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/openai-responses.ts) — OpenAI responses API
+- [o3 Reasoning](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/reasoning-o3-example.ts) — o3 reasoning
+- [Gemini Context Cache](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/gemini-context-cache.ts) — Gemini context caching
+- [Gemini Files](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/gemini-file-support.ts) — Gemini file handling
+- [Grok Live Search](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/grok-live-search.ts) — Grok live search
+- [OpenAI-Compatible](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/openai-compatible.ts) — custom OpenAI-compatible base URL
+- [Meta Muse](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/meta-muse.ts) — Muse Spark and Muse Image through `chat()`
+- [Meta Voice](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/meta-voice-transcribe.ts) — Muse Voice batch transcription
+- [Vertex AI Auth](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/vertex-auth-example.ts) — Vertex AI authentication
+- [MCP Stdio](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/mcp-client-memory.ts) — MCP stdio transport
+- [MCP HTTP](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/mcp-client-pipedream.ts) — MCP HTTP transport
+- [Telemetry](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/telemetry.ts) — OpenTelemetry tracing
+- [Multi-Modal](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/multi-modal.ts) — image handling
 
 ## GPT-6 Astra and automatic sessions (TypeScript)
 
@@ -1060,7 +1075,7 @@ HTTP streaming needs no WebSocket dependency. With a configured host `options.we
 
 Ax owns tool execution and result submission. Only completed calls execute; pending results are incorporated before successful final output. Streaming clients reset accumulated output when `version` changes; provisional answers never count as successful completion. Sessions pin the selected provider and model and do not reconnect or replay calls after a failure. Cancellation requests tool cancellation; it does not undo external work. The native Responses wire client is internal. Custom providers may implement the optional normalized `openChatSession` contract; existing `.chat()` services work. Session adapters should expose their transport abort signal so pending host work does not prevent cancellation or disconnection from ending the run. Sessions preserve provider defaults and model-alias settings; explicit request settings win.
 
-See [automatic sessions in TypeScript](gen.md#automatic-sessions-in-typescript) for generator lifecycle and run control. Check the target binding's session capabilities rather than assuming TypeScript parity.
+See the upstream [Astra generation examples](https://github.com/ax-llm/ax/tree/25.6.6/src/examples/typescript/generation) for session lifecycle, steering, reasoning updates, and background tools. Use the generated language's own session examples and capability checks rather than assuming TypeScript session parity.
 
 ### Files through provider routing
 
@@ -1106,9 +1121,16 @@ The standalone [OpenAI Decisions wire case](../examples/06-decisions.ts) uses th
 
 Both interfaces accept `apiURL` including `/v1` (default `https://api.openai.com/v1`) and renewable credentials. Native and adapter transport options support fetch, timeout, retry, and cancellation. Both instance and per-call cancellation apply to native requests. Credential-provider headers override static credentials and native custom headers regardless of header-name capitalization. Native requests can include `safety_identifier`; adapter instances accept `safetyIdentifier`. Unsupported requests are excluded from router/balancer selection and fallbacks.
 
-Use the installed [`06-decisions/openai-decisions-wire` and `06-decisions/openai-native-ordered` fixtures](../examples/06-decisions.ts) for adapter and native request construction. These use scripted HTTP, not live inference. The [example index](../examples/INDEX.md) describes authorized live signature evaluation separately.
+In an Ax source checkout, run the upstream examples from its repository root. Supply approved credentials through the environment; these commands do not automatically load `.env` files:
 
-Python, Java, C++, Go, and Rust also support the signature adapter and native ordered questions. Their native factories are `openai_decisions`, `Ax.openaiDecisions`, `axllm::openai_decisions`, `axllm.OpenAIDecisions`, and `openai_decisions`, respectively. Native requests and responses use the language JSON map/value representation and preserve refusals and all usage fields. Optional provider reference for the current service contract and availability: [OpenAI Decisions](https://developers.openai.com/api/docs/guides/decisions).
+```bash
+bun --no-env-file src/examples/typescript/generation/decision-evidence.ts
+bun --no-env-file src/examples/typescript/generation/openai-decisions.ts
+bun --no-env-file src/examples/typescript/generation/openai-decisions-native.ts
+bun --no-env-file src/examples/typescript/generation/openai-decisions-image.ts
+```
+
+They use `OPENAI_API_KEY` or `OPENAI_APIKEY`. Python, Java, C++, Go, and Rust also support the signature adapter and native ordered questions. Their native factories are `openai_decisions`, `Ax.openaiDecisions`, `axllm::openai_decisions`, `axllm.OpenAIDecisions`, and `openai_decisions`, respectively. Native requests and responses use the language JSON map/value representation and preserve refusals and all usage fields. Runnable examples are under each language generation directory as `openai-decisions` and `openai-decisions-native` (Java uses `OpenAIDecisionsExample` and `OpenAIDecisionsNativeExample`). See the [Decisions guide](https://developers.openai.com/api/docs/guides/decisions) for the current provider contract and availability.
 
 ## Streaming Usage And Incomplete Responses
 
