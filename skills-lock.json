@@ -1,0 +1,145 @@
+{
+  "skills": {
+    "ax-agent": {
+      "computedHash": "17bca14b8190eb51e37f58f62e43ec4942bf1a65cc6885e116421ebc35c65e69",
+      "source": "ax-llm.github.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://ax-llm.github.io/ax/typescript/",
+      "wellKnownDigest": "sha256:c9aa4ba700ab3484985319856b50cbc66ab8abf99816601fd1409109d64cfb99"
+    },
+    "ax-agent-context": {
+      "computedHash": "b7a0f7a885550217a0424045d0fee5a1641ee46c28131eb3888a29c2755ef4b2",
+      "source": "ax-llm.github.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://ax-llm.github.io/ax/typescript/",
+      "wellKnownDigest": "sha256:96325d54699de2832c1466e2e8f79744d8deb7b66e0241ce544821af318a6c9c"
+    },
+    "ax-agent-memory-skills": {
+      "computedHash": "0586fd3e7154f57079193649222ed4b943d5a445430b55e64182090dbcca3c4a",
+      "source": "ax-llm.github.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://ax-llm.github.io/ax/typescript/",
+      "wellKnownDigest": "sha256:67565bc76a2db49a47c8b44f96149df7a5eb6bf25672f124f9f6519b798e4925"
+    },
+    "ax-agent-observability": {
+      "computedHash": "0c5da7c7f344be6f93dc250c080a6e68ec8889358c4ff533f40ae304d7849838",
+      "source": "ax-llm.github.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://ax-llm.github.io/ax/typescript/",
+      "wellKnownDigest": "sha256:8e96bcb98be77c2fc3dec912a1cd1e1827225b2790173fc390184350ac8e5a39"
+    },
+    "ax-agent-optimize": {
+      "computedHash": "59429a6a0447173b749500098a3b5c872532fcfa0fd8756d42a7de9486a0a66d",
+      "source": "ax-llm.github.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://ax-llm.github.io/ax/typescript/",
+      "wellKnownDigest": "sha256:b30300d6e33477bac63d5ec3eb6b89f1ca627366218b2a871e4cc1096826205b"
+    },
+    "ax-agent-rlm": {
+      "computedHash": "f9224d4326768269e087ba63be972c12a5e0fa9f6332d7a1f64acedf001639c9",
+      "source": "ax-llm.github.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://ax-llm.github.io/ax/typescript/",
+      "wellKnownDigest": "sha256:f8d0c68bdab7fb433f296d2c25d29df01a79e93db5f7f742f38d2ba3d024b8e3"
+    },
+    "ax-ai": {
+      "computedHash": "b21de07798e400a32eccbe6fa5df7b6588b07508ecf4ed6f16b735f23a02848a",
+      "source": "ax-llm.github.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://ax-llm.github.io/ax/typescript/",
+      "wellKnownDigest": "sha256:9ec91b6ad7fe1b978d720d3aa51be063dc9a5e1c055320e0b4c91d4dc2957392"
+    },
+    "ax-audio": {
+      "computedHash": "78f9b211292ae0014f06a65ece4e5bf6ab44243d68a19ce64ec313aee37a188c",
+      "source": "ax-llm.github.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://ax-llm.github.io/ax/typescript/",
+      "wellKnownDigest": "sha256:72e674c4144e9a9b9fa605f6653cda0b419290116093beec02bb58e860ac840a"
+    },
+    "ax-event-runtime": {
+      "computedHash": "eb5e98d5ca69192355ccc952c88a44e74d441c39d790059bc43312209ca192a6",
+      "source": "ax-llm.github.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://ax-llm.github.io/ax/typescript/",
+      "wellKnownDigest": "sha256:f89ab4a12d96eff520d1d3e411645dfca328f6af9c51a6811ae27dab13a14f1c"
+    },
+    "ax-flow": {
+      "computedHash": "570dc7b7be11950e713705f40d2b2e4e108fe7c21e76c168525917ffcceeee61",
+      "source": "ax-llm.github.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://ax-llm.github.io/ax/typescript/",
+      "wellKnownDigest": "sha256:87fe8efec4646cd138a0c69aa3b03e218ec20d3242d230dfb3288695f79ff30c"
+    },
+    "ax-gen": {
+      "computedHash": "59e18401671485baeb473596da5b793a337940e4bbd7e52e9b92dea361da074f",
+      "source": "ax-llm.github.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://ax-llm.github.io/ax/typescript/",
+      "wellKnownDigest": "sha256:8a3bfdc7355e29b8b68420f36b9f527961ebb3a081dd1320b66137024c812064"
+    },
+    "ax-gepa": {
+      "computedHash": "145fa78557faa67124d3939d58e8574f8e542524bed143b14fff1417776c77c4",
+      "source": "ax-llm.github.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://ax-llm.github.io/ax/typescript/",
+      "wellKnownDigest": "sha256:2bf284d1ed111d57486e2c0f590a53c31aa183665e076d3d1560a8a794e571a9"
+    },
+    "ax-improve": {
+      "computedHash": "905a83332ab51b1b3e5d00ee69d447cfb0d0ef416af98b190d035ffa57320390",
+      "source": "ax-llm.github.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://ax-llm.github.io/ax/typescript/",
+      "wellKnownDigest": "sha256:f39e685d99ea8cdecae0baea95ab8376c64368e7f6e77f20f7add7d284d1001a"
+    },
+    "ax-llm": {
+      "computedHash": "1d2410eb8c83b5fc565ebcd586d1d75d8cc8efedbd32541fe4ea9e6a87278db0",
+      "source": "ax-llm.github.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://ax-llm.github.io/ax/typescript/",
+      "wellKnownDigest": "sha256:801c63e61e08a92a78c33f2e83e9ecd20b8a20e5186ed26adcee54126048ee7a"
+    },
+    "ax-mcp": {
+      "computedHash": "f24001cc9332fb977b46ad279c62bb485e1f3be26c70d0f7b44e9c5e167e12c8",
+      "source": "ax-llm.github.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://ax-llm.github.io/ax/typescript/",
+      "wellKnownDigest": "sha256:c2794b69dfdd989f27b25db4ed1726499f7dbfe77d7b470e0b2234d43e70218d"
+    },
+    "ax-playbook": {
+      "computedHash": "66f786e6896de30769a4c2f32ab57214fcc5630ccec3e9684e50574c2e898b35",
+      "source": "ax-llm.github.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://ax-llm.github.io/ax/typescript/",
+      "wellKnownDigest": "sha256:170123fabe17fad3247cb2c10f2c45fee8e16dfb6afb20af7c1aa70ae8907fcd"
+    },
+    "ax-refine": {
+      "computedHash": "2249e1dbfce86d5569a958e703a83c62b1256e193d47e1469a60a7cf4929b262",
+      "source": "ax-llm.github.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://ax-llm.github.io/ax/typescript/",
+      "wellKnownDigest": "sha256:01c0f87f3277bbd7f077deae4fc52891bad4a82d5c91372f7063ae9d30e2413b"
+    },
+    "ax-signature": {
+      "computedHash": "e9f8481806a59d2df20d6f25a5e0d1218e51b416d4ec7ff9c404e1c4405b2626",
+      "source": "ax-llm.github.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://ax-llm.github.io/ax/typescript/",
+      "wellKnownDigest": "sha256:5366d38502c424bac871218cbe62a4efeeed4f6dac9f1797a803be79710ce1ab"
+    },
+    "ax-train": {
+      "computedHash": "78a67428d5a8b589ec1d7dc1073edc65ac39dbe0b3fa6a2a5a59c2f4b8f638a7",
+      "source": "ax-llm.github.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://ax-llm.github.io/ax/typescript/",
+      "wellKnownDigest": "sha256:10cd3ae19780d23beae3593d090ec58890871b3c732f16469828411795a675a0"
+    },
+    "ax-typesafe": {
+      "computedHash": "2b6413d8e2bb019e0c1cbe7f6a17c64b2ea765cebe4d3fc027b896bee0d59ed7",
+      "source": "ax-llm.github.io",
+      "sourceType": "well-known",
+      "sourceUrl": "https://ax-llm.github.io/ax/typescript/",
+      "wellKnownDigest": "sha256:eaec0ad29383decc9ff0a61eb9df29413c1816510855f80abe986d24a1659ab1"
+    }
+  },
+  "version": 2
+}
