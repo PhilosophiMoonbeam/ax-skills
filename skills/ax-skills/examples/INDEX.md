@@ -68,6 +68,8 @@ bun run --no-env-file --cwd examples live --env "$AX_EXAMPLE_ENV_FILE" 26-archit
 
 Keep that file outside the installed collection and version control. The runner loads only the explicitly supplied file; it does not search for root.env or print its contents. Listing ignores `--env`. For the seven AxAgent cases whose live worker needs Node, `list` reports `runtimes.live: "node"`; select the exact ID with `live:node` and the same `--env` syntax. They fail if selected in Bun live mode, but their scripted offline variants run on Bun. Pure live generation/decision cases use `live` on Bun. Do not run live cases merely to follow a guide.
 
+For hosted OpenAI generation, set `AI_PROVIDER=openai` and `AI_MODEL=gpt-6-luna` for routine work or `AI_MODEL=gpt-6.1-terra` for stronger generation. Both use Responses. These are not deployment names or decision-service settings. See [OpenAI defaults and presets](../references/ai.md#openai-defaults-and-presets).
+
 ### Modes, prerequisites and effects
 
 - **Offline fixtures:** model I/O is scripted; actual SDK parsing, generation orchestration, routing, runtime, optimization and local protocol algorithms execute. Fixture outputs are not provider-quality evidence. The runner guards fixture `fetch` and Node-compatible sockets, restricting network targets on those paths to literal loopback addresses. This is not full OS egress coverage or a sandbox. No model credentials are required.
@@ -168,7 +170,8 @@ These cases exercise SDK and interaction contracts with offline fixtures, not li
 | [`03-tools-streaming/responses-optional-arguments`](03-tools-streaming.ts) | Publish a required nullable pagination cursor and preserve optional fields; reject omitted or wrong-type cursors before dispatch. |
 | [`03-tools-streaming/code-and-json-deltas`](03-tools-streaming.ts) | Split a JSON Unicode escape across chunks; retain earlier fields and merge decoded text once. Partial output is not final validation. |
 | [`02-generation/infrastructure-stream-retry`](02-generation.ts) | Replace a divergent or shorter retry draft; deduplicate replayed prefixes and preserve a pending validation version. |
-| [`04-providers/openai-current-defaults`](04-providers.ts), [`04-providers/catalog-preset-operation`](04-providers.ts) | Compare hosted OpenAI `deprecatedOn` shutdown dates with undated options. Inspect GPT-6 Luna fast defaults (reasoning off), native Chat tools versus factory Responses routing and separate Azure deployments. |
+| [`04-providers/openai-current-defaults`](04-providers.ts), [`04-providers/catalog-preset-operation`](04-providers.ts) | Compare hosted `deprecatedOn` shutdown dates with undated models. Inspect Luna's fast preset, direct Chat Completions tools with reasoning off, factory Responses routing and separate Azure deployments. |
+| [`04-providers/openai-routed-chat-state`](04-providers.ts) | Inspect the selected transport's last model, configuration and chat metrics, distinct from native session state. |
 | [`04-providers/grok-routing-and-replay`](04-providers.ts) | Current xAI text routes use Responses and replay encrypted reasoning; explicit Chat stays separate. |
 | [`04-providers/openai-stream-error-frames`](04-providers.ts), [`04-providers/raw-chat-stream-choice`](04-providers.ts) | Distinguish complete responses from streams, decode cross-realm `ArrayBuffer` SSE chunks and classify named and numeric errors. Retry a first-frame overload, not a later error. |
 | [`04-providers/gemini4-vertex-boundaries`](04-providers.ts) | Compare Gemini 4 thinking and output limits across Developer API and Vertex routes; inspect API-key and bearer auth. |

@@ -5,9 +5,13 @@ Use for `ai()`, deployment profiles, model catalogs/presets, routing and balanci
 ## Factory and deployment profiles
 
 ```typescript
-import { ai } from '@ax-llm/ax';
+import { ai, AxAIOpenAIModel } from '@ax-llm/ax';
 
-const openai = ai({ name: 'openai', apiKey: 'sk-...' });
+const openai = ai({
+  name: 'openai',
+  apiKey: process.env.OPENAI_API_KEY!,
+  config: { model: AxAIOpenAIModel.GPT6Luna },
+});
 const claude = ai({ name: 'anthropic', apiKey: 'sk-ant-...' });
 const gemini = ai({ name: 'google-gemini', apiKey: 'AIza...' });
 const azure = ai({ name: 'azure-openai', apiKey: 'your-key', resourceName: 'your-resource', deploymentName: 'your-deployment' });
@@ -136,7 +140,26 @@ await gemini.chat({ model: 'tiny', chatPrompt: [{ role: 'user', content: 'Hi' }]
 
 ## OpenAI defaults and presets
 
-In TypeScript, `ai({ name: 'openai', apiKey })` defaults to `gpt-6-luna` via Responses. Pass a preset helper's return value as `config`; these helpers are not per-call model aliases.
+Choose the smallest model that meets the task's capability and quality requirements. For hosted generation, use this order:
+
+1. `GPT6Luna` (`gpt-6-luna`) — routine examples and TypeScript `openai` default.
+2. `GPT61Terra` (`gpt-6.1-terra`) — stronger generation when Luna falls short.
+3. `GPT62Sol` (`gpt-6.2-sol`) — only when Luna and Terra are insufficient.
+4. `GPT63Astra` (`gpt-6.3-astra`) — largest and most expensive; reserve for requirements the smaller tiers cannot meet.
+
+These are `AxAIOpenAIModel` members, not an automatic fallback chain. The factory routes Luna and Terra through Responses, including calls with function tools and reasoning. Protocol fixtures pin the model whose behavior they test, not a recommended production tier.
+
+```typescript
+import { ai, AxAIOpenAIModel } from '@ax-llm/ax';
+
+const stronger = ai({
+  name: 'openai',
+  apiKey: process.env.OPENAI_API_KEY!,
+  config: { model: AxAIOpenAIModel.GPT61Terra },
+});
+```
+
+Pass a preset helper's return value as `config`; these helpers are not per-call model aliases. The SDK's `Best` preset does **not** select Terra.
 
 | TypeScript client and configuration | Model | Chat protocol |
 |---|---|---|
@@ -145,7 +168,7 @@ In TypeScript, `ai({ name: 'openai', apiKey })` defaults to `gpt-6-luna` via Res
 | `openai` factory with `axAIOpenAIBestConfig()` | `gpt-5.4` | Chat Completions |
 | `new AxAIOpenAI({ apiKey, config: axAIOpenAIFastConfig() })` | `gpt-6-luna` | Chat Completions |
 
-The fast preset sets `reasoningEffort: 'none'`. On the direct Chat Completions client, this sends `reasoning_effort: 'none'` so GPT-6 Luna can use function tools. Passing the same preset to the `openai` factory does not override its [GPT-6 routing](#openai-routed-chat-state).
+If the endpoint requires Chat Completions, use `new AxAIOpenAI(...)` directly. Luna function tools require `reasoningEffort: 'none'` (`reasoning_effort: 'none'` on the wire), as set by the fast preset. Terra accepts `none` but rejects Chat Completions function tools at **every** effort; use Responses for Terra tools. Passing the fast preset to the `openai` factory does not override its [GPT-6 routing](#openai-routed-chat-state).
 
 The direct `openai-responses` factory also defaults to `gpt-6-luna`. The generated profiles for Python, Java, C++, Go, and Rust agree on the default model ID for both names; that metadata is not a guarantee of TypeScript routing or session parity.
 
@@ -155,18 +178,18 @@ See [`04-providers/openai-current-defaults`](../examples/04-providers.ts) for pr
 
 ## Model Catalog
 
-**Hosted OpenAI:** In TypeScript and the generated Python, Go, Java, Rust, and C++ catalogs, `openai` and `openai-responses` model rows can carry `deprecatedOn` (`YYYY-MM-DD`). This is the published **shutdown date**, not the announcement date or an availability check. The TypeScript enums also annotate these dates. For example, `gpt-4o-mini` carries `2027-01-14`; `gpt-5.4-mini` has no bundled shutdown date. Never apply the hosted schedule to Azure deployments, [Bedrock inference profiles](#aws-bedrock), or compatible endpoints.
+**Hosted OpenAI:** In TypeScript and the generated Python, Go, Java, Rust, and C++ catalogs, `openai` and `openai-responses` model rows can carry `deprecatedOn` (`YYYY-MM-DD`). This is the published **shutdown date**, not the announcement date or an availability check. The TypeScript enums also annotate these dates. Luna and Terra have no bundled shutdown date. Never apply the hosted schedule to Azure deployments, [Bedrock inference profiles](#aws-bedrock), or compatible endpoints.
 
 For new hosted selections, prefer evaluated models without a scheduled shutdown. Flag dated pins and aliases before their deadline; exclude retired IDs even if they sort first by price. Ax retains the IDs and does not rewrite `config.model`, per-call models, or alias targets. A missing date does not prove availability. Check [OpenAI's schedule](https://developers.openai.com/api/docs/deprecations), account access, capabilities, and current pricing before switching or diagnosing `model_not_found`. See [`04-providers/catalog-preset-operation`](../examples/04-providers.ts).
 
 Other chat defaults include Anthropic `claude-haiku-5-5` (see [adaptive thinking](#anthropic-model-specific-behavior)), Gemini `gemini-3.8-flash`, Cohere `command-a-03-2025`, and Reka `reka-edge-2603`. Pin the model you evaluated. For example, select `reka-flash-3` explicitly for native JSON Schema and reasoning. Flash 3 exposes thoughts but advertises neither a configurable thinking budget nor native tools. Check `getFeatures(model)` for the exact model.
 
 ```typescript
-import { axGetSupportedAIModels } from '@ax-llm/ax';
+import { AxAIOpenAIModel, axGetSupportedAIModels } from '@ax-llm/ax';
 
 const providers = axGetSupportedAIModels();
 const openai = providers.find((provider) => provider.name === 'openai');
-const candidate = openai?.models.find((model) => model.name === 'gpt-5.4-mini');
+const candidate = openai?.models.find((model) => model.name === AxAIOpenAIModel.GPT6Luna);
 if (candidate) console.log(candidate.deprecatedOn, candidate.promptTokenCostPer1M);
 console.log(openai?.capabilities.serviceTiers);
 
@@ -399,11 +422,11 @@ Each provider starts from its own defaults: `temperature: 0` for OpenAI Chat, An
 - Models whose info sets `supported.temperatureOne` still take an explicit
   `temperature: 1`: every OpenAI model below, and the Anthropic models that
   deprecated sampling.
-- GPT-5.1 to 5.4 take sampling while they don't reason, which is their
-  default. GPT-5.5 and 5.6 take it only with reasoning effort `none`
-  (`thinkingTokenBudget: 'none'`, or `reasoningEffort: 'none'` in the
-  config). gpt-5, gpt-5-mini, gpt-5-nano and the o-series never take it; the
-  o-series still get `maxTokens` and `n`.
+- For Luna and Terra, disable reasoning for sampling (`thinkingTokenBudget:
+  'none'`, or `reasoningEffort: 'none'` in the config). The same applies to
+  GPT-5.5 and 5.6. GPT-5.1 through 5.4 default to reasoning off and accept
+  sampling in that mode. The original GPT-5 family and o-series do not
+  support sampling; the o-series still get `maxTokens` and `n`.
 - A profile without model info (`azure-openai`, `openai-compatible`, ...)
   uses OpenAI's info for an exact o-series model name.
 - Anthropic: Opus 4.7 and later, Opus 5, Fable 5 and Sonnet 5 deprecated
@@ -698,7 +721,7 @@ Gemini 3 uses `thinkingLevel`; Gemini 2.5 and older models use numeric `thinking
 
 The native `google-gemini` deployment profile and its aliases use these Gemini rules, including when configured for Vertex with `projectId` and `region`. The separate OpenAI-compatible `vertex-ai` profile keeps its own request rules and does not inherit native Gemini fields from a Gemini-looking model ID.
 
-For GPT-5.6 and GPT-6 (Astra, Sol, Luna, GPT-6.1 Sol), these map to `none`, `low`, `low`, `medium`, `high`, and a top rung that depends on the API surface: `xhigh` on Chat Completions, which rejects `max`, and `max` on the Responses API, which is the only place it is served. These models default an omitted effort to `medium`, so `none` is sent explicitly; GPT-6 Astra and GPT-6.1 Sol refuse `none` and Ax throws. Earlier OpenAI models retain their existing mapping.
+For Luna, Terra and other GPT-6 models, as for GPT-5.6, these map to `none`, `low`, `low`, `medium`, `high`, and a protocol-specific top level: `xhigh` on Chat Completions (which rejects `max`) or `max` on Responses. Omitted effort defaults to `medium`, so Ax sends `none` explicitly. Luna and Terra accept `none`; GPT-6 Astra, GPT-6.1 Sol, GPT-6.2 Sol/Astra and GPT-6.3 Astra require reasoning and Ax rejects `none` locally.
 
 ### Anthropic Model-Specific Behavior
 
@@ -1047,9 +1070,7 @@ For signed UCP lifecycle requests, mount `AxUCPWebhookEventSource.ingest(request
 
 Select `ai({ name: 'openai', config: { model: AxAIOpenAIModel.GPT6Astra }, apiKey })`. Import `ai` and `AxAIOpenAIModel` from `@ax-llm/ax`. Ax automatically routes Astra through Responses. Use `thinkingTokenBudget: 'low'` and `serviceTier: 'standard'`. Astra requires reasoning; `minimal` maps to `low` and `none` throws. Unsupported sampling and log-probability options are removed. EU residency does not support priority processing.
 
-GPT-6 Sol (`AxAIOpenAIModel.GPT6Sol`) and Luna (`AxAIOpenAIModel.GPT6Luna`) also route through Responses, since Chat Completions refuses their function tools while they reason. Unlike Astra they accept `thinkingTokenBudget: 'none'`, and chat sessions and `configuration_update` remain Astra-only. OpenAI reports a GPT-6 priority request's served tier as `fast`; Ax records it as `priority`.
-
-GPT-6.1 Sol (`AxAIOpenAIModel.GPT61Sol`) routes through Responses, caches at breakpoints with `ttl: '30m'`, and drops sampling and log-probability options while reasoning. Like Astra it cannot disable reasoning, so `thinkingTokenBudget: 'none'` throws and Chat Completions refuses its function tools at every effort. Ax does not expose chat sessions or `configuration_update` for this model.
+Responses routing alone does not enable native sessions or `configuration_update`. [Luna and Terra](#openai-defaults-and-presets) use the ordinary tool loop. GPT-6 Sol follows Luna's Chat tool restrictions. GPT-6.1 Sol requires reasoning, refuses Chat tools at every effort, and uses Responses breakpoints with `ttl: '30m'`; sampling and log-probability options are dropped while reasoning.
 
 A served `fast` tier is recorded as `priority` for cost accounting. Check provider pricing for the served tier, context size, and cache reads/writes. On profiles without model metadata, fixed Bedrock OpenAI IDs use the corresponding OpenAI sampling restrictions; unknown IDs remain unchanged.
 

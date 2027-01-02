@@ -573,10 +573,11 @@ export const examples: readonly Example[] = [
     modes: ['offline'],
     async run(ctx) {
       const requests: Wire[] = [];
+      const model = AxAIOpenAIResponsesModel.GPT61Terra;
       const service = ai({
         name: 'openai-responses',
         apiKey: 'fixture-only',
-        config: { model: AxAIOpenAIResponsesModel.GPT4OMini },
+        config: { model },
         options: {
           fetch: async (_url, init) => {
             requests.push(requestBody(init));
@@ -584,7 +585,7 @@ export const examples: readonly Example[] = [
               id: `fixture-response-${requests.length}`,
               object: 'response',
               status: 'completed',
-              model: 'gpt-4o-mini',
+              model,
               output:
                 requests.length === 1
                   ? [
@@ -669,7 +670,7 @@ export const examples: readonly Example[] = [
         const response = {
           id: `fixture-${status}`,
           status,
-          model: 'gpt-4o-mini',
+          model: AxAIOpenAIResponsesModel.GPT6Luna,
           output: [],
           usage: { input_tokens: 8, output_tokens: 4, total_tokens: 12 },
           ...(status === 'incomplete'
@@ -679,7 +680,7 @@ export const examples: readonly Example[] = [
         const service = ai({
           name: 'openai-responses',
           apiKey: 'fixture-only',
-          config: { model: AxAIOpenAIResponsesModel.GPT4OMini },
+          config: { model: response.model },
           options: {
             retry: { maxRetries: 0 },
             fetch: async () =>

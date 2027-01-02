@@ -283,7 +283,7 @@ export const examples: readonly Example[] = [
       assert.deepEqual(parameters.properties?.filter?.required, ['status']);
       assert.deepEqual(parameters.properties?.rows?.items?.required, ['id']);
 
-      const model = AxAIOpenAIResponsesModel.GPT4OMini;
+      const model = AxAIOpenAIResponsesModel.GPT6Luna;
       const account = 'demo-account';
       const firstArgs = {
         account,
@@ -307,7 +307,7 @@ export const examples: readonly Example[] = [
         name: 'openai-responses',
         apiKey: 'fixture-only',
         apiURL: 'https://fixture.invalid/v1',
-        config: { model, stream: false },
+        config: { model, stream: false, reasoningEffort: 'none' },
         options: {
           retry: { maxRetries: 0 },
           fetch: async (url, init) => {

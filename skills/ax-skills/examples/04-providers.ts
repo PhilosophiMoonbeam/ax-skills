@@ -231,10 +231,10 @@ export const examples: readonly Example[] = [
     modes: ['offline'],
     async run(ctx) {
       const modes: boolean[] = [];
-      const service = ai({
-        name: 'openai',
+      // Use Chat Completions directly: the factory routes Luna to Responses.
+      const service = new AxAIOpenAI({
         apiKey: 'fixture-only',
-        config: { model: AxAIOpenAIModel.GPT54Mini },
+        config: { model: AxAIOpenAIModel.GPT6Luna },
         options: {
           fetch: async (_url, init) => {
             const streaming = body(init).stream === true;
@@ -572,12 +572,11 @@ export const examples: readonly Example[] = [
       const profile = axGetAIProfile('openai');
       assert.ok(axAIProfiles().some((row) => row.id === profile.id));
       const catalog = axGetSupportedAIModels({ type: 'text' });
-      const model = AxAIOpenAIModel.GPT54Mini;
+      const model = AxAIOpenAIModel.GPT6Luna;
       for (const name of ['openai', 'openai-responses']) {
         const provider = catalog.find((row) => row.name === name);
         assert.ok(provider);
-        const dated = provider.models.find((row) => row.name === AxAIOpenAIModel.GPT4OMini);
-        assert.equal(dated?.deprecatedOn, '2027-01-14');
+        assert.ok(provider.models.some((row) => row.deprecatedOn === '2027-01-14'));
         const selected = provider.models.find((row) => row.name === model);
         assert.ok(selected, 'Missing metadata is not an undated catalog entry');
         assert.equal(selected.deprecatedOn, undefined);
@@ -598,8 +597,7 @@ export const examples: readonly Example[] = [
       assert.equal(flash.hasThinkingBudget, false);
       assert.deepEqual(flash.structuredOutputModes, ['native']);
       let sent: Wire | undefined;
-      const service = ai({
-        name: 'openai',
+      const service = new AxAIOpenAI({
         apiKey: 'fixture-only',
         config: { model, maxTokens: 96 },
         models: [
@@ -1141,11 +1139,11 @@ export const examples: readonly Example[] = [
         /tier/i,
       );
       assert.equal(calls, 1);
-      const sol = ai({
+      const luna = ai({
         name: 'amazon-bedrock',
         apiURL: 'https://fixture.invalid/openai/v1',
         apiKey: 'fixture-only',
-        config: { model: 'us.openai.gpt-6-sol' },
+        config: { model: 'us.openai.gpt-6-luna' },
         options: {
           fetch: async (_url, init) => {
             calls++;
@@ -1155,11 +1153,11 @@ export const examples: readonly Example[] = [
         },
       });
       await assert.rejects(
-        () => sol.chat({ chatPrompt: prompt, functions: [tool] }, { stream: false }),
+        () => luna.chat({ chatPrompt: prompt, functions: [tool] }, { stream: false }),
         /reason|effort|none|tools/i,
       );
       completed(
-        await sol.chat(
+        await luna.chat(
           { chatPrompt: prompt, functions: [tool] },
           { stream: false, thinkingTokenBudget: 'none' },
         ),
@@ -1235,7 +1233,7 @@ export const examples: readonly Example[] = [
         schemaAnswer: 4,
         hostedEndpoints: endpoints,
         astraRejected: ['function tools', 'reasoning none', 'flex tier'],
-        solToolsRequire: 'explicit none',
+        lunaToolsRequire: 'explicit none',
         transport:
           'Bedrock OpenAI Chat; reasoning+tools requires Responses, native AWS Converse is a separate package',
       };
@@ -1257,14 +1255,13 @@ export const examples: readonly Example[] = [
         bodies.push(body(init));
         return chatResponse('4', { service_tier: 'default' });
       };
-      const service = ai({
-        name: 'openai',
+      const service = new AxAIOpenAI({
         apiKey: 'fixture-only',
-        config: { model: AxAIOpenAIModel.GPT56Sol },
+        config: { model: AxAIOpenAIModel.GPT6Luna },
         models: [
           {
             key: 'review',
-            model: AxAIOpenAIModel.GPT56Sol,
+            model: AxAIOpenAIModel.GPT6Luna,
             description: 'Stable conversation route',
             serviceTier: 'flex',
           },
@@ -1295,8 +1292,8 @@ export const examples: readonly Example[] = [
         name: 'azure-openai',
         apiKey: 'fixture-only',
         resourceName: 'fixture',
-        deploymentName: 'gpt56-review',
-        config: { model: AxAIOpenAIModel.GPT56Sol },
+        deploymentName: 'luna-review',
+        config: { model: AxAIOpenAIModel.GPT6Luna },
         options: { fetch: fixture },
       });
       // The Azure OpenAI adapter rejects contextCache before sending a request.
@@ -1422,10 +1419,9 @@ export const examples: readonly Example[] = [
     modes: ['offline'],
     async run() {
       let transports = 0;
-      const service = ai({
-        name: 'openai',
+      const service = new AxAIOpenAI({
         apiKey: 'fixture-only',
-        config: { model: AxAIOpenAIModel.GPT54Mini },
+        config: { model: AxAIOpenAIModel.GPT6Luna },
         options: {
           includeRequestBodyInErrors: false,
           retry: { maxRetries: 0 },
@@ -1478,11 +1474,10 @@ export const examples: readonly Example[] = [
         let checkpointTimer: NodeJS.Timeout | undefined;
         let attemptSignal: AbortSignal | null | undefined;
         let fetches = 0;
-        const service = ai({
-          name: 'openai',
+        const service = new AxAIOpenAI({
           apiKey: 'fixture-only',
           config: {
-            model: AxAIOpenAIModel.GPT54Mini,
+            model: AxAIOpenAIModel.GPT6Luna,
             embedModel: AxAIOpenAIEmbedModel.TextEmbedding3Small,
           },
           options: {
@@ -2303,7 +2298,7 @@ export const examples: readonly Example[] = [
   },
   {
     id: '04-providers/openai-automatic-responses',
-    title: 'Let the OpenAI factory choose GPT-6 Responses and its own cache/reasoning dialect',
+    title: 'Inspect Responses caching and mandatory reasoning on GPT-6.1 Sol',
     features: [
       'openai-factory-auto-responses',
       'gpt6-thinking-ladder',
@@ -2390,7 +2385,7 @@ export const examples: readonly Example[] = [
     ],
     modes: ['offline'],
     async run(ctx) {
-      const bedrockModel = 'us.openai.gpt-6.1-sol';
+      const bedrockModel = 'us.openai.gpt-6.1-terra';
       const apiURL = 'https://fixture.invalid/openai/v1';
       const chatURL = `${apiURL}/chat/completions`;
       const responsesURL = `${apiURL}/responses`;
@@ -2436,11 +2431,13 @@ export const examples: readonly Example[] = [
         config: { model: bedrockModel },
         options: { fetch },
       });
+      // Both GPT-6 tiers use Responses. Exercise the other route with this
+      // fixture endpoint's own Chat Completions model IDs.
       const turns = [
-        { service: routed, model: AxAIOpenAIModel.GPT54Mini, maxTokens: 64, chatCalls: 1 },
-        { service: routed, model: AxAIOpenAIModel.GPT54Mini, maxTokens: 96, chatCalls: 2 },
+        { service: routed, model: 'fixture-chat-fast', maxTokens: 64, chatCalls: 1 },
+        { service: routed, model: 'fixture-chat-fast', maxTokens: 96, chatCalls: 2 },
         { service: routed, model: undefined, maxTokens: 128, chatCalls: 1 },
-        { service: routed, model: AxAIOpenAIModel.GPT54, maxTokens: 160, chatCalls: 3 },
+        { service: routed, model: 'fixture-chat-review', maxTokens: 160, chatCalls: 3 },
         { service: explicit, model: undefined, maxTokens: 192, chatCalls: 1 },
       ];
       const chatOptions = { stream: false, abortSignal: ctx.signal, retry: { maxRetries: 0 } };
@@ -2580,7 +2577,7 @@ export const examples: readonly Example[] = [
           return Response.json({
             id: 'fixture-response',
             status: 'completed',
-            model: 'gpt-6-luna',
+            model: request.model,
             output: [
               {
                 id: 'fixture-message',
@@ -2612,14 +2609,20 @@ export const examples: readonly Example[] = [
         resourceName: 'fixture',
         deploymentName: 'fixture-deployment',
       });
+      const retired = axGetSupportedAIModels({ type: 'text' })
+        .find((provider) => provider.name === 'openai')
+        ?.models.find((row) => row.deprecatedOn && row.deprecatedOn < '2027-01-01');
+      const retiredModel = Object.values(AxAIOpenAIModel).find((id) => id === retired?.name);
+      assert.ok(retiredModel);
       const services = [
         ai(openai),
+        ai({ ...openai, config: { model: AxAIOpenAIModel.GPT61Terra } }),
         ai({ ...openai, config: axAIOpenAICreativeConfig() }),
         ai({ ...openai, config: axAIOpenAIBestConfig() }),
         ai({ ...openai, config: fastConfig }),
         fastChat,
         // A past hosted shutdown date does not rewrite a pin on this fixture endpoint.
-        ai({ ...openai, config: { model: AxAIOpenAIModel.GPT5Mini } }),
+        ai({ ...openai, config: { model: retiredModel } }),
         ai({ ...common, name: 'openai-responses', apiURL }),
         azure,
       ];
@@ -2637,11 +2640,12 @@ export const examples: readonly Example[] = [
       }
       assert.deepEqual(requests, [
         { endpoint: responsesURL, model: 'gpt-6-luna' },
+        { endpoint: responsesURL, model: 'gpt-6.1-terra' },
         { endpoint: responsesURL, model: 'gpt-6-luna' },
         { endpoint: chatURL, model: 'gpt-5.4' },
         { endpoint: responsesURL, model: 'gpt-6-luna' },
         { endpoint: chatURL, model: 'gpt-6-luna' },
-        { endpoint: chatURL, model: 'gpt-5-mini' },
+        { endpoint: chatURL, model: retiredModel },
         { endpoint: responsesURL, model: 'gpt-6-luna' },
         { endpoint: azureURL, model: 'gpt-5.4-mini' },
       ]);

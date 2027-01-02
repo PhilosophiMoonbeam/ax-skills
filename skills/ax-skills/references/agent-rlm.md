@@ -291,10 +291,10 @@ const researchAgent = agent('query:string -> answer:string', {
   runtime,
   contextPolicy: { preset: 'checkpointed', budget: 'balanced' },
   executorOptions: {
-    model: 'gpt-5.4',
+    model: 'gpt-6.1-terra',
   },
   responderOptions: {
-    model: 'gpt-5.4-mini',
+    model: 'gpt-6-luna',
   },
 });
 ```

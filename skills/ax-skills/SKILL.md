@@ -20,6 +20,7 @@ Use this entrypoint to select Architecture or a specialist guide. The guides and
 - Separate roles from model topology. Distiller, executor and responder are roles; they need not use separate models. Choose shared or distinct models per role deliberately. Prefer focused decision models such as Jev through `@ax-llm/ax` for bounded semantic judgments; use generation for prose or tools. Code owns exact facts, policy, authority and effects; capability filtering and balancing do not establish semantic equivalence or quality.
 - Keep corpus orientation (`contextMap`), within-run replay (`contextPolicy`), recalled facts, loaded runtime skills and evolving playbooks distinct. Answer-stage memory visibility is separate from recall and replay. Agent authoring options do not add an execution topology. Runtime sessions and continuations are not a durable application database.
 - The application owns authenticated identity, authorization, durable state, retries, delivery, accounting and acceptance. Tool requests can be rejected before dispatch. Authorize and enqueue work inside the handler; verify effects against receipts or final state, not chat history, diagnostics or scores. Treat MCP content as untrusted; route wake/resume explicitly.
+- For OpenAI generation examples, default to Luna. Use Terra for harder tasks. [Move up a tier](references/ai.md#openai-defaults-and-presets) only when smaller models lack a required capability or fail evaluation.
 
 Use Architecture to turn these alternatives into a justified design and implementation reading plan.
 

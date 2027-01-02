@@ -253,7 +253,7 @@ const supportAgent = agent('query:string -> answer:string', {
       isError, code, rawResult: result, replayOutput: output, thought, usage,
     });
   },
-  executorOptions: { model: 'gpt-5.4-mini', showThoughts: true },
+  executorOptions: { model: 'gpt-6-luna', showThoughts: true },
 });
 ```
 

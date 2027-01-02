@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {
   AxAIGoogleGeminiModel,
+  AxAIOpenAI,
   AxAIOpenAIEmbedModel,
   AxAIOpenAIModel,
   type AxBeforeExecutionEvent,
@@ -142,7 +143,7 @@ export const examples: readonly Example[] = [
             id: responseId,
             object: 'chat.completion',
             created: 1,
-            model: AxAIOpenAIModel.GPT4OMini,
+            model: AxAIOpenAIModel.GPT6Luna,
             choices: [
               {
                 index: 0,
@@ -155,11 +156,10 @@ export const examples: readonly Example[] = [
           { headers: { 'content-type': 'application/json', 'x-request-id': requestId } },
         );
       };
-      const model = ai({
-        name: 'openai',
+      const model = new AxAIOpenAI({
         apiKey: 'isolated-fixture-not-a-credential',
         apiURL: 'https://fixture.invalid/v1',
-        config: { model: AxAIOpenAIModel.GPT4OMini, stream: false },
+        config: { model: AxAIOpenAIModel.GPT6Luna, reasoningEffort: 'none', stream: false },
         options: {
           fetch: transport,
           usageContext: {
@@ -372,12 +372,12 @@ export const examples: readonly Example[] = [
         JSON.stringify({ javascriptCode: 'await final("Report computed total", { total })' }),
         'Answer: 17',
       ];
-      const service = ai({
-        name: 'openai',
+      const service = new AxAIOpenAI({
         apiKey: 'isolated-fixture-not-a-credential',
         apiURL: 'https://fixture.invalid/v1',
         config: {
-          model: AxAIOpenAIModel.GPT4OMini,
+          model: AxAIOpenAIModel.GPT6Luna,
+          reasoningEffort: 'none',
           embedModel: AxAIOpenAIEmbedModel.TextEmbedding3Small,
           stream: false,
         },
@@ -392,7 +392,7 @@ export const examples: readonly Example[] = [
             assert.ok(content, 'finite transport fixture exhausted');
             return Response.json({
               id: `guard-completion-${httpCalls}`,
-              model: AxAIOpenAIModel.GPT4OMini,
+              model: AxAIOpenAIModel.GPT6Luna,
               choices: [
                 { index: 0, message: { role: 'assistant', content }, finish_reason: 'stop' },
               ],
@@ -496,7 +496,7 @@ export const examples: readonly Example[] = [
             error.cause === policyFailure,
         );
         assert.equal(guards.at(-1)?.streaming, true);
-        assert.equal(guards.at(-1)?.model, AxAIOpenAIModel.GPT4OMini);
+        assert.equal(guards.at(-1)?.model, AxAIOpenAIModel.GPT6Luna);
 
         // OpenAI embed and Gemini batch audio go through AxBaseAI's guards.
         const gemini = ai({
@@ -576,10 +576,7 @@ export const examples: readonly Example[] = [
           audioOptions,
         );
         assert.equal(speech.data, 'AAA=');
-        const transcription = await openAIAudio.transcribe(
-          { audio, model: 'gpt-4o-mini-transcribe' },
-          audioOptions,
-        );
+        const transcription = await openAIAudio.transcribe({ audio }, audioOptions);
         assert.equal(transcription.text, 'fixture transcript');
         assert.deepEqual(audioRoutes, [
           'https://fixture.invalid/v1/audio/speech',
@@ -677,7 +674,7 @@ export const examples: readonly Example[] = [
           return new Response(
             JSON.stringify({
               id,
-              model: AxAIOpenAIModel.GPT4OMini,
+              model: AxAIOpenAIModel.GPT6Luna,
               choices: [
                 {
                   index: 0,
@@ -692,7 +689,7 @@ export const examples: readonly Example[] = [
         const chunks = [
           {
             id,
-            model: AxAIOpenAIModel.GPT4OMini,
+            model: AxAIOpenAIModel.GPT6Luna,
             choices: [
               {
                 index: 0,
@@ -703,7 +700,7 @@ export const examples: readonly Example[] = [
           },
           {
             id,
-            model: AxAIOpenAIModel.GPT4OMini,
+            model: AxAIOpenAIModel.GPT6Luna,
             choices: [{ index: 0, delta: {}, finish_reason: 'stop' }],
             usage: { prompt_tokens: 4, completion_tokens: 2, total_tokens: 6 },
           },
@@ -724,11 +721,10 @@ export const examples: readonly Example[] = [
           { headers: { 'content-type': 'text/event-stream', 'x-request-id': requestId } },
         );
       };
-      const model = ai({
-        name: 'openai',
+      const model = new AxAIOpenAI({
         apiKey: 'isolated-fixture-not-a-credential',
         apiURL: 'https://fixture.invalid/v1',
-        config: { model: AxAIOpenAIModel.GPT4OMini, stream: false },
+        config: { model: AxAIOpenAIModel.GPT6Luna, reasoningEffort: 'none', stream: false },
         options: { fetch: transport },
       });
       const request = {
@@ -897,7 +893,7 @@ export const examples: readonly Example[] = [
         return new Response(
           JSON.stringify({
             id: responseId,
-            model: AxAIOpenAIModel.GPT4OMini,
+            model: AxAIOpenAIModel.GPT6Luna,
             choices: [
               {
                 index: 0,
@@ -913,11 +909,10 @@ export const examples: readonly Example[] = [
           { headers: { 'content-type': 'application/json', 'x-request-id': requestId } },
         );
       };
-      const model = ai({
-        name: 'openai',
+      const model = new AxAIOpenAI({
         apiKey: 'isolated-fixture-not-a-credential',
         apiURL: 'https://fixture.invalid/v1',
-        config: { model: AxAIOpenAIModel.GPT4OMini, stream: false },
+        config: { model: AxAIOpenAIModel.GPT6Luna, reasoningEffort: 'none', stream: false },
         options: { fetch: transport },
       });
       const worker = agent('task:string -> answer:string', {

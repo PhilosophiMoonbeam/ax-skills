@@ -13,7 +13,7 @@ Playbooks complement offline instruction/demo tuning via [global GEPA optimizati
 - `pb.applyTo(program)` defaults to the bound program. It injects `## Context Playbook` into the program description and always recomposes from the original base; repeated calls do not stack blocks.
 - Inspect `pb.render()` for markdown and `pb.getState()` for `{ playbook, artifact }`.
 - Persist plain JSON with `pb.toJSON()`; restore into a fresh production program with `playbook(program, opts).load(snapshot)`.
-- `teacherOptions` configures reflect/curate AI service calls. An `isExpensive` teacher (e.g. OpenAI `gpt-5.5-pro`) is rejected unless `teacherOptions: { useExpensiveModel: 'yes' }` is set. Generated Python, Java, C++, Go, and Rust packages enforce the same gate and accept `teacherOptions` in option maps.
+- `teacherOptions` configures reflect/curate AI service calls. A teacher marked `isExpensive` requires `teacherOptions: { useExpensiveModel: 'yes' }`. Generated Python, Java, C++, Go, and Rust packages enforce the same gate and accept `teacherOptions` in option maps.
 
 ### Offline evolution
 

@@ -10,6 +10,7 @@ import {
   type AxPlaybookSnapshot,
   agent,
   ax,
+  axModelInfoOpenAI,
   playbook,
 } from '@ax-llm/ax';
 import { type Example, type ExampleContext, options, scriptedAI } from './support.ts';
@@ -432,9 +433,15 @@ async function teacherPermission(ctx: ExampleContext) {
   let httpCalls = 0;
   // Isolated real provider transport: dummy credential is never transmitted.
   // AxBaseAI, not the mock service, owns the expensive-model permission check.
+  const model = Object.values(AxAIOpenAIModel).find((name) =>
+    axModelInfoOpenAI.some(
+      (entry) => entry.name === name && entry.isExpensive && !entry.deprecatedOn,
+    ),
+  );
+  assert.ok(model, 'Permission fixture requires a non-deprecated expensive model');
   const teacher = new AxAIOpenAI({
     apiKey: 'fixture-not-a-secret',
-    config: { model: AxAIOpenAIModel.GPT55Pro, stream: false },
+    config: { model, stream: false },
     options: {
       fetch: async (_url, init) => {
         httpCalls++;
@@ -483,7 +490,7 @@ async function teacherPermission(ctx: ExampleContext) {
             id: 'fixture-completion',
             object: 'chat.completion',
             created: 0,
-            model: 'gpt-5.5-pro',
+            model,
             choices: [{ index: 0, message: { role: 'assistant', content }, finish_reason: 'stop' }],
             usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
           }),

@@ -689,11 +689,10 @@ export const examples: readonly Example[] = [
       let cacheWrites = 0;
       let nodeEntries = 0;
       let httpCalls = 0;
-      const service = ai({
-        name: 'openai',
+      const service = new AxAIOpenAI({
         apiKey: 'isolated-fixture-not-a-credential',
         apiURL: 'https://fixture.invalid/v1',
-        config: { model: AxAIOpenAIModel.GPT4OMini, stream: false },
+        config: { model: AxAIOpenAIModel.GPT6Luna, stream: false },
         options: {
           usageContext: {
             feature: 'service-default',
@@ -704,7 +703,7 @@ export const examples: readonly Example[] = [
             assert.equal(String(url), 'https://fixture.invalid/v1/chat/completions');
             return Response.json({
               id: 'guarded-flow-completion',
-              model: AxAIOpenAIModel.GPT4OMini,
+              model: AxAIOpenAIModel.GPT6Luna,
               choices: [
                 {
                   index: 0,
@@ -1388,7 +1387,7 @@ flowchart TD
       const transport = (defaults: Partial<AxAIServiceOptions> = {}) =>
         new AxAIOpenAI({
           apiKey: 'offline-flow-hook-fixture',
-          config: { model: AxAIOpenAIModel.GPT4OMini, stream: false },
+          config: { model: AxAIOpenAIModel.GPT6Luna, stream: false },
           options: {
             ...defaults,
             fetch: async () => {
@@ -1397,7 +1396,7 @@ flowchart TD
                 id: 'flow-hook-completion',
                 object: 'chat.completion',
                 created: 0,
-                model: 'gpt-4o-mini',
+                model: AxAIOpenAIModel.GPT6Luna,
                 choices: [
                   {
                     index: 0,

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {
   AxAIAnthropicModel,
+  AxAIOpenAI,
   AxAIOpenAIModel,
   type AxChatRequest,
   type AxChatResponse,
@@ -620,10 +621,9 @@ export const examples: readonly Example[] = [
           ),
         /first-party Files API/i,
       );
-      const openai = ai({
-        name: 'openai',
+      const openai = new AxAIOpenAI({
         apiKey: 'fixture-only',
-        config: { model: AxAIOpenAIModel.GPT4OMini },
+        config: { model: AxAIOpenAIModel.GPT6Luna },
         options: { fetch: noTransport },
       });
       await assert.rejects(
@@ -690,10 +690,9 @@ export const examples: readonly Example[] = [
     async run(ctx) {
       let incompatibleCalls = 0;
       let nativeCalls = 0;
-      const openai = ai({
-        name: 'openai',
+      const openai = new AxAIOpenAI({
         apiKey: 'fixture-only',
-        config: { model: AxAIOpenAIModel.GPT4OMini },
+        config: { model: AxAIOpenAIModel.GPT6Luna },
         options: {
           fetch: async () => {
             incompatibleCalls++;

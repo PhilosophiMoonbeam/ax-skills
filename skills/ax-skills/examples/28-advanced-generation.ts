@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {
+  AxAIOpenAIModel,
   AxAIServiceAbortedError,
   type AxAIServiceOptions,
   type AxChatRequest,
@@ -226,12 +227,12 @@ export const examples: readonly Example[] = [
           models: [
             {
               key: 'fixture-fast',
-              model: 'gpt-5.4-mini',
+              model: AxAIOpenAIModel.GPT6Luna,
               description: 'Fast chat model for simple extraction',
             },
             {
               key: 'fixture-capable',
-              model: 'gpt-5.4',
+              model: AxAIOpenAIModel.GPT61Terra,
               description: 'Capable chat model for multi-step arithmetic',
             },
           ],

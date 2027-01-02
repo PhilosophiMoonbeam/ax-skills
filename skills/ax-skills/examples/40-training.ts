@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {
   type AxAgentReplyContract,
+  AxAIOpenAI,
   AxAIOpenAIModel,
   type AxEnvironmentPolicy,
   AxJSRuntime,
@@ -11,7 +12,6 @@ import {
   type AxStepServerAgent,
   type AxTurnRecord,
   agent,
-  ai,
   ax,
   environment,
   f,
@@ -74,16 +74,15 @@ export const examples: readonly Example[] = [
         });
 
       // The model always requests filing. Only the host's admission rule changes.
-      const model = ai({
-        name: 'openai',
+      const model = new AxAIOpenAI({
         apiKey: 'fixture-only',
         apiURL: 'https://fixture.invalid/v1',
-        config: { model: AxAIOpenAIModel.GPT4OMini, stream: false },
+        config: { model: AxAIOpenAIModel.GPT6Luna, stream: false },
         options: {
           fetch: async () =>
             Response.json({
               id: 'filing-request',
-              model: AxAIOpenAIModel.GPT4OMini,
+              model: AxAIOpenAIModel.GPT6Luna,
               choices: [
                 {
                   index: 0,

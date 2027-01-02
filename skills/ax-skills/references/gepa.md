@@ -63,12 +63,12 @@ import { ai, ax, optimize, AxAIOpenAIModel } from '@ax-llm/ax';
 const student = ai({
   name: 'openai',
   apiKey: process.env.OPENAI_APIKEY!,
-  config: { model: AxAIOpenAIModel.GPT56Luna },
+  config: { model: AxAIOpenAIModel.GPT6Luna },
 });
 const teacher = ai({
   name: 'openai',
   apiKey: process.env.OPENAI_APIKEY!,
-  config: { model: AxAIOpenAIModel.GPT56 },
+  config: { model: AxAIOpenAIModel.GPT61Terra },
 });
 const classifier = ax(
   'emailText:string -> priority:class "high, normal, low", rationale:string'
@@ -114,12 +114,12 @@ import { ai, flow, optimize, AxAIOpenAIModel } from '@ax-llm/ax';
 const student = ai({
   name: 'openai',
   apiKey: process.env.OPENAI_APIKEY!,
-  config: { model: AxAIOpenAIModel.GPT54Mini },
+  config: { model: AxAIOpenAIModel.GPT6Luna },
 });
 const teacher = ai({
   name: 'openai',
   apiKey: process.env.OPENAI_APIKEY!,
-  config: { model: AxAIOpenAIModel.GPT54 },
+  config: { model: AxAIOpenAIModel.GPT61Terra },
 });
 const wf = flow<{ emailText: string }>()
   .n('classifier', 'emailText:string -> priority:class "high, normal, low"')
@@ -196,7 +196,7 @@ const optimizer = new AxGEPA({
 
 `numTrials` counts reflection/evolution rounds. `minibatch` reduces per-round evaluation cost; `minibatchSize` sets examples per minibatch. `earlyStoppingTrials` stops repeated non-improvement; `minImprovementThreshold` rejects tiny gains. `seed` stabilizes sampling for demos/tests. The example also preserves `minibatchFullEvalSteps`, `sampleCount`, and `verbose`.
 
-`teacherOptions` supplies AI service options for GEPA feedback/proposals and global `optimize(...)` bootstrap demo runs. An `isExpensive` teacher (e.g. OpenAI `o3-pro` or `gpt-5.5-pro`) is rejected unless `teacherOptions: { useExpensiveModel: 'yes' }` is set.
+`teacherOptions` supplies AI service options for GEPA feedback/proposals and global `optimize(...)` bootstrap demo runs. A teacher marked `isExpensive` requires `teacherOptions: { useExpensiveModel: 'yes' }`.
 
 ## Artifacts and persistence
 

@@ -163,7 +163,7 @@ Provider capabilities determine applicable outputs and options. Typesafe/Jev, Op
 
 | Goal | Option | Example |
 | --- | --- | --- |
-| Model override | `model` | `{ model: 'gpt-5.4-mini' }` |
+| Model override | `model` | `{ model: 'gpt-6-luna' }` |
 | Temperature | `modelConfig.temperature` | `{ modelConfig: { temperature: 0.8 } }` |
 | Max tokens | `modelConfig.maxTokens` | `{ modelConfig: { maxTokens: 500 } }` |
 | Retry on failure | `maxRetries` | `{ maxRetries: 3 }` |

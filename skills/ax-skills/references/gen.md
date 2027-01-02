@@ -94,8 +94,8 @@ const result = await gen.forward(llm, {
 const result = await gen.forward(llm, { userMessage: 'Hello world' });
 const configuredResult = await gen.forward(llm, { userMessage: 'Hello world' }, {
   maxRetries: 5,
-  model: 'gpt-5.4-mini',
-  modelConfig: { temperature: 0.9, maxTokens: 1000 },
+  model: 'gpt-6-luna',
+  modelConfig: { maxTokens: 1000 },
   debug: true,
 });
 ```
