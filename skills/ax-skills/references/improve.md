@@ -17,8 +17,10 @@ From the skill root, run `bun run --no-env-file --cwd examples offline 24-agent-
 
 ## When to compare policies
 
-For prompt, model, or workflow changes that depend on model judgment, reuse existing evals. Compare the baseline and candidate on identical inputs and equivalent clean starting state, with the same verifier and permissions. Inspect failure cases as well as pass counts and reward; for a cost or latency fix, measure usage or time alongside correctness. Treat missing or incomplete measurements as inconclusive, not as zero cost or a quality win. Use validation to select a change and untouched test cases for the final comparison; see [paired evaluation](train.md#compare-policies-on-the-same-cases).
+For prompt, model, or workflow changes that depend on model judgment, reuse existing evals. If you need a [paired evaluation](train.md#compare-policies-on-the-same-cases), use `await env.compare({ baseline, candidate }, { split: 'validation', verifyPairs: true, diagnostics: true })`. Forward each policy's `runOptions`. Restore the same initial state and permissions in a fresh world per attempt; matching inputs, references and check names do not prove equivalent effects.
+
+Inspect `checkChanges` and failed seeds, not just pass counts or reward. Measure cost or latency alongside correctness; missing usage is not zero cost. For stochastic runs, repeat with `trials` and inspect `report.summary()` by trial. Reserve untouched test cases for the frozen choice: `compare` defaults to `test`. See [`40-training/paired-comparison`](../examples/40-training.ts).
 
 Use [GEPA](gepa.md) only when measurable model errors recur, the host policy is fixed, and existing examples and a verifier can tell better instructions or demonstrations from worse ones. A one-case regression, deterministic host bug, missing permission, or unverified outcome is not evidence that prompt optimization is needed.
 
-Further reading: [when to use GEPA](https://github.com/ax-llm/ax/blob/c9f89f9d/website/content-src/templates/agents-improve.md).
+Further reading: [fixing an agent and choosing when to optimize](https://github.com/ax-llm/ax/blob/25.6.19/website/content-src/templates/agents-improve.md).

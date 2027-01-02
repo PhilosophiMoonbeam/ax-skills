@@ -45,7 +45,7 @@ Providers without the requested batch audio capability throw `AxMediaNotSupporte
 
 `transcribe()` defaults to `gpt-transcribe` (`AxAIOpenAIModel.GPTTranscribe`) via multipart `/audio/transcriptions`. It supports `responseFormat: 'json'` (default) or `'text'`. Do not request `verbose_json` on this model.
 
-For TypeScript `speak()`, selection is based on the operation's request, not the service's default chat model:
+OpenAI `speak()` selects a transport from the speech request, not the default chat model. TypeScript and generated Python, Go, Java, Rust, and C++ clients use these rules:
 
 | `speak()` request | Model and transport | Output if `format` is omitted |
 |---|---|---|
@@ -54,7 +54,16 @@ For TypeScript `speak()`, selection is based on the operation's request, not the
 | Explicit `gpt-audio-1.5` | HTTP `/chat/completions` | MP3 |
 | Explicit legacy TTS model such as `gpt-4o-mini-tts` | HTTP `/audio/speech` | MP3 |
 
-For Realtime batch speech, provide a WebSocket constructor that can send authorization headers (`options.webSocket` when the runtime default cannot). Use `format: 'pcm16'` or `'pcm'` for raw mono 24 kHz samples instead of WAV. Realtime rejects other formats and limits `speed` to 0.25–1.5. The Chat Completions route conveys `speed` as a model instruction, not a numeric audio setting. Explicit models take precedence over implicit voice and format selection. Generated SDKs default to the HTTP `gpt-audio-1.5` route with MP3; do not infer the TypeScript WebSocket default there.
+Explicit models win. For raw mono 24 kHz PCM16, request `format: 'pcm16'` or `'pcm'`. Realtime accepts only WAV or raw PCM and `speed` from 0.25 to 1.5. Chat Completions conveys speed as an instruction. If WebSocket is unavailable, **select HTTP up front**: request MP3 without a model, or pin `gpt-audio-1.5` with `format: 'wav'`. The voice/format rules are not failover after a socket error. Avoid legacy TTS pins: [hosted shutdown](ai.md#model-catalog) is scheduled for 2027-01-06.
+
+Realtime speech is one cancellable batch operation, not an open chat session. The client uses the configured OpenAI base path plus `/realtime?model=…` over WS(S) with request headers and fresh credentials at the handshake. Require completion and nonempty audio; do not accept a disconnected or incomplete turn as a successful artifact.
+
+### WebSocket prerequisites
+
+- TypeScript OpenAI: use a constructor that supports authorization headers. Set `options.webSocket` (for example, the `ws` package in Node) if the runtime default cannot send them.
+- Generated clients, for both OpenAI Realtime speech and [Gemini Live sessions](#generated-sdk-boundary): Python `pip install 'axllm[realtime]'`; Rust `cargo add axllm --features realtime`; C++ CMake `-DAXLLM_ENABLE_REALTIME=ON`. Go 1.23+ pulls `github.com/coder/websocket`; Java uses the JDK WebSocket client.
+
+### Mistral Batch Speech
 
 Mistral's `speak()` defaults to `voxtral-mini-tts-2603` and sends the voice as `voice_id`.
 
@@ -207,7 +216,7 @@ type AxSpeechConfig = {
 
 ## OpenAI Defaults
 
-Use `axAIOpenAIAudioDefaultConfig()` for OpenAI request-based audio chat:
+`axAIOpenAIAudioDefaultConfig()` configures OpenAI audio **chat**, not batch speech. Its `gpt-audio-mini` default has a [hosted shutdown date](ai.md#model-catalog) of 2027-01-20. For a new deployment, evaluate an explicit `gpt-audio-1.5` override. Helper defaults:
 
 - model: `gpt-audio-mini`
 - output enabled
@@ -219,12 +228,12 @@ Use `axAIOpenAIAudioDefaultConfig()` for OpenAI request-based audio chat:
 - audio output formats: `wav`, `mp3`, `flac`, `opus`, `aac`, `pcm16`
 
 ```typescript
-import { ai, axAIOpenAIAudioDefaultConfig } from '@ax-llm/ax';
+import { ai, AxAIOpenAIModel, axAIOpenAIAudioDefaultConfig } from '@ax-llm/ax';
 
 const openai = ai({
   name: 'openai',
   apiKey: process.env.OPENAI_APIKEY!,
-  config: axAIOpenAIAudioDefaultConfig(),
+  config: { ...axAIOpenAIAudioDefaultConfig(), model: AxAIOpenAIModel.GPTAudio15 },
 });
 
 const res = await openai.chat({
@@ -244,7 +253,7 @@ console.log(res.results[0]?.content);
 console.log(res.results[0]?.audio?.data);
 ```
 
-Use `axAIOpenAIRealtimeDefaultConfig()` for OpenAI realtime speech-to-speech. `gpt-realtime-2.1` and `gpt-realtime-2.1-mini` are reasoning options on the same Realtime endpoint:
+`axAIOpenAIRealtimeDefaultConfig()` configures one-turn speech-to-speech chat. Its `gpt-realtime-2` default has a hosted shutdown date of 2027-06-01. `gpt-realtime-2.1` and `gpt-realtime-2.1-mini` are reasoning options on the same Realtime endpoint. Helper defaults:
 
 - model: `gpt-realtime-2`
 - output enabled
@@ -264,12 +273,12 @@ Realtime models use a one-turn WebSocket call under `.chat()`. In Node, pass a W
 
 ```typescript
 import WebSocket from 'ws';
-import { ai, axAIOpenAIRealtimeDefaultConfig } from '@ax-llm/ax';
+import { ai, AxAIOpenAIModel, axAIOpenAIRealtimeDefaultConfig } from '@ax-llm/ax';
 
 const openai = ai({
   name: 'openai',
   apiKey: process.env.OPENAI_APIKEY!,
-  config: axAIOpenAIRealtimeDefaultConfig(),
+  config: { ...axAIOpenAIRealtimeDefaultConfig(), model: AxAIOpenAIModel.GPTRealtime21Mini },
 });
 
 const stream = await openai.chat(
@@ -347,15 +356,15 @@ For audio returned by a function in GenerateContent, see [Gemini multimodal tool
 
 ## Persistent Gemini Live Sessions
 
-In TypeScript `@ax-llm/ax` 25.6.16, the Gemini Developer API (not Vertex AI) exposes these separate routes:
+Choose the Gemini Developer API, not Vertex AI. The TypeScript routes are:
 
 | Model | Choose it for | Setup and text |
 |---|---|---|
 | `gemini-live-1` (`GeminiLive1`) | Persistent `openRealtimeSession()`, or a separate one-turn `.chat()` with audio output enabled | Session `thinkingLevel` accepts `minimal`, `low`, `medium`, or `high`. Use `sendText()` for discrete text during the session. |
 | `gemini-live-duplex-1` (`GeminiLiveDuplex1`) | Continuous input and output on `openRealtimeSession()` only; `.chat()` rejects it | Text is setup-only: `systemInstruction` sets behavior and `initialContext` is silent input. `sendText()` rejects; if setting `thinkingLevel`, use `low`, `medium`, or `high`, not `minimal`. |
-| `gemini-3.8-live` / `gemini-3.8-live-extended-thinking` | Unchanged one-turn `.chat()` with native audio; not accepted by `openRealtimeSession()` | The [3.8 defaults and thinking rules](#gemini-live-defaults) still apply. |
+| `gemini-3.8-live` / `gemini-3.8-live-extended-thinking` | One-turn `.chat()` with native audio; not accepted by `openRealtimeSession()` | See [3.8 defaults and thinking rules](#gemini-live-defaults). |
 
-The persistent API accepts `systemInstruction`, `initialContext`, `thinkingLevel`, `voice`, `language`, and `functions` when provisioning. Unlike `sendText()`, `initialContext` does not request an immediate response. Select the model explicitly or configure it on the client; the existing audio default helper still selects 3.8. See the [tagged implementation](https://github.com/ax-llm/ax/blob/25.6.16/src/ax/ai/google-gemini/realtime.ts) and [transport tests](https://github.com/ax-llm/ax/blob/25.6.16/src/ax/ai/google-gemini/realtime.test.ts).
+Provision with `systemInstruction`, `initialContext`, `thinkingLevel`, `voice`, `language`, and `functions` as needed. Unlike `sendText()`, `initialContext` does not request an immediate response. Select the model explicitly or configure it on the client; the audio helper defaults to 3.8. See [generated SDKs](#generated-sdk-boundary) for the WebSocket API outside TypeScript.
 
 ### WebSocket input and events
 
@@ -412,9 +421,12 @@ WebRTC uses native media tracks for media and an event data channel for interact
 
 ### Generated SDK boundary
 
-[Upstream #1067](https://github.com/ax-llm/ax/blob/24d3c29c/docs/AUDIO.md#generated-packages) adds persistent Gemini Live 1 and Live Duplex 1 **WebSocket** sessions to generated Python, Go, Java, Rust, and C++ source newer than the 25.6.16 tag. Use `open_realtime_session` / `next_event` in Python, Rust, and C++; `OpenRealtimeSession` / `NextEvent` in Go; and `openRealtimeSession` / `nextEvent` in Java. These sessions support scoped credentials, PCM audio, JPEG frames, tool results, normalized events, and graceful completion. Live 1 accepts text during a session; Duplex accepts setup text and Ax sends silence between audio inputs. There is no generated WebRTC session; use the TypeScript browser API above for native media tracks.
+Python, Rust, and C++ use `open_realtime_session` / `next_event`; Go uses `OpenRealtimeSession` / `NextEvent`; Java uses `openRealtimeSession` / `nextEvent`. These are [WebSocket](#websocket-prerequisites) sessions, not browser WebRTC. Live 1 also supports one-turn audio chat; Duplex requires Live Interactions. Neither changes the Gemini 3.8 Live preset.
 
-TypeScript uses `systemInstruction`, `initialContext`, `thinkingLevel`, `interactionId`, and `authToken`. The generated session config and credential maps use `system_instruction`, `initial_context`, `thinking_level`, `interaction_id`, and `auth_token`, regardless of method naming. These fields differ from the [Interactions wire format](https://github.com/ax-llm/ax/blob/24d3c29c/ir/conformance/axai/gemini-live-1-persistent-interaction.json): provisioning maps initial context to `input` with `input_mode: 'silent'` and places `thinking_level` in `generation_config`. The persistent connection sends `event_type: 'interaction.connect'` with the interaction `id`; it does not use the one-turn `BidiGenerateContent` protocol.
+- Provision with the Gemini Developer API or supply saved scoped credentials. Config and credential maps use `system_instruction`, `initial_context`, `thinking_level`, `interaction_id`, and `auth_token` regardless of method naming. Ax maps initial context to silent `input` and sends `interaction.connect` with the interaction ID, not a one-turn `BidiGenerateContent` request.
+- Keep one event reader active while sending base64 16 kHz mono PCM16, JPEG frames, or asynchronous tool results. Live 1 accepts interleaved text. Duplex accepts setup text only, uses low/medium/high thinking, and sends idle silence between microphone frames.
+- Consume audio, transcript, tool, usage, and status events. For Live 1, count `token_delta` when present rather than adding cumulative totals. On `reconnect`, reattach with saved credentials after disconnect; token totals can restart. Reconcile cumulative Duplex duration by interaction ID.
+- Complete gracefully to drain through terminal acknowledgement and final usage. Close or leave the resource scope to detach; do not count cancellation or disconnect as completion.
 
 ## Grok Voice Defaults
 
@@ -518,7 +530,7 @@ Use `.chat()` audio when the response itself is a conversational audio turn. Do 
 ## Selected executable examples
 
 - [Batch audio and structured artifacts](../examples/21-audio.ts): `batch-openai-speech-selection`, `batch-provider-boundaries`, `batch-openai` (explicit legacy models), `batch-meta`, `scripted-signature`, and `conversation-contract`.
-- [Realtime turns and sessions](../examples/22-audio-live.ts): `gemini-binary-live-turn` contrasts the unchanged 3.8 turn with persistent Live 1 and Duplex; `grok-voice-turn` covers the separate Grok transport.
+- [Realtime turns and sessions](../examples/22-audio-live.ts): `gemini-binary-live-turn` contrasts the 3.8 turn with persistent Live 1 and Duplex; `grok-voice-turn` covers the separate Grok transport.
 - [Streaming and Meta captions](../examples/31-audio-streams.ts): `openai-http-deltas`, `meta-caption-revisions`, `meta-delta-partials`, `meta-cancel-upload`, and `meta-errors-and-encoding`.
 
 These offline cases use deterministic provider transport fixtures. They demonstrate SDK request mapping, parsing, and lifecycle behavior, not recognition, synthesis quality, or live model entitlement.

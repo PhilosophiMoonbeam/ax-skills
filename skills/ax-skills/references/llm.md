@@ -1,6 +1,6 @@
 # Ax Library Quick Reference
 
-Ax (`@ax-llm/ax`) is a TypeScript library for typed LLM signatures, streaming and multiple providers. This quick reference covers the Ax 25.6.16 factories and forward contracts.
+Use `@ax-llm/ax` **25.6.19** for typed signatures, streaming and multi-provider execution in TypeScript.
 
 Companion guidance: [AI providers](ai.md) covers providers, routing, and adaptive balancing; [Typesafe/Jev](typesafe.md) covers focused semantic judgments, host-owned policy, criteria and native scoring; [signatures](signature.md) covers signatures and types; [generators](gen.md) covers generator behavior. For agents, select [core agents/tools](agent.md), [runtime/RLM/delegation](agent-rlm.md), [callbacks/logs/usage](agent-observability.md), [recall/dynamic skills](agent-memory-skills.md), or [tuning/evaluation](agent-optimize.md). See [flows](flow.md) for workflows and [GEPA](gepa.md) for top-level `optimize(...)` and Pareto optimization.
 
@@ -72,9 +72,16 @@ The tax region uses a string validator because `z.enum(...)` maps to output-only
 ```typescript
 const result = await gen.forward(llm, { question: 'What is 2+2?' });
 
+let version = -1;
+let answer = '';
 for await (const chunk of gen.streamingForward(llm, { question: 'Tell a story' })) {
-  if (chunk.delta.answer) process.stdout.write(chunk.delta.answer);
+  if (version !== chunk.version) {
+    version = chunk.version;
+    answer = '';
+  }
+  if (chunk.index === 0) answer += chunk.delta.answer ?? '';
 }
+console.log(answer);
 ```
 
 Programs use `forward(ai, values, options?)` and `streamingForward(ai, values, options?)`. For AI service type `T`, use forward-option types, not constructor options:
@@ -87,6 +94,8 @@ Programs use `forward(ai, values, options?)` and `streamingForward(ai, values, o
 
 `forward()` returns `Promise<OUT>`; `streamingForward()` returns `AxGenStreamingOut<OUT>` with `{ version, index, delta }` chunks. Agent inputs can include a per-run `memories` array. `AxAgentOptions<IN>` constructs an agent; it is not a forward-call option type.
 
+The example keeps one string sample. For multiple samples, merge by `index` and reset all samples on a new `version`. Replace previews in place; an append-only sink cannot retract a rejected draft. [Raw `chat()`](ai.md#chat) returns provider responses or a stream, not AxGen field deltas.
+
 - `AxGen` exposes `setExamples(...)`, `addAssert(...)`, `addStreamingAssert(...)`, `addFieldProcessor(...)`, `addStreamingFieldProcessor(...)`, and `stop()`. See [generator callback contracts](gen.md).
 - `AxAgent.getFunction()` exposes a child-agent tool and requires `agentIdentity` at construction. See [agents](agent.md).
 - Give `AxFlow` a [public signature](flow.md#public-contract) for typed, validated input/output. `.execute(...)` maps node inputs; `.returns(...)` selects public outputs. Raw `.toFunction()` exposes every declared public input, including trusted ones; use a narrower host tool wrapper.
@@ -97,19 +106,22 @@ Load only the owning section for the task, then select its module through the [e
 
 | Need | Owning section and example |
 | --- | --- |
+| Diagnose transport versus output failures | [Chat Completions SSE errors](ai.md#openai-chat-completions-stream-errors) for first-frame retry; [AxGen versions](gen.md#streaming-output-and-replacement-versions) for divergent retries or split JSON escapes. See `04-providers/openai-stream-error-frames`, `02-generation/infrastructure-stream-retry`, `03-tools-streaming/code-and-json-deltas`. |
 | Preserve text accompanying streamed tool calls in later model history | [Generator streaming](gen.md#streaming-output-and-replacement-versions); `03-tools-streaming/mixed-tool-text-history`. |
 | Configure the exact Gemini 4, Baseten or Vertex deployment | [Gemini 4](ai.md#gemini-4), [Baseten model APIs](ai.md#baseten-model-apis), [Vertex AI locations](ai.md#vertex-ai-locations); `04-providers`. |
-| Route a decision, then validate a changed execution plan | [Flow decision routing](flow.md#dynamic-ai-context-multi-model) and [execution search](flow.md#execution-search); `16-flow/mermaid-guarded-decision` exercises guarded routing, not deployment. |
+| Route and monitor a Flow | [Decision routing](flow.md#dynamic-ai-context-multi-model) and [progress and run reports](flow.md#progress-and-run-reports); `16-flow/mermaid-guarded-decision` exercises guarded routing, not deployment. |
+| Rank measured scores or search assignments | `axSelectExecution` ranks existing scores; `optimize(program, options)` evaluates [Flow](flow.md#execution-search) or [agent plans](agent-optimize.md#execution-search). Neither deploys one. See `24-agent-optimize/execution-receipt-gate`. |
 | Use an extra decision service in an agent | [Optional context selection](agent-memory-skills.md#optional-context-selection) for discovery context; [answer verification](agent.md#answer-verification) for release checks. These are separate from responder configuration. |
 | Group independent native judgments | [Batch decision helpers](typesafe.md#batch-decision-helpers). |
-| Evaluate repeatable training tasks | [Seeded environments](train.md#seeded-environments); `40-training`. |
+| Fix an existing program or compare policies | Start with a [focused regression](improve.md). Use [paired validation and trials](train.md#compare-policies-on-the-same-cases) for model-dependent changes; `40-training/paired-comparison`. |
+| Optimize instructions and demos | [GEPA](gepa.md) via `optimize(program, examples, metric, options)` or [agent targets](agent-optimize.md) via `agent.optimize(...)`. [Weight training](train.md) is separate. |
 | Supply citable documents, reject incompatible native JSON, retain request-local source/passage associations | [Anthropic document citations](ai.md#anthropic-document-citations), then [normalized logs/usage](gen.md#normalized-chat-logs-and-usage) only for generation accounting; `37-document-citations`. Native citation provenance records attribution, not answer truth. |
 | Distinguish repeated object references from real ancestor cycles | [Shared-reference serialization](agent-rlm.md#shared-references-are-not-cycles); `32-executor-context/shared-reference-serialization`. |
 | Read command output or logs from a Docker session | [Docker session output](#docker-session-output); `41-docker-session/framed-output`. |
 
 ## Supported packages
 
-Install `@ax-llm/ax@25.6.16`. If needed, pin `@ax-llm/ax-tools@25.6.16` and `@ax-llm/ax-ai-sdk-provider@25.6.16` to match. The [Vercel AI SDK adapter](ai.md#vercel-ai-sdk-integration) and `ai` require Node.js >=22 on Node. The npm `gitHead` matches the [25.6.16 tag](https://github.com/ax-llm/ax/tree/25.6.16) at `ffc7f93d7df7a735248c75d21be7a391126f854f`. The separate Python release is [PyPI `axllm==25.6.16`](https://pypi.org/project/axllm/25.6.16/).
+Install `@ax-llm/ax@25.6.19`. Pin optional `@ax-llm/ax-tools@25.6.19` and `@ax-llm/ax-ai-sdk-provider@25.6.19` to match. The [Vercel AI SDK adapter](ai.md#vercel-ai-sdk-integration) and `ai` require Node.js >=22 on Node. The npm `gitHead` matches the [25.6.19 tag](https://github.com/ax-llm/ax/tree/25.6.19) at `b84348d86765ca2e2b1caa25d5a4e11e3e4ded7d`. Python ships separately as [PyPI `axllm==25.6.19`](https://pypi.org/project/axllm/25.6.19/).
 
 ## Generated-language bindings
 
@@ -117,18 +129,22 @@ Python, Go, Java, Rust, and C++ expose generated Ax bindings. Check the exact ta
 
 | Task | Read |
 | --- | --- |
-| Choose a provider profile, default model, or retry policy | [OpenAI defaults and presets](ai.md#openai-defaults-and-presets); [generated cancellation](ai.md#generated-runtime-cancellation); [MCP transport retries](mcp.md#transports-and-protocol-eras) |
+| Pin a model | [OpenAI defaults and presets](ai.md#openai-defaults-and-presets); [model catalog](ai.md#model-catalog). Hosted OpenAI shutdown metadata is not a capability flag, an automatic remap or a retirement date for Azure or Bedrock. |
+| Handle stream errors and cancellation | [Chat Completions errors](ai.md#openai-chat-completions-stream-errors), [AxGen replay and replacement](gen.md#streaming-output-and-replacement-versions), [generated cancellation](ai.md#generated-runtime-cancellation). Use the binding’s error payload, not a TypeScript property path. [MCP retries](mcp.md#transports-and-protocol-eras) are separate. |
+| Validate field patterns and tool arguments | [Fluent validation](signature.md#fluent-creators-modifiers-validation-and-caching) and [tool dispatch](gen.md#tool-argument-validation-and-dispatch). Exercise Unicode property escapes on the target runtime; schema acceptance does not authorize a call. |
 | Configure agent context, discovery, and recovery | [Agent authoring options](agent.md#agent-authoring-option-boundaries); [discovery](agent.md#discovery-mode); [memory and skills](agent-memory-skills.md) |
 | Check runtime boundaries and recover from truncation | [Generated runtime scope](agent-rlm.md#generated-runtime-scope); [cutoff versus replay truncation](agent-rlm.md#actor-output-cutoff-versus-runtime-replay-truncation) |
 | Install execution admission or record model calls | [Global execution guard](agent-observability.md#global-execution-guard); [stage identity](agent-observability.md#stage-identity) and [turn records](agent-observability.md#turn-records) |
+| Select or bind a plan | [Flow search](flow.md#execution-search) and [agent stages](agent-optimize.md#execution-search). For per-call `nodeModels`, bind model names or router keys in generated SDKs, service objects in TypeScript. Preserve fixed assignments. |
+| Compare policies across repeated trials | [Verified pairs and native report APIs](train.md#compare-policies-on-the-same-cases). Preserve baseline order and request validation explicitly. Use `compare_report` in Python, Rust and C++, `CompareReport` in Go, `compareReport` in Java; TypeScript uses `compare` and `report.summary()`. |
 | Port stage instructions or training workflows | [Stage-specific actor components](agent-optimize.md#stage-specific-actor-components); [generated-language training skills](train.md#generated-language-training-skills) |
 | Map events or host a generated event worker | [Array path mapping](event-runtime.md#array-path-mapping); [generated event runtimes](event-runtime.md#generated-event-runtimes) |
 
-For OpenAI credentials, set `OPENAI_API_KEY` and omit the explicit key: use `ai("openai", json!({}))?` in [Rust](https://github.com/ax-llm/ax/blob/25.6.6/website/content-src/languages/rust.json) and `axllm::ai("openai")` in [C++](https://github.com/ax-llm/ax/blob/25.6.6/website/content-src/languages/cpp.json). The [Rust binding](https://github.com/ax-llm/ax/blob/25.6.6/packages/rust/src/lib.rs) also accepts `OPENAI_APIKEY`.
+For OpenAI credentials, set `OPENAI_API_KEY` and omit the explicit key: use `ai("openai", json!({}))?` in [Rust](https://github.com/ax-llm/ax/blob/25.6.19/website/content-src/languages/rust.json) and `axllm::ai("openai")` in [C++](https://github.com/ax-llm/ax/blob/25.6.19/website/content-src/languages/cpp.json). The [Rust binding](https://github.com/ax-llm/ax/blob/25.6.19/packages/rust/src/lib.rs) also accepts `OPENAI_APIKEY`.
 
-For embedded JavaScript, the optional Python [`runtime-quickjs` extra](https://github.com/ax-llm/ax/blob/25.6.6/packages/python/pyproject.toml) uses Wasmtime; the optional [Java QuickJS profile](https://github.com/ax-llm/ax/blob/25.6.6/packages/java/examples/runtime_profiles/README.md) uses Chicory. Do not infer embedded engine or rejection-handling parity for arbitrary runtimes.
+For embedded JavaScript, the optional Python [`runtime-quickjs` extra](https://github.com/ax-llm/ax/blob/25.6.19/packages/python/pyproject.toml) uses Wasmtime; the optional [Java QuickJS profile](https://github.com/ax-llm/ax/blob/25.6.19/packages/java/examples/runtime_profiles/README.md) uses Chicory. Do not infer embedded engine or rejection-handling parity for arbitrary runtimes.
 
-A custom [Java `AiClient`](https://github.com/ax-llm/ax/blob/25.6.6/packages/java/dev/axllm/ax/AiClient.java) can consume per-call stream options by overriding `openStream(request, options, cancellation)`; the default overload delegates without the options.
+A custom [Java `AiClient`](https://github.com/ax-llm/ax/blob/25.6.19/packages/java/dev/axllm/ax/AiClient.java) can consume per-call stream options by overriding `openStream(request, options, cancellation)`; the default overload delegates without the options.
 
 ## Docker session output
 
@@ -139,7 +155,7 @@ Import `AxDockerSession` from core `@ax-llm/ax`. Python, Go, Java, Rust, and C++
 - `stopContainers(...)` checks the Docker list response's string `State === 'running'`; inspection responses use `State.Status`. Use an explicit, approved daemon endpoint and scope stop/remove operations to tags you own: omitting `tag` targets every listed container.
 - `pullImage(...)` rejects in-band `error` or `errorDetail` records in Docker's NDJSON progress response even when HTTP succeeds. When `createContainer(...)` pulls the image, it awaits the pull, so a rejected pull prevents the create request.
 
-See the [Docker session implementation](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/funcs/docker.ts) and [`41-docker-session/framed-output`](../examples/41-docker-session.ts). The fixture exercises output decoding over loopback HTTP without a Docker daemon or shell execution; it does not establish daemon reachability or permissions.
+See the [Docker session implementation](https://github.com/ax-llm/ax/blob/25.6.19/src/ax/funcs/docker.ts) and [`41-docker-session/framed-output`](../examples/41-docker-session.ts). The fixture exercises output decoding over loopback HTTP without a Docker daemon or shell execution; it does not establish daemon reachability or permissions.
 
 ## Forward Options
 
@@ -151,7 +167,7 @@ Provider capabilities determine applicable outputs and options. Typesafe/Jev, Op
 | Temperature | `modelConfig.temperature` | `{ modelConfig: { temperature: 0.8 } }` |
 | Max tokens | `modelConfig.maxTokens` | `{ modelConfig: { maxTokens: 500 } }` |
 | Retry on failure | `maxRetries` | `{ maxRetries: 3 }` |
-| Max agent steps | `maxSteps` | `{ maxSteps: 10 }` |
+| Generator step limit | `maxSteps` | `{ maxSteps: 10 }` |
 | Fail fast | `fastFail` | `{ fastFail: true }` |
 | Thinking budget | `thinkingTokenBudget` | `{ thinkingTokenBudget: 'medium' }` |
 | Show thoughts | `showThoughts` | `{ showThoughts: true }` |
@@ -371,10 +387,4 @@ Select [`18-event-resume/owned-pause-resume`](../examples/18-event-resume.ts) fo
 
 ## Resources
 
-Prefer the bundled [examples index](../examples/INDEX.md) for version-pinned runnable cases and their evidence. These upstream quickstart routes are tagged source, not local execution evidence:
-
-- [Standard Schema (Zod)](https://github.com/ax-llm/ax/blob/25.6.6/src/examples/standard-schema.ts): Zod with `f()` and `fn()`.
-- [Chat Log](https://github.com/ax-llm/ax/blob/25.6.6/src/examples/chat-log.ts): conversation history and multi-step tool calls.
-- [Marketing](https://github.com/ax-llm/ax/blob/25.6.6/src/examples/marketing.ts): product use case.
-- [MCP Integration](https://github.com/ax-llm/ax/blob/25.6.6/src/examples/mcp-client-memory.ts): MCP integration.
-- [Typesafe/Jev](typesafe.md): native decisions, provider contracts, and examples.
+Use the bundled [examples index](../examples/INDEX.md) for setup and exact case IDs. Start with [generation](../examples/02-generation.ts), [Zod and tools](../examples/03-tools-streaming.ts), [native MCP](../examples/19-mcp.ts) or [decision patterns](../examples/39-decision-patterns.ts). Scripted fixtures exercise SDK contracts, not provider acceptance.

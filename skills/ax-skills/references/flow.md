@@ -1,6 +1,6 @@
 # AxFlow workflows, DAGs, and execution contracts
 
-Use `flow()` and `AxFlow` for workflows, DAG orchestration, parallel execution, conditional routing, and array/map-reduce processing. Source API snapshot: **25.6.16**. Prefer short, copyable patterns; provide tutorial prose only when requested. Provider setup belongs in [AI services](ai.md); generic generation in [Generators](gen.md); event ingestion, persistence, and safe routing in [Event runtime](event-runtime.md).
+Use `flow()` and `AxFlow` for typed workflows, parallel execution, conditional routing and list processing. Examples use `@ax-llm/ax` **25.6.19** (TypeScript). For Python, Go, Java, C++ and Rust, see [Generated Flow SDKs](#generated-flow-sdks). See also [AI services](ai.md), [Generators](gen.md) and [Event runtime](event-runtime.md).
 
 ## Builder rules and boundaries
 
@@ -791,23 +791,41 @@ flowchart TD
 - **Compare named services at one path.** `axCompareFlowModels(wf, { ai, path, candidates, examples, score, price, accept })` runs each named service on held-out `{ id, input, label }` cases at a path like `root/triage`. Return `correct` and `resolved` from `score(output, label, report)`; add task metrics such as `missedIncident` as needed. Provide actual usage prices and hard coverage/quality limits in `accept`. Pins take precedence; no observed candidate execution at the path rejects. Results sort eligible first, then cost per resolution and p95 latency. Nothing is deployed.
 - **Search and validate before applying.** `optimize(wf, { ai, revision, models, decisionModels, examples, validationExamples, metric, objective, constraints, budget, replaySafe: true })` tries named assignments and supported strategies. Use disjoint selection and held-out `{ input, expected? }` sets and a 0–1 `metric(prediction, example, reports)`. Set `constraints.minQuality`; optionally limit regression, latency and cost. Minimize mean `'tokens'`, mean `'cost'` (supply `price(report)`), or p95 `'latency'`. `budget.maxEvaluations` counts program executions, including baseline, held-out runs and escalation, not model calls. For already measured scores, `axSelectExecution` filters on matched coverage and constraints; a negative `index` keeps the original.
 - **Isolate effects and constrain paths.** Use pure fixtures, simulated sinks or resettable/read-only tools before declaring `replaySafe: true`; provide `createProgram(input)` for fresh stateful evaluation instances. Restrict candidates with `paths` and require mandatory operations with `constraints.requiredPaths`. Pins remain fixed; inspect actually observed paths. Optional `rewrites: { fuse, split, omitOptional }` are for supported signature-defined generator chains with a public signature, `executeFields` wiring and `returnsNode`. Name only optional inputs for omission; keep opaque callbacks, tools and required effects outside rewrites.
-- **Route before, verify before release.** Numeric `features(input)` can fit a threshold router; missing or out-of-range feature values use the plan's default strategy. With one optional `decisionModel`, `routing: { path, query, when, minProbability }` evaluates criteria keyed by allowed model names; the unique highest-probability passing match wins, ties and no match retain the original. `verification: { evidence, checks, minProbability, onFailure: 'reject' }` requires every check to pass. For safely repeatable work only, `onFailure: 'escalate', replaySafe: true` allows one retry on the original, which must also pass verification. `escalation: { replaySafe: true, accept }` provides a deterministic draft acceptance gate with one original run on rejection. Operational errors propagate. Guarded streams buffer rejected drafts; checks supplement, not replace, deterministic validation and permissions.
+- **Route before execution.** Numeric `features(input)` can fit a threshold router; missing or out-of-range values use the original. With one `decisionModel`, `routing: { path, query, when, minProbability }` asks trusted questions keyed by allowed model names about `query(input)`. Only answered positives compete; a unique highest probability wins. A tie for first or no match keeps the original. This chooses a model for one unpinned path, not a branch or permission.
+- **Check before release.** `verification: { evidence, checks, minProbability, onFailure: 'reject' }` requires every [check](typesafe.md#batch-decision-helpers) on `evidence(input, output)` to pass. For repeatable work only, `onFailure: 'escalate', replaySafe: true` allows one run of the original, subject to the same verification. A separate `escalation: { replaySafe: true, accept }` tests the candidate deterministically before verification and falls back to the original on rejection. Operational errors propagate. Verification, a guarded candidate or required paths produce one final stream update on success. No check rolls back earlier effects.
 - **Deploy a versioned artifact, not a mutation.** Inspect trials, held-out scores and `validationReason`; only `status: 'recommended'` supplies a plan. Save the versioned JSON separately from credentials and evaluation data, then call `axApplyExecutionPlan(wf, plan, bindings)` with the matching revision, named services and configured features/guards. Bump the revision when opaque code, tools, model bindings or guards change. The wrapper leaves the original untouched; use the original or the previous compatible artifact to roll back.
+
+## Generated Flow SDKs
+
+Python, Go, Java, C++ and Rust expose these AxIR contracts. Use the target SDK's names and callback signatures, not the TypeScript builder syntax.
+
+- **Public data.** Declare a signature. Core projects nested objects to declared fields and validates inputs, outputs and cached results. Pass the generator to the step; bind named inputs to state paths. Use explicit carry bindings for values that must reach the next loop iteration.
+- **Lists.** Specify a collection path, an opaque item ID field and item-relative input paths such as `body` or `meta.title`. Core validates all IDs before invoking the node. Results are `{ id, output }` pairs in input order, even with bounded concurrency. Progress paths include the escaped ID; escaping does not redact it.
+- **Progress and delivery.** Read the run report for run ID, status, duration, progress events and usage. Owned workers deliver progress in plan order when the group joins, not necessarily in wall-clock order. Bind the final generator with `returnsNode` for field deltas; a general return projection emits one completed result.
+- **Isolation.** Each AxGen invocation owns its conversation and traces, even in serial execution. The retained generator supplies the current configuration. Changing instructions, examples or demos invalidates its result and enclosing Flow results, including nested flows. Do not share cache keys across SDKs.
+- **Parallel work.** Built-in clients and programs support owned workers. If a custom client or program lacks a worker factory, the entire group runs serially (`flow_parallel_fallback`). Each worker owns its client, program, pending calls, control path and cancellation scope. A failure preserves completed state, cancels active siblings and identifies unresolved work. Late results cannot change the run; neither failure nor disconnect replays work. Reconcile effects separately.
+- **Policy replay.** Apply a synchronous rule to copies of recorded inputs to compare routes, not outcomes. To compare models, run explicit candidates on held-out cases with host scoring, pricing and acceptance rules. Candidate evaluation bypasses the application result cache.
+
+### Generated execution search
+
+Use the [execution search](#execution-search) evaluation design: isolated replay-safe runs, disjoint search and validation sets, a 0–1 metric, named models, a revision and a budget counting executions, not model calls. Include baseline, validation, escalation and decision-service costs. For [agent plans](agent-optimize.md#generated-agent-plans), start from the agent's execution flow.
+
+| SDK | Search entry point |
+| --- | --- |
+| Python, Java | `optimize(program, options)` with `ai` in options |
+| Go | `OptimizeExecution(ctx, program, client, options)` |
+| C++ | `optimize_execution(program, client, options)` |
+| Rust | `optimize_execution(&mut flow, &mut client, options, metric, price, callbacks)` |
+
+- For one call, bind absolute paths in `nodeModels` to model names or router keys, not TypeScript service objects. Explicit models take precedence over `nodeDecisionModels` for compatible generators. Search respects pins and `constraints.requiredPaths`; explicitly allow only supported declarative rewrites (fuse, split, omit optional inputs). A fitted numeric router falls back to the original outside its training range.
+- Bind `decisionModel` locally for routing or verification. Ask `when` questions together on `query(input)` for one path; ties, refusals or no passing match retain the original. Verify only selected evidence (`evidence({input, output})` in Core notation). Both thresholds default to `0.5`. Reject unless all checks pass, or permit one replay-safe escalation to the original and verify it too. Guarded streams deliver only the accepted result.
+- Save only a `recommended` plan. Pass its JSON as `executionPlan` to forward or streaming forward with local `executionBindings` for the matching revision, named models, decision service, callbacks and guards. The plan fingerprints criteria and thresholds; Ax checks graph, signature, revision, paths and bindings on use. Change the revision for opaque behavior changes. Do not assume TypeScript artifacts or application wrappers transfer.
 
 ## Examples
 
 Local executable contracts: [`16-flow`](../examples/16-flow.ts), cases `typesafe-rubric-score`, `serial-contracts`, `node-turn-contracts`, `branch-boundaries`, `parallel-merge`, `map-reduce`, `async-parallel-map`, `bounded-state-loops`, `program-cache`, `execution-guard-before-cache`, `automatic-session-control`, `mermaid-roundtrip`, `mermaid-guarded-decision`, `automatic-planning`, and `opentelemetry-lifecycle`.
 
-Fetch these for full working code:
-
-- [Flow](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/ax-flow.ts) — complete flow usage
-- [Mermaid Flow](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/ax-flow-mermaid.ts) — author/serialize a flow as a mermaid diagram
-- [Auto-Parallel](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/ax-flow-auto-parallel.ts) — auto-parallelization
-- [Async Map](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/ax-flow-async-map.ts) — async map transforms
-- [Enhanced Demo](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/ax-flow-enhanced-demo.ts) — instance-based nodes
-- [Flow as Function](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/ax-flow-to-function.ts) — flow as callable function
-- [Fluent Builder](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/fluent-flow-example.ts) — fluent builder pattern
-- [Adaptive Provider Balancing](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/typescript/generation/adaptive-balancer.ts) — cost, deadline, reliability, and failover routing
+For measured selection with an effect gate, see [`24-agent-optimize/execution-receipt-gate`](../examples/24-agent-optimize.ts). For service balancing rather than workflow search, see [AI services](ai.md).
 
 ## Event-Triggered Flows
 
@@ -856,18 +874,4 @@ Runnable TypeScript examples under `src/examples/typescript/flows/`:
 
 Deterministic coverage lives in `src/ax/flow/flow.sessions.test.ts`, including both automatic and explicit parallel execution, delayed results, active/future root updates, targeted updates, cache bypass, cancellation, and chat-only provider fallback. These session examples and tests are TypeScript-only.
 
-Python, Go, Java, C++, and Rust dispatch independent Core-planned nodes through
-owned client and program workers. Built-in providers, routers, and balancers
-provide the capability automatically; unsupported custom implementations run the
-group serially and emit a `flow_parallel_fallback` trace. Each node owns its
-conversation, pending calls, and control path; successful results merge in plan
-order. Native tests and provider-backed `flows/astra_parallel` examples cover
-coordinated overlap. These are upstream results, not local acceptance of
-generated-provider sessions.
-
-Upstream main's [generated Flow change (#1074)](https://github.com/ax-llm/ax/pull/1074)
-also isolates each AxGen invocation's conversation and traces when it runs
-serially. The retained generator still supplies the current configuration;
-its instruction, examples, and demos affect node and enclosing Flow cache
-identity, including nested flows. This is generated-source evidence, not a
-released-port or cross-language cache-key compatibility guarantee.
+For [generated workers](#generated-flow-sdks), controllers reach active and future matching descendants without rerunning completed nodes. Controlled runs bypass result caching, not provider prompt caching.

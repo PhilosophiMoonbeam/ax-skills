@@ -1,12 +1,12 @@
 # GEPA and Pareto optimization
 
-Source API snapshot: `@ax-llm/ax` 25.6.16. Use for `AxGEPA`, global `optimize(...)`, reflective prompt evolution, validationExamples, maxMetricCalls, and generator/flow/agent-tree optimization. Prefer global `optimize(...)`; use direct `AxGEPA` or `AxBootstrapFewShot` only for low-level control. Agent wrapper tuning belongs in [agent optimization](agent-optimize.md), not this agent workflow. Inference-time `bestOfN`/`refine` belongs in [refinement](refine.md); evolving context knowledge belongs in [playbooks](playbook.md).
+Use `@ax-llm/ax` 25.6.19 `optimize(program, train, metric, options)` for reflective prompt tuning across a generator or program tree. Use `AxGEPA` or `AxBootstrapFewShot` directly for low-level control. For agent task datasets, use [agent optimization](agent-optimize.md). For inference-time `bestOfN`/`refine`, see [refinement](refine.md); for evolving context knowledge, see [playbooks](playbook.md).
 
 GEPA and bootstrap change exposed prompt components and inference demos, not model weights. For backend SFT or RL, use [Training](train.md). An Ax optimization artifact is not a model checkpoint.
 
 ## Execution and selection contract
 
-- Use `optimize(program, train, metric, { studentAI, teacherAI, ... })` for normal generator/flow tuning; prefer `ai()`, `ax()`, and `flow()` for new code. Choose a cheaper student and strong teacher.
+- Choose a cheaper `studentAI` and strong `teacherAI` for tuning. Do not confuse `optimizedProgram` with a versioned execution `plan`. The two-argument TypeScript `optimize(flowOrAgent, options)` compares routes, model assignments and permitted strategies under `budget.maxEvaluations`, not GEPA's `maxMetricCalls`. See [execution search](flow.md#execution-search) and [generated entry points](flow.md#generated-execution-search).
 - Both `optimize(...)` and `AxGEPA.compile()` support a single generator or a tree-aware root (flow/agent) with registered optimizable descendants. There is no flow-only GEPA optimizer.
 - GEPA edits generic string components from `getOptimizableComponents()`; a tree exposing none fails. Register child programs under the root. Selection uses measured component accept/reject history, not LLM-generated numeric scores: the teacher proposes text, metrics decide acceptance.
 - With at most eight training examples, global `optimize(...)` defaults to `AxBootstrapFewShot -> AxGEPA`, retaining demos in `result.optimizedProgram.demos`; override with `bootstrap: false` or explicit bootstrap options. Direct `AxGEPA` has its own `bootstrap` option instead.
@@ -25,7 +25,7 @@ When bootstrap adds demos, budget two validation passes: original baseline and d
 
 One GEPA metric call evaluates one example; a tree rollout, multiple samples, teacher reflection, and an LLM metric can each require additional provider calls. Bound bootstrap separately and account for those costs before choosing a monetary budget.
 
-Built-in TypeScript GEPA and BootstrapFewShot forwards bypass application result-cache reads and writes (`cachingFunction`), so a warmed response cannot stand in for the candidate's output. Provider prompt caching can still reuse the input prefix; it does not replace generation with a stored result. Custom program, tool, and metric caches remain the application's responsibility. Upstream main [#1074](https://github.com/ax-llm/ax/pull/1074) adds generated evaluation coverage against warmed caches; this is not a released-port guarantee.
+Built-in TypeScript GEPA and BootstrapFewShot forwards bypass application result-cache reads and writes (`cachingFunction`). In the [generated SDKs](flow.md#generated-flow-sdks), built-in GEPA and bootstrap evaluators also bypass result caches throughout nested flows and agent stages. A warm result cannot substitute for a candidate run. Provider prompt caching can still reuse input prefixes. Isolate custom program, tool and metric caches yourself.
 
 Bootstrap collects only fresh traces from the current training run. A conditional child last called during baseline validation must not contribute its stale held-out trace as a demo.
 

@@ -1,6 +1,6 @@
 # Core AxAgent Construction and Runtime Contracts
 
-Use for `agent(...)`, ordinary tool-using assistants, identity, child delegation, namespaced functions, discovery, `bubbleErrors`, host-side completion, clarification, and public run/state APIs. Generate the smallest correct factory-based shape and copyable code; do not add tutorial prose unless requested. Source API snapshot: `@ax-llm/ax` 25.6.16.
+Use for `agent(...)`, tool-using assistants, identity, child delegation, namespaced functions, discovery, `bubbleErrors`, host-side completion, clarification, and public run/state APIs. Generate the smallest correct factory-based shape. Source API snapshot: `@ax-llm/ax` 25.6.19.
 
 ## Choose the Agent Shape
 
@@ -11,6 +11,7 @@ Use for `agent(...)`, ordinary tool-using assistants, identity, child delegation
 | Discover unstable callable names or schemas | Enable discovery; generate discovery-first actor code |
 | Let selected fatal errors escape the loop | `bubbleErrors` with Error classes; propagation covers function handlers, actor code, and `llmQuery(...)` sub-queries |
 | Inspect large context with code, long-running execution, RLM, or `llmQuery(...)` | [RLM](agent-rlm.md); split at decisions that require new evidence, not at every computation |
+| Inspect stage paths, pins, skips and outcomes | [Stage execution](#stage-execution-in-typescript); compare execution strategies with [top-level `optimize(agent, options)`](agent-optimize.md) |
 | Callbacks, debugging, logs, traces, progress, tool/chat logs, or usage | [Agent observability](agent-observability.md) |
 | Admit or deny execution centrally; attach trusted usage attribution | [Global execution guard](agent-observability.md#global-execution-guard) |
 | Check an answer before releasing it | [Answer Verification](#answer-verification); do not use post-answer checks to approve writes |
@@ -209,11 +210,11 @@ const snippets = await kb.findSnippets({ topic: 'severity' });
 - Set `.resultPolicy('data')` (or `AxFunction.resultPolicy: 'data'` on a plain function definition) only when the documented successful return value can be consumed deterministically without interpreting fresh prose, caveats, or instructions. Describe argument constraints and return fields/allowed values in the schema and descriptions; inline and discovered docs carry those details. Successful `data` calls can chain or finish in one turn. Failures still produce evidence; this option does not relax handler validation, authorize effects, or change AxGen's native tool loop.
 - For independently known arguments to non-native executor tools, use the [executor `batch(...)` primitive](agent-rlm.md#executor-batches), not concurrent generated calls that bypass the normal observation sequence. Exclude active native background tools and use their results from the native loop.
 
-See `AxFunction` and `AxFunctionBuilder` in the [TypeScript declarations](https://unpkg.com/@ax-llm/ax@25.6.16/index.d.ts). For paged results, document the first request, next request and end condition. Publish the cursor's [omission and null contract](gen.md#tool-argument-validation-and-dispatch) before dispatch; see [bounded read recovery](agent-rlm.md#recover-bounded-reads) for resumption.
+See `AxFunction` and `AxFunctionBuilder` in the [TypeScript declarations](https://unpkg.com/@ax-llm/ax@25.6.19/index.d.ts). For paged results, document the first request, next request and end condition. Publish the cursor's [omission and null contract](gen.md#tool-argument-validation-and-dispatch) before dispatch; see [bounded read recovery](agent-rlm.md#recover-bounded-reads) for resumption.
 
 ### Handler usage attribution
 
-A TypeScript host function can read optional `extra?.usageContext` in `.handler((args, extra) => ...)`. [Agent runtime dispatch](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/agent/agentInternal/runtimeGlobals.ts) passes run attribution and the qualified `executionPath` separately from actor-authored arguments, including for batched tools. AxGen function dispatch can also forward `usageContext` without an actor `protocol`. Do not assume every tool, custom runtime, or generated package supplies the same metadata. Set attribution from trusted application context, not model arguments; it is not itself authorization. See [Global execution guard](agent-observability.md#global-execution-guard).
+A TypeScript host function can read optional `extra?.usageContext` in `.handler((args, extra) => ...)`. [Agent runtime dispatch](https://github.com/ax-llm/ax/blob/25.6.19/src/ax/agent/agentInternal/runtimeGlobals.ts) passes run attribution and the qualified `executionPath` separately from actor-authored arguments, including for batched tools. AxGen function dispatch can also forward `usageContext` without an actor `protocol`. Do not assume every tool, custom runtime, or generated package supplies the same metadata. Set attribution from trusted application context, not model arguments; it is not itself authorization. Preserve the environment's `runId` in [measured comparisons](agent-observability.md#environment-diagnostics).
 
 ## Grouped Function Modules
 
@@ -247,11 +248,11 @@ const parent = agent('query:string -> answer:string', {
 - `alwaysInclude: true` keeps the group's full callable definitions inline even with discovery enabled.
 - Keep `functions` entirely flat or entirely grouped; runtime validation rejects mixed plain entries and groups.
 - Flat lists accept `fn(...)` tools and child agents directly. Groups contain callable entries; expose a child using `childAgent.getFunction()`.
-- `relevanceRanking` is on by default; set `false` to opt out. A deterministic local ranker adds an advisory `### Likely Relevant` shortlist to the executor turn as a dynamic, non-cached field, leaving the cached content unchanged. See [memory and skills](agent-memory-skills.md) for details and [observability](agent-observability.md) for the `relevance_ranking` context event.
+- `relevanceRanking` defaults to local, advisory `### Likely Relevant` hints in a dynamic executor field. [Rank mode](agent-memory-skills.md#rank-mode) can rerank them with one explicit service. Set `relevanceRanking: false` to disable both local hints and decision reranking.
 
 ### Agent authoring option boundaries
 
-Use the [25.6.16 TypeScript declarations](https://unpkg.com/@ax-llm/ax@25.6.16/index.d.ts) for new code: `AxAgentFunctionGroup` requires `namespace` and `title`, `AxAgentFunctionExample` requires `code`, and `functionDiscovery` takes a boolean. Do not use JavaScript tolerance to omit required fields or pass truthy strings.
+Use the [25.6.19 TypeScript declarations](https://unpkg.com/@ax-llm/ax@25.6.19/index.d.ts) for new code: `AxAgentFunctionGroup` requires `namespace` and `title`, `AxAgentFunctionExample` requires `code`, and `functionDiscovery` takes a boolean. Do not use JavaScript tolerance to omit required fields or pass truthy strings.
 
 - A missing or nullish group `title` in an untyped call falls back to the trimmed namespace in discovery docs. An explicitly blank title is rejected: `Agent function group "<namespace>" must define a non-empty title`.
 - A missing or blank group namespace is rejected: `Agent function group namespace must be a non-empty string`. The flat tool default `utils` does not apply.
@@ -468,7 +469,7 @@ In TypeScript with `AxJSRuntime`, a successful lookup pauses execution, even whe
 
 See [`09-agents/discovery-modules`](../examples/09-agents.ts) for TypeScript module and callable lookup. For the `Discovery loaded skill guides:` confirmation, including repeated loads, see [actor action-log feedback](agent-memory-skills.md#actor-action-log-feedback).
 
-TypeScript can opt into advisory context selection with `decisionOptions: { ai: selector }` or `decisionOptions: { ai: selector, mode: 'rank' }`. It is independent of responder routing and the global flow decision model. Omit it to keep ordinary discovery and local hints. See [retrieval and stage ownership](agent-memory-skills.md#retrieval-defaults-and-stage-ownership) for what leaves the process and what preloading or ranking changes. Neither mode executes tools or grants authority.
+Set `decisionOptions: { ai: selector }` to preload context, or `decisionOptions: { ai: selector, mode: 'rank' }` to rerank executor hints without loading entries. In generated Rust, set `decisionOptions.mode` to `"rank"` and bind the client with `with_decision_service`. Without an explicit selector, hints stay local. Neither mode routes the responder, executes tools or grants access. See [selection, disclosure and opt-out](agent-memory-skills.md#optional-context-selection).
 
 ## Core Configuration
 
@@ -601,7 +602,7 @@ See [`32-executor-context/run-lifecycle-turn-limit`](../examples/32-executor-con
 
 ## Stage Execution in TypeScript
 
-`forward(...)` and `streamingForward(...)` use the same AxFlow graph. Inspect `getExecutionPlan({ detail: true })` for the planned stages and pins. Use `onProgress` for per-path events or `onRun` for the run report; the plan alone cannot say which stages ran.
+`forward(...)` and `streamingForward(...)` use the same AxFlow graph. Before a call, inspect `agent.getExecutionPlan({ detail: true }).operations` for stage paths and pins. During the call, use `onProgress` for path events or `onRun` for the [final report](agent-observability.md#stage-progress-and-run-reports). The plan lists possibilities, not actual dispatches.
 
 | Stage | Path | Stage config |
 | --- | --- | --- |
@@ -613,7 +614,11 @@ See [`32-executor-context/run-lifecycle-turn-limit`](../examples/32-executor-con
 - An accepted [direct response](agent-rlm.md#direct-respond-executor-skip) skips the executor, not the responder. See [`09-agents/direct-response`](../examples/09-agents.ts) for the skip, model routing and run report.
 - With a [context map](agent-memory-skills.md#context-map), consume `streamingForward(...)` to completion for the finished answer to reach the map update. Receiving a delta is not completion; closing or cancelling early skips the update.
 
-For execution search, see [Agent optimization](agent-optimize.md); for prompt and model guidance, see [RLM stage controls](agent-rlm.md#stage-prompt-controls).
+In a detailed TypeScript plan, `canSkipDistiller` means no declared context fields or `contextOptions`; `contextPinned` means `decisionOptions` is configured. These describe execution-search constraints, not a `skipDistiller` forward option. See [agent optimization](agent-optimize.md) for top-level execution search and [RLM stage controls](agent-rlm.md#stage-prompt-controls) for prompt and model guidance.
+
+### Generated stage plans
+
+In Python, Go, Java, C++ and Rust, inspect the [direct agent plan and latest report](agent-observability.md#stage-progress-and-run-reports) around either delivery mode. Path overrides respect constructor pins. A direct answer can skip the executor. Separately, a generated `skipDistiller` request requires a fresh run without declared context fields, distiller configuration or a respond-only distiller. Saved runtime/session state or action history keeps the distiller. Check actual stage events rather than inferring a skip from the requested option. See [generated stage reporting](https://github.com/ax-llm/ax/blob/25.6.19/ir/axcore/agent_stage_reporting.axir).
 
 ## Answer Verification
 
@@ -629,7 +634,7 @@ For execution search, see [Agent optimization](agent-optimize.md); for prompt an
 | Running | `forward(ai, values, options?)`, `streamingForward(ai, values, options?)` | Prefer `forward`; stream only when the caller needs streamed responder output |
 | Forward-time retrieval | `skills`, `onUsedMemories`, `onUsedSkills` | [Memory and runtime skills](agent-memory-skills.md) |
 | State/control | `getState()`, `setState(state?)`, `getContextMap()`, `setContextMap(map?)`, `stop()`, `getSignature()`, `setSignature(signature)`, `getFunction()`, `getId()`, `setId(id)` | Context-map evolve policy is on `AxAgentContextMap`: `infiniteEvolve`, `evolveSteps`, `maxChars`, not agent config |
-| Observability | `getChatLog()`, `getUsage()`, `getStagedUsage()`, `resetUsage()`, `getTraces()` | [Agent observability](agent-observability.md) |
+| Observability | `getExecutionPlan({ detail: true })`, `onProgress`, `onRun`, `getChatLog()`, `getUsage()`, `getStagedUsage()`, `resetUsage()`, `getTraces()` | [Agent observability](agent-observability.md) |
 | Demos/tuning | `setDemos(...)`, `namedPrograms()`, `namedProgramInstances()`, `optimize(...)`, `applyOptimization(...)`, `getOptimizableComponents()`, `applyOptimizedComponents(...)` | [Agent optimization](agent-optimize.md) |
 | Learning | `playbook()`, `getPlaybook()` | `playbook()` returns an agent-aware handle with `update(...)`, `render()`, state/load methods, and verified dataset evolution; `getPlaybook()` reads the live handle. Upstream reports language-shaped generated-package names; see [playbooks](playbook.md) |
 
@@ -654,15 +659,7 @@ Declare the signature with `eventTarget('id').createProgram(signature, factory)`
 
 ## Working Examples and Resources
 
-Fetch full working examples as needed:
-
-- [Agent](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/agent.ts): basic agent.
-- [Functions](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/function.ts): function validation.
-- [Food Search](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/food-search.ts): API tools.
-- [Smart Home](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/smart-home.ts): state management.
-- [Customer Support](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/customer-support.ts): classification agent.
-- [Abort Patterns](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/abort-patterns.ts): abort handling.
-- [Smart Defaults Agent](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/typescript/long-agents/smart-defaults-agent.ts): automatic context promotion, relevance hints, and runtime tools.
-- [Portable Playbook Evolve](https://raw.githubusercontent.com/ax-llm/ax/refs/heads/main/src/examples/python/optimization/agent-playbook-evolve.py): Python construction-time learning, validated citations, stage guidance, and verified task-set evolution; parallel Java/C++/Go/Rust examples are alongside it.
-
-Additional RLM examples are in [RLM](agent-rlm.md); memory/skill examples are in [memory and runtime skills](agent-memory-skills.md).
+- [Agents](../examples/09-agents.ts): stage routing, direct response, discovery and instructions.
+- [Delegation](../examples/10-agent-delegation.ts): child agents and host tools.
+- [Executor and context](../examples/32-executor-context.ts): handoff, cancellation, turn limits and cutoff recovery.
+- [Memory and skills](../examples/14-memory-skills.ts), [observability](../examples/15-observability.ts) and [playbooks](../examples/25-playbooks.ts): retrieval, telemetry and learning.

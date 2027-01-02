@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
+import { runInNewContext } from 'node:vm';
 import {
   AxAIAnthropicModel,
   AxAIDeepSeekModel,
@@ -225,15 +226,15 @@ export const examples: readonly Example[] = [
   },
   {
     id: '04-providers/raw-chat-stream-choice',
-    title: 'Choose a completed raw chat response instead of assuming the streaming default',
-    features: ['chat', 'streaming default', 'stream false', 'raw response consumption'],
+    title: 'Decode cross-realm SSE chunks or request a completed chat response',
+    features: ['chat', 'streaming default', 'stream false', 'cross-realm ArrayBuffer'],
     modes: ['offline'],
     async run(ctx) {
       const modes: boolean[] = [];
       const service = ai({
         name: 'openai',
         apiKey: 'fixture-only',
-        config: { model: AxAIOpenAIModel.GPT4OMini },
+        config: { model: AxAIOpenAIModel.GPT54Mini },
         options: {
           fetch: async (_url, init) => {
             const streaming = body(init).stream === true;
@@ -241,11 +242,24 @@ export const examples: readonly Example[] = [
             if (!streaming) return chatResponse('Four.');
             const chunk = {
               id: 'owned-chat',
-              choices: [{ index: 0, delta: { content: 'Four.' }, finish_reason: 'stop' }],
+              choices: [{ index: 0, delta: { content: '2 + 2 → 4' }, finish_reason: 'stop' }],
             };
-            return new Response(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`, {
-              headers: { 'content-type': 'text/event-stream' },
+            const sse = `data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`;
+            const bytes = new TextEncoder().encode(sse);
+            // Split → (E2 86 92) across three chunks. Only the middle byte comes from the VM.
+            const arrow = bytes.indexOf(0xe2);
+            assert.notEqual(arrow, -1);
+            const middle = runInNewContext('new Uint8Array([0x86]).buffer') as ArrayBuffer;
+            assert.ok(!(middle instanceof ArrayBuffer));
+            const stream = new ReadableStream<Uint8Array | ArrayBuffer>({
+              start(controller) {
+                controller.enqueue(bytes.subarray(0, arrow + 1));
+                controller.enqueue(middle);
+                controller.enqueue(bytes.subarray(arrow + 2));
+                controller.close();
+              },
             });
+            return new Response(stream, { headers: { 'content-type': 'text/event-stream' } });
           },
         },
       });
@@ -265,7 +279,7 @@ export const examples: readonly Example[] = [
       const response = completed(
         await service.chat({ chatPrompt: prompt }, { stream: false, abortSignal: ctx.signal }),
       );
-      assert.equal(text, 'Four.');
+      assert.equal(text, '2 + 2 → 4');
       assert.equal(response.results[0]?.content, 'Four.');
       assert.deepEqual(modes, [true, false]);
       return {
@@ -297,6 +311,11 @@ export const examples: readonly Example[] = [
         },
         {
           frame: { error: { type: 'server_error', code: '404', message: 'Fixture missing' } },
+          kind: AxAIServiceStatusError,
+          status: 404,
+        },
+        {
+          frame: { error: { type: 'invalid_request_error', code: 'model_not_found' } },
           kind: AxAIServiceStatusError,
           status: 404,
         },
@@ -539,11 +558,12 @@ export const examples: readonly Example[] = [
   },
   {
     id: '04-providers/catalog-preset-operation',
-    title: 'Choose a catalog model, map a logical preset, and generate',
+    title: 'Check hosted shutdown dates before mapping a model to a preset',
     features: [
       'factory',
       'profile-catalog',
       'model-catalog',
+      'deprecatedOn',
       'model-presets',
       'configuration-precedence',
     ],
@@ -551,14 +571,18 @@ export const examples: readonly Example[] = [
     async run(ctx) {
       const profile = axGetAIProfile('openai');
       assert.ok(axAIProfiles().some((row) => row.id === profile.id));
-      const catalog = axGetSupportedAIModels({ type: 'text' }).find((row) => row.name === 'openai');
-      assert.ok(catalog);
-      const selected = catalog.models.find((row) => row.name === AxAIOpenAIModel.GPT4OMini);
-      assert.ok(
-        selected,
-        'Choose a concrete bundled text model, not the cheapest unverified alias',
-      );
-      const rekaCatalog = axGetSupportedAIModels().find((row) => row.name === 'reka');
+      const catalog = axGetSupportedAIModels({ type: 'text' });
+      const model = AxAIOpenAIModel.GPT54Mini;
+      for (const name of ['openai', 'openai-responses']) {
+        const provider = catalog.find((row) => row.name === name);
+        assert.ok(provider);
+        const dated = provider.models.find((row) => row.name === AxAIOpenAIModel.GPT4OMini);
+        assert.equal(dated?.deprecatedOn, '2027-01-14');
+        const selected = provider.models.find((row) => row.name === model);
+        assert.ok(selected, 'Missing metadata is not an undated catalog entry');
+        assert.equal(selected.deprecatedOn, undefined);
+      }
+      const rekaCatalog = catalog.find((row) => row.name === 'reka');
       assert.equal(rekaCatalog?.defaultModel, 'reka-edge-2603');
       assert.ok(rekaCatalog?.models.some((row) => row.name === 'reka-flash-3'));
       const reka = ai({
@@ -577,11 +601,11 @@ export const examples: readonly Example[] = [
       const service = ai({
         name: 'openai',
         apiKey: 'fixture-only',
-        config: { model: AxAIOpenAIModel.GPT4OMini, maxTokens: 96 },
+        config: { model, maxTokens: 96 },
         models: [
           {
             key: 'arithmetic',
-            model: AxAIOpenAIModel.GPT4OMini,
+            model,
             description: 'Evaluated for small arithmetic tasks',
             modelConfig: { maxTokens: 64 },
           },
@@ -600,7 +624,7 @@ export const examples: readonly Example[] = [
         ),
       );
       assert.equal(result.results[0]?.content, '4');
-      assert.equal(sent?.model, AxAIOpenAIModel.GPT4OMini);
+      assert.equal(sent?.model, model);
       assert.equal(sent?.max_completion_tokens ?? sent?.max_tokens, 32);
       assert.throws(() => axGetAIProfile('not-a-provider'), /unknown|unsupported|not found/i);
       assert.throws(
@@ -609,7 +633,7 @@ export const examples: readonly Example[] = [
       );
       return {
         profile: profile.id,
-        model: selected.name,
+        model,
         preset: 'arithmetic',
         maxTokens: 32,
         answer: result.results[0]?.content,
@@ -1401,7 +1425,7 @@ export const examples: readonly Example[] = [
       const service = ai({
         name: 'openai',
         apiKey: 'fixture-only',
-        config: { model: AxAIOpenAIModel.GPT4OMini },
+        config: { model: AxAIOpenAIModel.GPT54Mini },
         options: {
           includeRequestBodyInErrors: false,
           retry: { maxRetries: 0 },
@@ -1458,7 +1482,7 @@ export const examples: readonly Example[] = [
           name: 'openai',
           apiKey: 'fixture-only',
           config: {
-            model: AxAIOpenAIModel.GPT4OMini,
+            model: AxAIOpenAIModel.GPT54Mini,
             embedModel: AxAIOpenAIEmbedModel.TextEmbedding3Small,
           },
           options: {
@@ -2413,10 +2437,10 @@ export const examples: readonly Example[] = [
         options: { fetch },
       });
       const turns = [
-        { service: routed, model: AxAIOpenAIModel.GPT4OMini, maxTokens: 64, chatCalls: 1 },
-        { service: routed, model: AxAIOpenAIModel.GPT4OMini, maxTokens: 96, chatCalls: 2 },
+        { service: routed, model: AxAIOpenAIModel.GPT54Mini, maxTokens: 64, chatCalls: 1 },
+        { service: routed, model: AxAIOpenAIModel.GPT54Mini, maxTokens: 96, chatCalls: 2 },
         { service: routed, model: undefined, maxTokens: 128, chatCalls: 1 },
-        { service: routed, model: AxAIOpenAIModel.GPT41Mini, maxTokens: 160, chatCalls: 3 },
+        { service: routed, model: AxAIOpenAIModel.GPT54, maxTokens: 160, chatCalls: 3 },
         { service: explicit, model: undefined, maxTokens: 192, chatCalls: 1 },
       ];
       const chatOptions = { stream: false, abortSignal: ctx.signal, retry: { maxRetries: 0 } };
@@ -2594,6 +2618,7 @@ export const examples: readonly Example[] = [
         ai({ ...openai, config: axAIOpenAIBestConfig() }),
         ai({ ...openai, config: fastConfig }),
         fastChat,
+        // A past hosted shutdown date does not rewrite a pin on this fixture endpoint.
         ai({ ...openai, config: { model: AxAIOpenAIModel.GPT5Mini } }),
         ai({ ...common, name: 'openai-responses', apiURL }),
         azure,

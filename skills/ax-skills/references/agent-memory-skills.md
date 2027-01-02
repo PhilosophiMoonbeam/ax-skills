@@ -1,6 +1,6 @@
 # AxAgent Context Maps, Memory Retrieval, and Dynamic Skills
 
-Source API snapshot: `@ax-llm/ax` 25.6.16. Use for `contextMap` / `AxAgentContextMap`, memory catalogs/search/recall, `inputs.memories`, memory carryover and preloading, [responder memories](#responder-memories), skill catalogs/search/discovery, loaded/used IDs, and [optional context selection](#optional-context-selection). For ordinary setup see [agent setup](agent.md); for observation budgets and replay policy see [RLM Context Policy Presets](agent-rlm.md#context-policy-presets); for callbacks/telemetry see [observability](agent-observability.md).
+Source API snapshot: `@ax-llm/ax` 25.6.19. Use for `contextMap` / `AxAgentContextMap`, memory catalogs/search/recall, `inputs.memories`, memory carryover and preloading, [responder memories](#responder-memories), skill catalogs/search/discovery, loaded/used IDs, and [optional context selection](#optional-context-selection). For ordinary setup see [agent setup](agent.md); for observation budgets and replay policy see [RLM Context Policy Presets](agent-rlm.md#context-policy-presets); for callbacks/telemetry see [observability](agent-observability.md).
 
 `contextMap` persists prompt-resident corpus orientation across successful runs; `contextPolicy` compresses within-run actor replay without deleting runtime state; memories are retrieved task context whose loaded collection resets each run. Loaded skills are actor prompt guides retained on the agent across runs. None is a substitute for the others.
 
@@ -387,7 +387,15 @@ Rules:
 
 ## Optional context selection
 
-Set `decisionOptions: { ai: selector }` on the TypeScript agent to preload context before the first actor request. Set `decisionOptions: { ai: selector, mode: 'rank' }` instead to rerank the executor's advisory hints without preloading. Use one explicit service, such as Typesafe/Jev or OpenAI Decisions. Omitting the option leaves [local hints](#advisory-relevance-hints-relevanceranking) and manual lookup in place; `axGlobals.decisionModel` does not opt the agent in. `relevanceRanking: false` disables local hints and `mode: 'rank'`, not preload mode.
+Choose one explicit decision service, such as Typesafe/Jev or OpenAI Decisions. In TypeScript:
+
+| Agent option | Behavior |
+| --- | --- |
+| Omit `decisionOptions` | [Local hints](#advisory-relevance-hints-relevanceranking) and manual lookup. `axGlobals.decisionModel` does not opt the agent in. |
+| `decisionOptions: { ai: selector }` | Preload context before the first actor request (`mode: 'preload'` by default). |
+| `decisionOptions: { ai: selector, mode: 'rank' }` | Rerank executor hints only. No catalog loads, callable discovery or tool dispatch. |
+
+`relevanceRanking: false` disables local hints and both decision ranking passes, not preload mode or manual lookup. Neither selector changes permissions, actor models or responder routing.
 
 ### Preload mode
 
@@ -399,12 +407,13 @@ Set `decisionOptions: { ai: selector }` on the TypeScript agent to preload conte
 
 ### Rank mode
 
-- Ax considers up to four candidates per enabled domain, with lexical matches first. It sends up to 2,048 characters of task text, IDs and module metadata (512 characters of text per candidate), skill names and descriptions (384), and whitespace-normalized catalog memory excerpts (160). Rank mode can send those static excerpts even when a host memory callback handles recall; it does not query callback-only sources.
-- If multiple tools remain in the selected namespaces, a second decision may compare up to 12 callable IDs and descriptions. Each pass costs one shared `maxSubAgentCalls` slot. Both share the advisory deadline (default 2,000 ms; configure `relevanceRanking: { decisionTimeoutMs: 1000 }`). With no slot for the first pass or on timeout or ordinary provider failure, Ax keeps local hints. With no slot for the second pass, Ax skips tool refinement. Caller cancellation and execution denial still propagate.
+- Before the executor runs, TypeScript shortlists up to four candidates per enabled domain, lexical matches first. The [reranker](https://github.com/ax-llm/ax/blob/25.6.19/src/ax/flow/decisions.ts) sends up to 2,048 task characters and indexed previews, **not private catalog IDs**. [Preview text](https://github.com/ax-llm/ax/blob/25.6.19/src/ax/agent/agentInternal/decisionRanking.ts) can include namespaces, function names and module metadata (512 characters per candidate), skill names and descriptions (384), and normalized memory excerpts (160). Static memory excerpts can be sent even with a host recall callback. Callback-only sources are not queried.
+- If several tools remain in selected modules, a second pass can compare up to 12 namespace/name/description previews (512 characters each). Each pass costs one shared `maxSubAgentCalls` slot. Both share the advisory deadline (default 2,000 ms; tune with `relevanceRanking: { decisionTimeoutMs: 1000 }`). No first slot, timeout or ordinary provider failure leaves local hints; no second slot skips tool refinement. Caller cancellation and execution denial propagate.
+- [Generated Python, Go, Java, C++ and Rust](https://github.com/ax-llm/ax/blob/25.6.19/ir/axcore/agent.md) also require one explicit decision service for `mode: 'rank'`. In Rust set `decisionOptions.mode` to `"rank"` and bind the `Rc<RefCell<_>>` client with `agent.with_decision_service(client)?`. Without a service, ranking stays local. Generated ranking keeps private IDs local, can refine tools within selected modules, and reports decision usage under `decisions`; see [usage scope](agent-observability.md#usage-and-trace-access) for TypeScript.
 
 ### Data boundary and observation
 
-Neither decision mode sends declared context fields, loaded skill bodies, or actor replay as such. Task strings (including executor request text in rank mode), catalog metadata, and even short excerpts can contain private data. Length caps are not redaction; omit `decisionOptions` if those values must stay off the decision service. The ordinary actor and responder prompt boundaries still apply.
+Preload can disclose IDs; rank sends previews instead. Neither mode sends declared context fields, loaded skill bodies or actor replay as such. Task text (including the executor request in rank mode), names and excerpts can themselves contain private data. Omit `decisionOptions` if those values must stay off the selector. Length limits are not redaction, and ordinary model prompt boundaries still apply.
 
 Compare [`context_selection` or `relevance_ranking` events](agent-observability.md#context-event-observability) with load, use, and dispatch observations. The offline [`optional-context-selection` case](../examples/14-memory-skills.ts) uses a scripted decision response, not a provider quality test.
 
@@ -461,6 +470,7 @@ skillsCatalog?: readonly AxAgentCatalogSkill[];
 memoriesCatalog?: readonly AxAgentMemoryResult[];
 responderMemories?: boolean;
 relevanceRanking?: boolean | { topK?: number; minScore?: number; decisionTimeoutMs?: number };
+decisionOptions?: Readonly<{ ai: Readonly<AxAIService>; mode?: 'preload' | 'rank' }>;
 ```
 
 ## Persisting Agent State Across Languages

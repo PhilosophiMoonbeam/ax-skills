@@ -1053,10 +1053,11 @@ export const examples: readonly Example[] = [
   },
   {
     id: '03-tools-streaming/code-and-json-deltas',
-    title: 'Merge per sample, preserve punctuation, strip split code fences and Unicode boundaries',
+    title: 'Merge per sample, strip split code fences and preserve punctuation and Unicode',
     features: [
       'streamed code fences',
       'partial JSON repair',
+      'split Unicode escapes',
       'array deltas',
       'surrogate pairs',
       'sample index',
@@ -1085,36 +1086,60 @@ export const examples: readonly Example[] = [
       assert.equal(code.trim(), 'console.log("😀");');
       const signature = f()
         .input('sourceText', f.string())
+        .output('language', f.string())
         .output('summaryText', f.string())
         .output('tags', f.string().array())
         .useStructured()
         .build();
-      const samples = new Map<number, { version: number; summaryText: string; tags: string[] }>();
+      // Cross Ax's 160-character partial-parse threshold before the escape completes.
+      const start = 'literal, t';
+      const rest =
+        ', n, ] — The editor preserved every punctuation mark in the source passage, ' +
+        'including the commas and brackets before this greeting: ';
+      const samples = new Map<number, { language: string; summaryText: string; tags: string[] }>();
+      let version = -1;
+      let sawPrefix = false;
       for await (const chunk of ax(signature).streamingForward(
         scriptedAI(
           () =>
             chunks([
-              { index: 0, content: '{"summaryText":"literal, t' },
-              { index: 0, content: ', n, ] 😀","tags":["alpha",' },
+              { index: 0, content: `{"language":"zh","summaryText":"${start}` },
+              { index: 0, content: `${rest}\\u4F` },
+              { index: 0, content: '60好 😀","tags":["alpha",' },
               { index: 0, content: '"beta"]}', finishReason: 'stop' },
             ]),
           { structuredOutputs: true },
         ),
-        { sourceText: 'Preserve punctuation and two tags' },
+        { sourceText: 'Preserve punctuation, the Chinese greeting and two tags' },
         options(ctx),
       )) {
+        if (version !== chunk.version) {
+          version = chunk.version;
+          samples.clear();
+          sawPrefix = false;
+        }
         let state = samples.get(chunk.index);
-        if (!state || state.version !== chunk.version) {
-          state = { version: chunk.version, summaryText: '', tags: [] };
+        if (!state) {
+          state = { language: '', summaryText: '', tags: [] };
           samples.set(chunk.index, state);
         }
+        state.language += chunk.delta.language ?? '';
         state.summaryText += chunk.delta.summaryText ?? '';
         state.tags.push(...(chunk.delta.tags ?? []));
+        if (chunk.index === 0 && state.summaryText === start + rest) {
+          assert.equal(state.language, 'zh');
+          sawPrefix = true;
+        }
       }
-      assert.equal(samples.get(0)?.summaryText, 'literal, t, n, ] 😀');
-      assert.deepEqual(samples.get(0)?.tags, ['alpha', 'beta']);
+      assert(sawPrefix, 'Expose the prior field and text before the escape completes');
+      assert.deepEqual(samples.get(0), {
+        language: 'zh',
+        summaryText: `${start}${rest}你好 😀`,
+        tags: ['alpha', 'beta'],
+      });
       return {
         code,
+        sawPrefix,
         samples: [...samples],
         proof: 'Real Ax incremental parsing over explicitly scripted chunks',
       };

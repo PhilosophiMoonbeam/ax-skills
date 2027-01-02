@@ -1,6 +1,6 @@
 # Typed decisions: Typesafe / Jev, OpenAI and Gemini
 
-Use for TypeScript decision signatures, native questions, probabilities, rubric scores, evidence and explicit hybrid generation. Source API snapshot: Ax 25.6.16. Jev-specific details include structured criteria and experimental images/Box. Select `name: 'typesafe'` for Jev (`jev-latest` by default); neither Jev nor the dedicated OpenAI/Gemini Decisions endpoints is a freeform generation or tool-use provider. Official Jev adapter/native clients also cover Python, Java, C++, Go and Rust; use each package's syntax and qualify target behavior rather than assuming universal parity.
+Use for TypeScript decision signatures, native questions, probabilities, rubric scores, evidence and explicit hybrid generation. Source API snapshot: Ax 25.6.19. Jev-specific details include structured criteria and experimental images/Box. Select `name: 'typesafe'` for Jev (`jev-latest` by default); neither Jev nor the dedicated OpenAI/Gemini Decisions endpoints is a freeform generation or tool-use provider. Official Jev adapter/native clients also cover Python, Java, C++, Go and Rust; use each package's syntax and qualify target behavior rather than assuming universal parity.
 
 Jev supplies observable semantic judgments → host facts/policy/effects, not direct decision authority. Compute exact arithmetic, counts, dates and lookups in code first; ask only questions whose answers feed an explicit host rule.
 
@@ -118,7 +118,7 @@ Send still PNG/JPEG as raw base64 or matching image data URLs, never hosted URLs
 
 Native assets use `assets: { [reference]: { type: 'image', format: 'png' | 'jpg' | 'jpeg', data_base64: string } }`. Include references in state, question instructions, or criteria. References match substrings in string values; use unique long references, preferably UUIDs. Box questions are `{ type: 'box', instructions: 'The target in photo' }`, with no criteria, returning `{ type: 'box', box: { top, bottom, left, right }, confidence }`. The client does not support multipart uploads.
 
-**Ax Box transport validation:** Ax requires Box instructions (not null or a blank string), at least one referenced image asset, no Box criteria, and finite numeric confidence in `[0, 1]` on the native answer. The provider OpenAPI requires only the Box question `type` and permits nullable answer confidence. Ax rejects null or missing native Box confidence even though the provider schema permits null. The generic `AxBoxEvidence.confidence?` shape does not relax this transport validation. Do not synthesize confidence or silently substitute a region. See [Ax validation](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/ai/typesafe/validate.ts) and the [System One HTTP reference](https://docs.typesafe.ai/api/system-one).
+**Ax Box transport validation:** Ax requires Box instructions (not null or a blank string), at least one referenced image asset, no Box criteria, and finite numeric confidence in `[0, 1]` on the native answer. The provider OpenAPI requires only the Box question `type` and permits nullable answer confidence. Ax rejects null or missing native Box confidence even though the provider schema permits null. The generic `AxBoxEvidence.confidence?` shape does not relax this transport validation. Do not synthesize confidence or silently substitute a region. See the [System One HTTP reference](https://docs.typesafe.ai/api/system-one).
 
 Generative vision providers use the same Box signature with validated JSON schema; evidence has `provenance.source: 'elicited'` and no invented confidence. Jev supplies native provenance and requires numeric native confidence in this SDK. OpenAI Decisions supports inline images for boolean/class/score questions, but has no documented native Box primitive: Ax rejects Box outputs before transport. Use a generative OpenAI vision model for Box.
 
@@ -225,6 +225,18 @@ Import `axRerank` and `axDecisionChecks` from `@ax-llm/ax`. Both take a configur
 
 Offline: [`39-decision-patterns/batch-decision-helpers`](../examples/39-decision-patterns.ts).
 
+### Generated checks and preview ranking
+
+Use standalone helpers outside a workflow to test evidence against trusted criteria or shortlist source previews. Keep criteria separate from untrusted text. A check yields a thresholded answer and probability or a refusal. Ranking batches up to 12 previews per request, keeps IDs and extra fields local, returns only positive matches and preserves input order on ties. Use `topK` to cap results. The default minimum probability is `0.5`.
+
+| SDK | Evidence checks | Preview ranking |
+| --- | --- | --- |
+| Python, C++, Rust | `ax_decision_checks` | `ax_rerank` |
+| Go | `DecisionChecks` | `Rerank` |
+| Java | `Ax.decisionChecks` | `Ax.rerank` |
+
+Do not confuse these results with [agent discovery](agent-memory-skills.md#optional-context-selection). In generated agents, opt-in `decisionOptions.mode = "rank"` reranks module, skill and memory previews before execution, then may refine tools in selected modules. Private catalog IDs stay local. An unavailable service or exhausted shared budget leaves local hints; the ranking neither loads entries nor grants access. [Plan routing and verification](flow.md#generated-execution-search) instead select an allowed model or gate a completed draft.
+
 ## General decision patterns
 
 Start with the complete ordered host truth table: accepted, negative/inapplicable, unresolved/hold, and failed/unavailable. Include conflicting signals, missing evidence and equality at every evaluated boundary. Keep a separate failure path; no pattern below authorizes external effects.
@@ -253,7 +265,7 @@ These cases use synthetic injected I/O with real Ax composition, not measured mo
 
 ## Ax composition and optimization
 
-- [Flow](flow.md) orchestrates compatible required flat decision nodes and host gates; its general diagrams/signatures exceed Jev capabilities. Several output fields can share one request; several Flow branches need not. Keep generation separate. There is no `flow.optimize`; use documented top-level optimization only for compatible programs.
+- [Flow](flow.md) orchestrates compatible required flat decision nodes and host gates; its general diagrams/signatures exceed Jev capabilities. Several output fields can share one request; several Flow branches need not. Keep generation separate. In TypeScript, use top-level `optimize` for [execution search](flow.md#execution-search) or prompt tuning, not `flow.optimize`.
 - [Gen caching/assertions](gen.md) receive decoded evidence. Response caching is not proof of server prompt caching, freshness, tenant isolation or automatic invalidation. Application reuse must account for evidence, questions/rubrics, model and policy/conversion semantics; do not assume every factor is in an SDK key. Reweighting stored evidence is host computation, not prompt caching.
 - Assertions validate shape/hard complete-output invariants; correction loops do not verify semantics, calibrate probabilities or roll back effects. A valid middle-band result should remain unresolved, not become an assertion that forces confidence. Jev emits completed evidence, not token-time safety.
 - [GEPA](gepa.md) can optimize compatible decision programs with deterministic outcome metrics and a compatible generative reflection teacher. A Jev student cannot produce freeform rationale. Keep train/tuning/held-out sets separate and evaluate host outcomes too. Optimization changes exposed program components, not host facts, policy, approval or Jev weights; it does not imply calibration or improvement.
@@ -337,7 +349,7 @@ bun --no-env-file src/examples/typescript/generation/typesafe-hybrid.ts
 bun --no-env-file src/examples/typescript/generation/value-descriptions.ts
 ```
 
-First two require `TYPESAFE_API_KEY` or `TYPESAFE_APIKEY`; last two also require `OPENAI_API_KEY` or `OPENAI_APIKEY`. [Comparison](https://raw.githubusercontent.com/ax-llm/ax/25.6.6/src/examples/typescript/generation/value-descriptions.ts) uses the same described signature across providers; [native](https://raw.githubusercontent.com/ax-llm/ax/25.6.6/src/examples/typescript/generation/typesafe-native.ts) covers all primitives/model discovery; [hybrid](https://raw.githubusercontent.com/ax-llm/ax/25.6.6/src/examples/typescript/generation/typesafe-hybrid.ts) composes two programs. Assert response contracts in live checks, never exact model probabilities.
+First two require `TYPESAFE_API_KEY` or `TYPESAFE_APIKEY`; last two also require `OPENAI_API_KEY` or `OPENAI_APIKEY`. `value-descriptions.ts` compares the same described signature across providers; `typesafe-native.ts` covers primitives and model discovery; `typesafe-hybrid.ts` composes two programs. Assert response contracts in live checks, never exact model probabilities.
 
 ## Provider differences
 

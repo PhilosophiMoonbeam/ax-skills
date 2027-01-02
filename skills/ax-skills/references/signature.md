@@ -1,6 +1,6 @@
 # Ax signatures and field contracts
 
-Use for `s()`, `f()`, signature strings, field types, validation, and type-safe inputs/outputs. Source snapshot: Ax 25.6.16. Generator execution belongs in [generator reference](gen.md); focused semantic judgments and native decision criteria belong in [Typesafe reference](typesafe.md).
+Use for `s()`, `f()`, signature strings, field types, validation, and type-safe inputs/outputs. Source snapshot: Ax 25.6.19. Generator execution belongs in [generator reference](gen.md); focused semantic judgments and native decision criteria belong in [Typesafe reference](typesafe.md).
 
 ## String syntax and field types
 
@@ -152,7 +152,7 @@ const sig = f()
 
 ### Standard Schema: Zod
 
-`.input()` / `.output()` accept Zod schemas exposing [Standard Schema v1](https://standardschema.dev) without wrappers/adapters. The [Ax schema converter](https://github.com/ax-llm/ax/blob/25.6.16/src/ax/dsp/standardSchema.ts) accepts only Zod among external vendors, alongside Ax's own native `f.*()` fields. Standard Schema conformance alone does not establish compatibility. Per-field schemas and whole-object schemas work; whole objects decompose in declaration order. Companion `AxFieldOptions` carry Ax-only hints: `{ cache: true }` for input prefix-cache breakpoints; `{ internal: true }` for hidden output scratchpads.
+`.input()` / `.output()` accept Zod schemas exposing [Standard Schema v1](https://standardschema.dev) without wrappers/adapters. The [Ax schema converter](https://github.com/ax-llm/ax/blob/25.6.19/src/ax/dsp/standardSchema.ts) accepts only Zod among external vendors, alongside Ax's own native `f.*()` fields. Standard Schema conformance alone does not establish compatibility. Per-field schemas and whole-object schemas work; whole objects decompose in declaration order. Companion `AxFieldOptions` carry Ax-only hints: `{ cache: true }` for input prefix-cache breakpoints; `{ internal: true }` for hidden output scratchpads.
 
 ```typescript
 import { z } from 'zod';
@@ -267,6 +267,8 @@ f.number('score').min(0).max(100)
 ```
 
 `f.email()`, `f.url()`, `f.date()`, `f.datetime()` are shorthand for `f.string().email()` etc.; range creators return `{ start: Date; end: Date }`. AxGen can retry invalid model outputs with correction feedback; fix invalid caller inputs or signature definitions in host code.
+
+**Partial data is not a relaxed signature.** TypeScript [structured streaming](gen.md#streaming-output-and-replacement-versions) can expose completed fields and a string prefix while a split `\uXXXX` escape or a required field is pending. Ax parses the original complete JSON and validates the output against the signature at completion. Preview repair cannot make a truncated escape valid or a required field optional.
 
 ```typescript
 const sig = f()

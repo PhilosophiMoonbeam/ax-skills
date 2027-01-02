@@ -1,6 +1,6 @@
 # AxAgent Optimization and Evaluation
 
-Use for `agent.optimize(...)` instruction and demo tuning and for top-level `optimize(agent, options)` execution search in `@ax-llm/ax`. Source API snapshot: 25.6.16. Configure a runnable agent first; see [agent authoring](agent.md). The four-argument `optimize(program, train, metric, options)` tunes generic programs; see [GEPA](gepa.md).
+Use `agent.optimize(...)` for instruction and demo tuning or top-level `optimize(agent, options)` for execution search in `@ax-llm/ax` 25.6.19. Configure a runnable agent first; see [agent authoring](agent.md). For other SDKs see [generated agent plans](#generated-agent-plans). The four-argument `optimize(program, train, metric, options)` tunes generic programs; see [GEPA](gepa.md).
 
 `agent.optimize(...)` changes exposed program components and can supply inference demos; it does not update weights. For backend SFT or RL, use [Training](train.md). A training `stages` selector routes model calls; the optimization `target` selects program components. For recurring feedback that should become reusable guidance rather than a model update, use [Playbooks](playbook.md).
 
@@ -13,11 +13,33 @@ In TypeScript, import `optimize` for execution policy search: `await optimize(as
 - In `metric(prediction, example, reports)`, score the final output against `example.expected` and verify required actions and forbidden effects in the sandbox. Stage reports establish which routes ran, not which tool effects committed. Use handler-issued receipts and authoritative state, not attempted calls or the answer's account of them. Use hard quality constraints for must-pass cases; include decision calls and retries when comparing cost or latency.
 - To measure discovery variants, supply one `decisionModel` and `contextModes: ['rank', 'preload']` on an agent without a pinned constructor decision service. Compare against the unchanged discovery policy with the same quality and effect checks. The constructor's `decisionOptions: { ai, mode }` controls [discovery hints](agent-context.md), not managed execution routing or final verification.
 - The execution binding `decisionModel` can also serve `routing: { path, query, when, minProbability }` and `verification: { evidence, checks, minProbability, onFailure: 'reject' }`. `query(input)` and `evidence(input, output)` send only developer-selected text; key `when` by allowed names in `models` for one unpinned path. An inconclusive routing decision keeps the original assignment. Verification checks the final draft and does not approve earlier tool effects. Only for repeatable stateless work, `onFailure: 'escalate', replaySafe: true` can run the original policy once and check its output again.
-- For genuinely stateless, read-only requests without required stages or pinned stages, `specialize: { stateless: true, minSupport: 2, maxDemos: 4 }` can propose a generator from successful cases sharing a stage trajectory. Supply independent `specializationExamples`, omit `paths`, and pass `escalation: { replaySafe: true, accept }`, where `accept(input, output)` guards the draft before release and rejection falls back to the original agent. Keep `result.demos` private and bind them separately as `demos` when applying the plan.
+- For [read-only specialization](#read-only-specialization), omit `paths` and pass `escalation: { replaySafe: true, accept }`. The host's `accept(input, output)` guards the specialist draft before release.
 - For a narrower bypass, `rewrites: { skipDistiller: { stateless: true } }` requires `canSkipDistiller` in the detailed plan, no declared context fields, and an unpinned, non-required distiller. If `paths` is set it must include the distiller. A stateless flag does not change stateful work. Do not use bypass or draft retry to skip or replay required actions, approvals, writes, or continuations.
 - Apply a validated plan explicitly with `axApplyExecutionPlan(assistant, result.plan, bindings)` after checking that `result.plan` exists. Keep the original policy and its bindings available; roll back by using the original agent or the previous validated wrapper. Record the revision, model bindings, partitions, scoring and sandbox setup so comparisons are repeatable. Revalidate when the graph, tools, models, or guards change.
 
 [`24-agent-optimize/execution-receipt-gate`](../examples/24-agent-optimize.ts) compares scripted responder assignments. It rejects an answer that overstates stock despite costing less than the baseline, requires exactly one read receipt and no reservation, and validates and applies the correct assignment on held-out input. The prices are fixture values, not benchmark results.
+
+### Generated agent plans
+
+Python, Go, Java, C++ and Rust expose a stage plan before a direct call and a latest-run report after forward or streaming forward. Use `onProgress` for stage updates and `onRun` for the final outcomes, elapsed time and usage. Stopping a stream early reports an aborted responder and run. A direct answer may bypass the executor. Request `skipDistiller` only on fresh runs without context fields or a configured distiller; continuations keep it.
+
+For [generated execution search](flow.md#generated-execution-search), expose the agent's existing pipeline as an execution flow. Supply `createProgram(input)` returning a fresh agent's flow and isolated tools per evaluation. Stage paths and constructor pins still govern model overrides.
+
+| SDK | Execution flow |
+| --- | --- |
+| Python | `agent.execution_flow()` |
+| Go | `agent.ExecutionFlow()` |
+| Java | `agent.executionFlow()` |
+| C++ | `agent.execution_flow()`; keep the agent alive for the flow's lifetime |
+| Rust | `agent.into_execution_flow()`; bind the factory via `AxExecutionBindings.create_program` |
+
+### Read-only specialization
+
+Use `specialize: { stateless: true }` only when a single generator can answer from public inputs alone. Keep the original pipeline for pinned or required stages, private context, live lookups, approvals, writes or continuations.
+
+1. Supply `specializationExamples` disjoint from both search and validation cases. Search groups successful original-agent runs by completed stages. The largest qualifying group supplies demonstrations (defaults: `minSupport: 2`, `maxDemos: 4`).
+2. Require a replay-safe acceptance guard. If it rejects the specialist draft, run the original once and release only its result. Compare against the original on independent validation cases, including fallback costs.
+3. The plan stores a fingerprint, not the demonstrations. Keep returned `demos` private and rebind them locally alongside the guard when applying a recommended specialist. They enter the specialist prompt as examples, not as a GEPA artifact.
 
 ## Defaults and target selection
 
@@ -271,13 +293,10 @@ artifact or representing an empty demo list as successful bootstrap.
 
 ### TypeScript component-and-demo restoration limitation
 
-The [TypeScript coordinator](https://github.com/ax-llm/ax/blob/25.6.6/src/ax/agent/agentInternal/coordinator.ts) applies `componentMap` and delegates to the primary agent's `applyOptimization(...)` only when the map is absent. Do not expect one call to restore both components and demos in a combined artifact. `agent.setDemos(...)` is separate: use `ctx.`-prefixed IDs for distiller demos so the coordinator routes them to the distiller and strips the prefix. Unprefixed demos go to the task side, which rejects unknown IDs. This routing does not fix a bootstrap compile failure.
+The TypeScript coordinator applies `componentMap` and delegates to the primary agent's `applyOptimization(...)` only when the map is absent. Do not expect one call to restore both components and demos in a combined artifact. `agent.setDemos(...)` is separate: use `ctx.`-prefixed IDs for distiller demos so the coordinator routes them to the distiller and strips the prefix. Unprefixed demos go to the task side, which rejects unknown IDs. This routing does not fix a bootstrap compile failure.
 
 [`24-agent-optimize/action-metric-artifact`](../examples/24-agent-optimize.ts) exercises component round-trip and held-out replay, not demo restoration. The [generic demonstration training example](../examples/23-optimize.ts) covers demo restoration separately.
 
 Local cases in [`24-agent-optimize`](../examples/24-agent-optimize.ts): `action-metric-artifact` runs component tuning and restored held-out replay; `builtin-judge-validation` exhausts its one-evaluation budget on the baseline, not evolution; `bootstrap-boundaries` exposes the two demo boundaries; `dataset-boundary` rejects empty training data. Scripted responses demonstrate SDK behavior, not agent-quality improvement.
 
-## Remote examples
-
-- [RLM Agent Optimize](https://github.com/ax-llm/ax/blob/25.6.6/src/examples/rlm-agent-optimize.ts): Gemini office-assistant tuning with save/load.
-- [AxAgent GEPA Component Optimization](https://github.com/ax-llm/ax/blob/25.6.6/src/examples/axagent-gepa-optimization.ts): compact support-agent GEPA run with deterministic metric and artifact replay.
+In an Ax source checkout, `src/examples/rlm-agent-optimize.ts` covers office-assistant tuning with save/load; `src/examples/axagent-gepa-optimization.ts` covers deterministic support-agent evaluation and artifact replay.

@@ -1,6 +1,6 @@
 # Executable Ax Examples
 
-Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25.6.16**. The declared inventory is **41 flat modules** and **284 cases**; see the [selected cases](#selected-offline-cases) and the separate [acceptance boundary](#verification-scope). This is an executable layer beside the guides, not another skill or a replacement for API contracts.
+Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25.6.19**. The declared inventory is **41 flat modules** and **285 cases**; see the [selected cases](#selected-offline-cases) and the separate [acceptance boundary](#verification-scope). This is an executable layer beside the guides, not another skill or a replacement for API contracts.
 
 ## Select, then run
 
@@ -43,7 +43,7 @@ bun run --no-env-file --cwd examples fix 01-signatures.ts
 
 ### Complete offline acceptance
 
-The default `offline` script selects **281** trusted/scripted cases on Bun. The three Node-only cases below complete the **284-case** inventory. Use the CI-tested [**Node 24.15.0**](https://nodejs.org/en/blog/release/v24.15.0) on `PATH`. `offline:node` and `live:node` use Node's default [native TypeScript type stripping](https://nodejs.org/docs/v24.15.0/api/typescript.html#type-stripping) to load TypeScript without typechecking; run `check` separately.
+The default `offline` script selects **282** trusted/scripted cases on Bun. The three Node-only cases below complete the **285-case** inventory. Use the CI-tested [**Node 24.15.0**](https://nodejs.org/en/blog/release/v24.15.0) on `PATH`. `offline:node` and `live:node` use Node's default [native TypeScript type stripping](https://nodejs.org/docs/v24.15.0/api/typescript.html#type-stripping) to load TypeScript without typechecking; run `check` separately.
 
 ```sh
 bun run --no-env-file --cwd examples setup:sqlite:prebuilt
@@ -88,7 +88,7 @@ Supported APIs and exported modes describe intended scope. Only recorded command
 | --- | --- | --- |
 | [01-signatures.ts](01-signatures.ts) | String, fluent and Zod 4 enum/array contracts; original runtime validators | [Signatures](../references/signature.md) |
 | [02-generation.ts](02-generation.ts) | Structured generation, memory/few-shot examples, extraction → host rule → explanation, per-call argument validation and streaming retry | [Generators](../references/gen.md), [Overview](../references/llm.md#memory-and-examples) |
-| [03-tools-streaming.ts](03-tools-streaming.ts) | Tool execution, multimodal tool returns, mixed streamed-tool text/history and per-field mixed Zod/native tool schemas | [Generators](../references/gen.md), [Zod fields](../references/signature.md#standard-schema-zod) |
+| [03-tools-streaming.ts](03-tools-streaming.ts) | Tool execution, multimodal tool returns, streamed-tool text/history, split Unicode escapes and mixed Zod/native tool fields | [Generators](../references/gen.md), [Zod fields](../references/signature.md#standard-schema-zod) |
 | [28-advanced-generation.ts](28-advanced-generation.ts) | Advanced execution, recovery and evaluation contracts | [Generators](../references/gen.md) |
 
 ### 2. Select mechanisms, not the whole table
@@ -97,7 +97,7 @@ For bounded semantic judgments, start with [Native decisions](../references/type
 
 | Module | Focus | Guide |
 | --- | --- | --- |
-| [04-providers.ts](04-providers.ts) | Provider construction, OpenAI and Azure defaults, streamed errors, image output, Gemini 4 and Vertex limits, Baseten and DeepSeek limits, Grok routing and Bedrock profiles | [OpenAI defaults](../references/ai.md#openai-defaults-and-presets), [Gemini 4](../references/ai.md#gemini-4), [Hydrogen](../references/ai.md#gemini-4-hydrogen), [Baseten](../references/ai.md#baseten-model-apis), [DeepSeek](../references/ai.md#deepseek-notes) |
+| [04-providers.ts](04-providers.ts) | Provider construction, OpenAI shutdown dates versus Azure and Bedrock profiles, cross-realm SSE chunks, streamed errors, image output, Gemini 4 and Vertex limits, Baseten and DeepSeek limits and Grok routing | [OpenAI defaults](../references/ai.md#openai-defaults-and-presets), [Gemini 4](../references/ai.md#gemini-4), [Hydrogen](../references/ai.md#gemini-4-hydrogen), [Baseten](../references/ai.md#baseten-model-apis), [DeepSeek](../references/ai.md#deepseek-notes) |
 | [05-provider-routing.ts](05-provider-routing.ts) | Capability routing and operational balancing | [Providers](../references/ai.md) |
 | [27-provider-replay.ts](27-provider-replay.ts) | Provider replay and cache boundaries | [Providers](../references/ai.md) |
 | [33-browser-ai.ts](33-browser-ai.ts) | Chrome-only adapter fixtures and [browser entry](browser/chrome-ai.html); model inference remains unqualified | [Providers](../references/ai.md#chrome-built-in-ai-typescriptjavascript-only) |
@@ -130,7 +130,7 @@ For bounded semantic judgments, start with [Native decisions](../references/type
 | [31-audio-streams.ts](31-audio-streams.ts) | Streaming audio and turn lifecycle fixtures | [Audio](../references/audio.md) |
 | [23-optimize.ts](23-optimize.ts) | Global optimization, full Flow-tree artifacts and original-demo baseline/bootstrap freshness | [GEPA](../references/gepa.md) |
 | [24-agent-optimize.ts](24-agent-optimize.ts) | Agent optimization, execution-search receipt checks, stage-specific components, isolated clarification and required/forbidden delegation | [Agent optimization](../references/agent-optimize.md) |
-| [40-training.ts](40-training.ts) | Step episodes, early results, bounded admission and shutdown; no trainer or backend calls | [Training](../references/train.md) |
+| [40-training.ts](40-training.ts) | Paired validation trials, step episodes, early results, bounded admission and shutdown; no trainer or backend calls | [Training](../references/train.md) |
 | [25-playbooks.ts](25-playbooks.ts) | Program/agent evolution, automatic failure harvesting, persisted lessons and separately owned teacher permissions | [Playbooks](../references/playbook.md#selected-executable-contracts) |
 
 ### 3. Compose after choosing boundaries
@@ -166,10 +166,11 @@ These cases exercise SDK and interaction contracts with offline fixtures, not li
 | --- | --- |
 | [`02-generation/tool-argument-validation`](02-generation.ts) | Reject invalid bounds and Unicode patterns by call ID before dispatch without discarding a valid sibling. |
 | [`03-tools-streaming/responses-optional-arguments`](03-tools-streaming.ts) | Publish a required nullable pagination cursor and preserve optional fields; reject omitted or wrong-type cursors before dispatch. |
+| [`03-tools-streaming/code-and-json-deltas`](03-tools-streaming.ts) | Split a JSON Unicode escape across chunks; retain earlier fields and merge decoded text once. Partial output is not final validation. |
 | [`02-generation/infrastructure-stream-retry`](02-generation.ts) | Replace a divergent or shorter retry draft; deduplicate replayed prefixes and preserve a pending validation version. |
-| [`04-providers/openai-current-defaults`](04-providers.ts) | GPT-6 Luna fast preset with reasoning disabled: native Chat tools versus factory Responses routing; Azure deployment routing remains separate. |
+| [`04-providers/openai-current-defaults`](04-providers.ts), [`04-providers/catalog-preset-operation`](04-providers.ts) | Compare hosted OpenAI `deprecatedOn` shutdown dates with undated options. Inspect GPT-6 Luna fast defaults (reasoning off), native Chat tools versus factory Responses routing and separate Azure deployments. |
 | [`04-providers/grok-routing-and-replay`](04-providers.ts) | Current xAI text routes use Responses and replay encrypted reasoning; explicit Chat stays separate. |
-| [`04-providers/openai-stream-error-frames`](04-providers.ts) | Classify named and numeric codes; retry a first-frame overload but not an error after the first frame. |
+| [`04-providers/openai-stream-error-frames`](04-providers.ts), [`04-providers/raw-chat-stream-choice`](04-providers.ts) | Distinguish complete responses from streams, decode cross-realm `ArrayBuffer` SSE chunks and classify named and numeric errors. Retry a first-frame overload, not a later error. |
 | [`04-providers/gemini4-vertex-boundaries`](04-providers.ts) | Compare Gemini 4 thinking and output limits across Developer API and Vertex routes; inspect API-key and bearer auth. |
 | [`04-providers/baseten-model-api`](04-providers.ts) | Inspect model-specific reasoning, session affinity and tool-result image encoding. |
 | [`09-agents/direct-response`](09-agents.ts) | Skip even a pinned executor when the distiller responds directly; preserve responder routing. |
@@ -210,6 +211,7 @@ These cases exercise SDK and interaction contracts with offline fixtures, not li
 | [`38-mcp-events/owned-task-resume`](38-mcp-events.ts) | Real task notifications resume only a trusted identity's namespace/task-correlated continuation; reject foreign ownership and duplicate effects. |
 | [`25-playbooks/automatic-failure-harvesting`](25-playbooks.ts) | Construction-time attachment harvests real recoverable failures, calls `onUpdate`, persists/restores lessons and leaves clean runs unchanged. |
 | [`25-playbooks/teacher-permission`](25-playbooks.ts) | Program reflector/curator permission and distinct agent weakness-miner and proposal-application teacher options, with pre-HTTP denial. |
+| [`40-training/paired-comparison`](40-training.ts) | [Compare policies on the same cases](../references/train.md#compare-policies-on-the-same-cases) across validation trials, inspect grade changes and diagnostics, reject mismatched pairs and reserve test cases. |
 | [`40-training/step-episode`](40-training.ts) | Drive only the executor from trainer replies; retry a cutoff without executing it, grade a fixture read and abandon an episode. |
 | [`40-training/step-bounded-shutdown`](40-training.ts) | Cancel queued admission, hold capacity during active cleanup and reject new work after shutdown. |
 
@@ -219,4 +221,4 @@ The protocol/playbook rows need only the pinned SDK, scripted AI and owned local
 
 ## Verification scope
 
-A listed case is not an execution receipt. Run the selected case to verify the pinned SDK in your environment. Historical audit JSON remains bound to its original inputs; Beads epic `ax-skills-fhk` records current verification. Offline fixtures do not qualify live providers, generated runtimes or model quality.
+A listed case is not an execution receipt. Run the selected case to verify the pinned SDK in your environment. Offline fixtures do not qualify live providers, generated runtimes or model quality.

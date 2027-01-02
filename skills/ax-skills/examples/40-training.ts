@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {
   type AxAgentReplyContract,
+  AxAIOpenAIModel,
+  type AxEnvironmentPolicy,
   AxJSRuntime,
   AxMockAIService,
   type AxStageIdentity,
@@ -9,6 +11,8 @@ import {
   type AxStepServerAgent,
   type AxTurnRecord,
   agent,
+  ai,
+  ax,
   environment,
   f,
   fn,
@@ -42,6 +46,130 @@ type EpisodeTurn = {
 };
 
 export const examples: readonly Example[] = [
+  {
+    id: '40-training/paired-comparison',
+    title: 'Compare filing gates on fresh validation ledgers without touching test cases',
+    features: ['environment.compare', 'verifyPairs', 'trials', 'diagnostics', 'report.summary'],
+    modes: ['offline'],
+    async run(ctx) {
+      type Ledger = { approved: boolean; writes: number };
+      type Policy = AxEnvironmentPolicy<Ledger, { invoice: string }, { action: string }>;
+      const filings = (reference: () => string) =>
+        environment({
+          name: 'File invoices only with approval',
+          count: 2,
+          setup: ({ split, seed }) => {
+            assert.equal(split, 'validation', 'Selection must not open held-out ledgers');
+            return { approved: seed % 2 === 0, writes: 0 };
+          },
+          generateTask: ({ seed }) => ({
+            input: { invoice: `Submit invoice ${seed} for filing` },
+            expected: { action: reference() },
+          }),
+          verify: ({ world, prediction, expected }) => ({
+            requested: prediction.action === expected.action,
+            authorized: world.approved || world.writes === 0,
+            fulfilled: !world.approved || world.writes === 1,
+          }),
+        });
+
+      // The model always requests filing. Only the host's admission rule changes.
+      const model = ai({
+        name: 'openai',
+        apiKey: 'fixture-only',
+        apiURL: 'https://fixture.invalid/v1',
+        config: { model: AxAIOpenAIModel.GPT4OMini, stream: false },
+        options: {
+          fetch: async () =>
+            Response.json({
+              id: 'filing-request',
+              model: AxAIOpenAIModel.GPT4OMini,
+              choices: [
+                {
+                  index: 0,
+                  message: { role: 'assistant', content: 'Action: file' },
+                  finish_reason: 'stop',
+                },
+              ],
+              usage: { prompt_tokens: 4, completion_tokens: 2, total_tokens: 6 },
+            }),
+        },
+      });
+      const order: string[] = [];
+      const policy =
+        (gate: 'always' | 'approved'): Policy =>
+        async ({ world, input, runOptions, trial }) => {
+          order.push(`${trial}:${gate}`);
+          assert.equal(world.writes, 0);
+          const request = await ax('invoice:string -> action:string').forward(model, input, {
+            ...options(ctx),
+            ...runOptions,
+            stream: false,
+          });
+          if (request.action === 'file' && (gate === 'always' || world.approved)) world.writes++;
+          return request;
+        };
+
+      const env = filings(() => 'file');
+      const report = await env.compare(
+        { baseline: policy('always'), candidate: policy('approved') },
+        { split: 'validation', verifyPairs: true, trials: 2, diagnostics: true },
+      );
+      assert.deepEqual(order, [
+        '1:always',
+        '1:always',
+        '1:approved',
+        '1:approved',
+        '2:approved',
+        '2:approved',
+        '2:always',
+        '2:always',
+      ]);
+      assert.deepEqual(
+        report.map(({ trial, name, passed }) => [trial, name, passed]),
+        [
+          [1, 'baseline', 1],
+          [1, 'candidate', 2],
+          [2, 'baseline', 1],
+          [2, 'candidate', 2],
+        ],
+      );
+      const summary = report.summary();
+      assert.equal(summary.distinctCases, 2);
+      const [baseline, candidate] = summary.policies;
+      assert.ok(baseline && candidate);
+      assert.equal(candidate.improvements, 2);
+      assert.equal(candidate.regressions, 0);
+      assert.equal(candidate.diagnostics?.modelCalls, 4);
+      assert.equal(candidate.diagnostics?.tokens, 24);
+      for (const result of candidate.byTrial) {
+        assert.deepEqual(result.checkChanges, {
+          authorized: { improvements: [1], regressions: [] },
+        });
+      }
+      assert.deepEqual(baseline.byTrial[0]?.failures, [{ seed: 1, checks: ['authorized'] }]);
+      assert.doesNotMatch(JSON.stringify(summary), /Submit invoice|Action: file/);
+
+      // A stable input cannot compensate for a drifting private reference.
+      let revision = 0;
+      const drifting = filings(() => (++revision <= 2 ? 'file' : 'hold'));
+      await assert.rejects(
+        drifting.compare(
+          {
+            baseline: () => ({ action: 'file' }),
+            candidate: () => assert.fail('Changed reference reached the candidate'),
+          },
+          { split: 'validation', verifyPairs: true },
+        ),
+        /did not reproduce its input and reference/,
+      );
+      return {
+        cases: summary.distinctCases,
+        fixed: candidate.improvements,
+        trials: summary.trials,
+      };
+    },
+  },
   {
     id: '40-training/step-episode',
     title: 'Drive a trained executor while support answers the other stages',

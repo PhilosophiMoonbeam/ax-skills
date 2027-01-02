@@ -1,6 +1,6 @@
 # AxAgent Observability
 
-Use for execution admission, runtime visibility, usage accounting, progress, callbacks, logs, and traces in `@ax-llm/ax`. Source API snapshot: 25.6.16. See [agent authoring](agent.md), [RLM execution and replay](agent-rlm.md), and [memory and skills](agent-memory-skills.md).
+Use for execution admission, runtime visibility, usage accounting, progress, callbacks, logs, and traces in `@ax-llm/ax`. Source API snapshot: 25.6.19. See [agent authoring](agent.md), [RLM execution and replay](agent-rlm.md), and [memory and skills](agent-memory-skills.md).
 
 ## Choose the smallest hook
 
@@ -10,12 +10,14 @@ Use for execution admission, runtime visibility, usage accounting, progress, cal
 | Development prompt/runtime trace | `debug: true` |
 | Structured per-turn submitted code, runtime result, observation/replay output, provider thoughts, actor stage | `actorTurnCallback` |
 | Context selection, relevance hints, prompt pressure, and compaction | [`onContextEvent`](#context-event-observability) |
+| Planned stages, actual paths, skips, duration and run usage | [`getExecutionPlan`, `onProgress`, `onRun`](#stage-progress-and-run-reports) |
 | Actor-emitted real-time task progress | `agentStatusCallback` |
 | Calls that reach a host runtime binding, before handler execution | `onFunctionCall` |
 | Model prompts/responses after a run | `getChatLog()` |
 | Route or label an individual model call by stage | [`AxAIServiceOptions.stageIdentity`](#stage-identity) |
 | Capture a stage model reply, its prompt, and its verdict | [`onTurnRecord`](#turn-records) |
 | Centralized chat/embedding usage across APIs, users, agents, services | `axGlobals.onUsage` with `usageContext` |
+| Compare policy attempts in a TypeScript environment | [`diagnostics: true` and `ctx.runOptions`](#environment-diagnostics) |
 | Actor/responder token usage | `getUsage()`, `resetUsage()` |
 | Context/task stage usage | `getStagedUsage()` |
 | Ax program traces | `getTraces()` |
@@ -132,6 +134,31 @@ await supportAgent.forward(
 - Multi-process/serverless accounting requires a shared durable pipeline, not an in-memory application-wide total. The best-effort observer is not itself a durable ledger or provider billing reconciliation; missing events do not prove zero provider cost.
 - Keep identifiers opaque and attributes low-cardinality; exclude prompts, responses, secrets, and sensitive payloads.
 - Token events do not estimate currency cost; apply a versioned provider/model pricing table downstream.
+
+## Environment diagnostics
+
+In a TypeScript [paired comparison](train.md#compare-policies-on-the-same-cases), enable `diagnostics: true` and forward **both** parts of the policy's `ctx.runOptions`. For example, with an attempt-local agent and authenticated application attribution:
+
+```typescript
+return assistant.forward(llm, ctx.input, {
+  ...ctx.runOptions,
+  usageContext: { ...trustedAttribution, ...ctx.runOptions.usageContext },
+});
+```
+
+- `onTurnRecord` supplies the recorded turns, correction count and execution errors. The environment's `usageContext.runId` correlates instrumented model calls, retries and tool outcomes while that attempt runs. Passing only `ctx.onTurnRecord`, replacing the ID or dropping it in a wrapper loses metering. Preserve trusted tenant/user attribution separately; the ID neither authorizes work nor isolates state.
+- The [attempt meter](https://github.com/ax-llm/ax/blob/25.6.19/src/ax/util/runDiagnostics.ts) closes before verification. `modelCalls` is `null` without metered calls; `tokens` is `null` without complete totals. Recorded-turn usage can differ. A pre-dispatch `toolRejections` count is separate from dispatched `toolCalls`; `toolInterrupted` counts dispatches without a recorded completion or failure. None proves whether an effect committed.
+- Diagnostics do not require or replace `axGlobals.onUsage`. Use the observer for attributed, reported provider usage across calls, not to reconstruct an attempt's execution or bill.
+
+## Stage progress and run reports
+
+Inspect the [stage plan](agent.md#stage-execution-in-typescript) before a run. In TypeScript, pass `onProgress` and/or `onRun` to `forward` or `streamingForward`:
+
+- `onProgress(event)` reports path transitions, not actor-authored status messages. `path` and `status` identify the event; `route`, `model`, `turn`, `durationMs` and `tokens` are optional. A direct answer reports `root/executor` as `skipped`, not `completed`.
+- `onRun(report)` receives the `AxFlowRunReport`: `runId`, `status`, `durationMs`, `events` and `usage`. Capture it in the callback. A report can have a generated ID even when `stageIdentity.runId` is absent; supply `usageContext.runId` to correlate across hooks. Closing a stream during responder output reports the responder and run as `aborted`, not a completed answer.
+- These are execution metadata, not prompts, per-retry records or tool receipts. Use [turn records](#turn-records) for replies and [agent optimization](agent-optimize.md) to compare plans. See [`09-agents/direct-response`](../examples/09-agents.ts).
+
+[Generated agents](agent.md#generated-stage-plans) expose stage progress and a final report for direct calls in either delivery mode. Read the latest report before reuse for stage outcomes, elapsed time and run usage. Early stream stop reports an aborted responder and run. Python, Rust and C++ use `get_execution_plan` / `get_last_run_report`, Go uses `GetExecutionPlan` / `GetLastRunReport`, and Java uses `getExecutionPlan` / `getLastRunReport`. TypeScript uses the callback, not a report getter.
 
 ## Stage identity
 
@@ -358,7 +385,9 @@ type AxChatLogEntry = {
 
 ### Usage and trace access
 
-`getUsage()` splits actor/responder usage. `getStagedUsage()` splits pipeline stages: `ctx` has distiller actor usage; `task` has executor actor and responder usage. Reported [context decision](agent-memory-skills.md#optional-context-selection) usage belongs to the actor stage that made the decision, not the responder. Use [`axGlobals.onUsage`](#centralized-usage-observer) for centralized reported usage rather than counting context events. `getTraces()` returns program traces, not chat messages or token summaries. `resetUsage()` resets actor and responder usage together.
+TypeScript `getUsage()` splits actor/responder usage. `getStagedUsage()` splits pipeline stages: `ctx` has distiller actor usage; `task` has executor actor and responder usage. Reported [context decision](agent-memory-skills.md#optional-context-selection) usage belongs to the actor stage that made the decision, not the responder. Generated agent usage can expose a separate `decisions` list; its rows also enter the generated run report. Do not count them twice or assume that field exists in TypeScript.
+
+Use [`axGlobals.onUsage`](#centralized-usage-observer) for centralized reported usage rather than counting context events. `getTraces()` returns program traces, not chat messages or token summaries. `resetUsage()` resets actor and responder usage together.
 
 ```typescript
 const usage = myAgent.getUsage();

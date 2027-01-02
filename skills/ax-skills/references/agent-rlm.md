@@ -1,6 +1,6 @@
 # AxAgent RLM Runtime, Context Policy, and Semantic Queries
 
-Source API snapshot: `@ax-llm/ax` 25.6.16. Use for RLM code execution, `AxJSRuntime`, `contextFields`, `contextPolicy`, `promptLayout`, `liveRuntimeState`, stage prompts, `executorModelPolicy`, `maxRuntimeChars`, `agent.test(...)`, `llmQuery(...)`, `recursionOptions`, and long-running runtime behavior. See [agent setup](agent.md) for child agents, tools, clarification, and `bubbleErrors`; [observability](agent-observability.md) for callbacks and records; [memory and skills](agent-memory-skills.md) for persistent orientation, retrieval, and skill loading.
+Source API snapshot: `@ax-llm/ax` 25.6.19. Use for RLM code execution, `AxJSRuntime`, `contextFields`, `contextPolicy`, `promptLayout`, `liveRuntimeState`, stage prompts, `executorModelPolicy`, `maxRuntimeChars`, `agent.test(...)`, `llmQuery(...)`, `recursionOptions`, and long-running runtime behavior. See [agent setup](agent.md) for child agents, tools, clarification, and `bubbleErrors`; [observability](agent-observability.md) for callbacks and records; [memory and skills](agent-memory-skills.md) for persistent orientation, retrieval, and skill loading.
 
 ## Use These Defaults
 
@@ -113,6 +113,8 @@ An ordinary failed member does not discard successful siblings; retry only faile
 
 The Python, Go, Rust, Java, and C++ [runtime-mode actor loops](https://github.com/ax-llm/ax/blob/25.6.6/ir/axcore/agent.axir) can reask the distiller or executor up to three times on cutoff, including streaming: first unchanged, then with the shorter-step note. They match the surfaced message rather than walking a cause chain. Empty cutoffs report the max-token error; malformed tool-call payloads can instead take generated tool-error recovery. The port-only `actorMode: 'completion'` path and empty non-cutoff replies are outside this scope. `validation_retries` is separate. The responder also supports unchanged reasks and versioned streaming replacement.
 
+For generated runtime latency, measure cold setup separately from actor turns. Go's Goja compiles fixed setup once per process and installs protected console and host bindings once per session. Python QuickJS serializes the first WebAssembly module load and batches initial globals and callable bindings. Infer neither session reuse nor isolation from these setup optimizations. They do not describe TypeScript `AxJSRuntime`. See [stage reports](agent-observability.md#stage-progress-and-run-reports) for run-level timing.
+
 The five embedded JavaScript profiles opt in to observation boundaries. Custom runtimes declare support through `SupportsObservationBoundaries()` in Go, `supports_observation_boundaries` in Python, Rust, and C++, or `supportsObservationBoundaries()` in Java. Only opt-in runtimes get the `agentCallables` pause protocol, per-turn `observationChars`, executor `batch(...)`, result-policy labels, and pause instructions. Other runtimes run host calls directly, can combine discovery with other code, and keep their own output limits.
 
 - Batch calls take a non-empty list of registered `{ name, args }` entries; omitted args default to `{}` and positional arrays map onto schema property order. Preflight gathers missing contracts before dispatch. Exclude native background tools. Ordinary members run with bounded concurrency and return settled results in input order; delegated agents run on the parent run's owning thread. Result order does not imply effect order.
@@ -173,7 +175,7 @@ Top-level controls:
 
 - `recursionOptions.ai`: routes `llmQuery(...)` from either actor stage to the configured sub-query service.
 - `recursionOptions.model`, `modelConfig`, and other forward options: tune the AxGen call used by `llmQuery(...)`.
-- `maxSubAgentCalls`: shared budget for `llmQuery(...)` and automatic context selection across the whole run. Default is `100`.
+- `maxSubAgentCalls`: shared budget for `llmQuery(...)` and [optional context selection](agent-memory-skills.md#optional-context-selection) across the whole run. Default `100`. Preload consumes one slot per attempt; advisory reranking can consume two. Local hints consume none.
 - `maxBatchedLlmQueryConcurrency`: caps batched `llmQuery([...])` concurrency.
 - `maxRuntimeChars`: interpreter and observation feedback ceiling, default `12000`. `full` uses the ceiling unchanged; other presets can reduce it as action history grows. See [dynamic output truncation](#dynamic-output-truncation).
 - `summarizerOptions`: default model/options for the internal checkpoint summarizer.
