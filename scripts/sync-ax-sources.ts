@@ -263,11 +263,39 @@ function pinsMatch(members: ReadonlyMap<string, Buffer>, manifest: SourceManifes
   return isDeepStrictEqual(pins, recorded);
 }
 
+function previewDiff(local: Buffer, published: Buffer): string {
+  const maxBytes = 128 * 1024;
+  if (local.length > maxBytes || published.length > maxBytes) {
+    return '\n  [diff omitted: member exceeds 128 KiB]';
+  }
+  const patch = Bun.diff.createPatch(local.toString(), published.toString(), {
+    context: 2,
+    maxEditLength: 128,
+  });
+  if (patch === undefined) return '\n  [diff omitted: more than 128 line edits]';
+
+  // Prefix every line and neutralize terminal controls and CI command markers on both sides.
+  const truncated = '\n  [diff truncated]';
+  const unsafe = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]|:(?=:)|#(?=#(?:vso|teamcity)?\[)/giu;
+  let preview = '';
+  let remaining = 4096 - truncated.length;
+  for (const line of patch.replace(/\n$/, '').split('\n')) {
+    if (line.length > remaining) return preview + truncated;
+    const safe = line.replace(unsafe, (char) => `\\u{${char.codePointAt(0)?.toString(16)}}`);
+    const row = `\n  | ${safe}`;
+    remaining -= Buffer.byteLength(row);
+    if (remaining < 0) return preview + truncated;
+    preview += row;
+  }
+  return preview;
+}
+
 export function compareSnapshot(
   members: ReadonlyMap<string, Buffer>,
   manifest: SourceManifest,
   publishedMembers: ReadonlyMap<string, Buffer>,
   upstream: PublicationIdentity,
+  preview = false,
 ): string[] {
   const messages: string[] = [];
   if (!pinsMatch(members, manifest)) {
@@ -282,7 +310,8 @@ export function compareSnapshot(
     const local = members.get(name);
     const published = publishedMembers.get(name);
     if (!local || !published || !local.equals(published)) {
-      messages.push(`Published source bytes/inventory differ: ${name}`);
+      const detail = preview && local && published ? previewDiff(local, published) : '';
+      messages.push(`Published source bytes/inventory differ: ${name}${detail}`);
     }
   }
   if (!isDeepStrictEqual(manifest.upstream, upstream)) {
@@ -406,6 +435,7 @@ export function updateSnapshot(
 const HELP = `Usage: bun scripts/sync-ax-sources.ts [--check | --update] [options]
 
   --check               Check source and publication drift without writing (default).
+  --diff                Preview bounded source changes in check mode only.
   --update              Update only preserved sources and source-manifest.json.
   --repo PATH           Repository root (default: this script's repository).
   --collection PATH     Collection path (default: skills/ax-skills).
@@ -417,6 +447,7 @@ Publication or source changes require downstream integration and a fresh semanti
 
 interface Options {
   check?: boolean;
+  diff?: boolean;
   update?: boolean;
   repo: string;
   collection: string;
@@ -432,6 +463,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
       args: argv,
       options: {
         check: { type: 'boolean' },
+        diff: { type: 'boolean' },
         update: { type: 'boolean' },
         repo: { type: 'string', default: resolve(import.meta.dir, '..') },
         collection: { type: 'string', default: 'skills/ax-skills' },
@@ -442,6 +474,8 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
     }).values;
     if (options.check && options.update)
       throw new Error('--check and --update are mutually exclusive');
+    if (options.diff && options.update)
+      throw new Error('--diff and --update are mutually exclusive');
   } catch (error) {
     console.error(`ERROR: ${message(error)}\n${HELP}`);
     return 2;
@@ -458,7 +492,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
     const manifestPath = `${collection}${sep}assets${sep}source-manifest.json`;
     const local = localSnapshot(repo, manifestPath);
     const { members, upstream } = await fetchPublication(options['index-url'], options['npm-url']);
-    const drift = compareSnapshot(local.members, local.manifest, members, upstream);
+    const drift = compareSnapshot(local.members, local.manifest, members, upstream, options.diff);
     if (options.update) {
       const changed = updateSnapshot(repo, manifestPath, members, upstream);
       console.log(

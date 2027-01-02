@@ -6,7 +6,7 @@ Pinned to `@ax-llm/ax`, `@ax-llm/ax-tools` and `@ax-llm/ax-ai-sdk-provider` **25
 
 For design or mechanism selection, start with [Architecture](../references/architecture.md), choose the smallest topology, then read the owning guide and one selected module. For a narrow change, go directly to its guide/module below. Progress **core contracts → selected mechanisms → compositions**; do not preload the example corpus. CLI discovery imports metadata from all numbered modules without running cases; this is not an instruction to load all source into an agent’s context.
 
-Run all commands in this index from the skill root: the directory containing `SKILL.md` and `examples/`, wherever the skill is installed or checked out. The examples use their own package and `bun.lock`; they do not need OMP, maintainer dependencies, original `upstream/` fixtures, an Ax checkout, repository scripts or additional skills. Use **Bun 1.4.5** and the package's pinned **Biome 2.6.10**. The authoritative `bun.lock` pins Zod 4.6.7, native TypeScript 7.0.2 and Node types 24.19.4.
+Run all commands in this index from the skill root: the directory containing `SKILL.md` and `examples/`, wherever the skill is installed or checked out. The examples use their own package and `bun.lock`; they do not need OMP, maintainer dependencies, original `upstream/` fixtures, an Ax checkout, repository scripts or additional skills. Use **Bun 1.5.0**. The frozen install supplies Biome 2.6.10, Zod 4.6.7, native TypeScript 7.1.2 and Node types 24.19.4.
 
 The overrides for `@ai-sdk/provider` 4.0.40 and `@ai-sdk/provider-utils` 5.0.88 match the exact dependencies declared by the pinned `ai` 7.1.1. Keep both overrides aligned when updating the `ai` pin. The examples package overrides the Ax Vercel adapter's Zod 3 dependency to the same Zod 4.6.7 used by the examples ([GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)); this is a collection-local override, not an upstream compatibility claim. See [`34-vercel/agent-parameters`](34-vercel.ts). Flow uses `@opentelemetry/api` 1.10.0 and `@opentelemetry/sdk-trace` 3.2.0 directly.
 
@@ -27,8 +27,8 @@ The frozen install downloads packages and writes `examples/node_modules` with li
 
 | Command | Behavior |
 | --- | --- |
-| `check` | Read-only, project-wide gate: strict Biome CI, then native TypeScript with `--noEmit`. |
-| `typecheck` | Project-wide TypeScript checking with `--noEmit`. |
+| `check` | Read-only, project-wide gate: strict Biome CI, then native TypeScript 7.1.2 with `--noEmit`. |
+| `typecheck` | Read-only project check with Bun’s built-in TypeScript 7.1 checker. `--no-script` bypasses the package’s `check` script. |
 | `lint` | Read-only linting; warnings fail the command. |
 | `format` | Writes layout changes only. |
 | `fix` | Writes safe lint fixes, enabled assists (including import organization), and layout changes; no unsafe fixes. |
@@ -158,7 +158,7 @@ For provider/API/threshold contracts retain `06-decisions`; for image/Box use `0
 
 These cases use injected I/O, not live services or model-quality evidence. Follow the same `list MODULE_BASENAME` → inspect `run(ctx)` → `offline CASE_ID` procedure above. For Flow and optimization boundaries, read [Ax composition and optimization](../references/typesafe.md#ax-composition-and-optimization), not the whole corpus.
 
-For the browser surface, run `bun run --no-env-file --cwd examples build:browser` to bundle with Bun, serve `examples/browser/` with a local static HTTP server and open `chrome-ai.html`. `check` includes this entry. Only a compatible Chrome profile can run its local model; scripted adapter fixtures and an unavailable-state rendering do not establish Gemini Nano inference. No model session or download starts on import.
+For the browser surface, run `bun run --no-env-file --cwd examples build:browser`. Bun checks the entry and its imports before writing the bundle. Serve `examples/browser/` with a local static HTTP server and open `chrome-ai.html`. Only a compatible Chrome profile can run its local model; scripted adapter fixtures and an unavailable-state rendering do not establish Gemini Nano inference. No model session or download starts on import.
 
 ## Selected offline cases
 

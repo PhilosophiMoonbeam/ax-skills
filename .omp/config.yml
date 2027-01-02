@@ -1,0 +1,4 @@
+lsp:
+  diagnosticsOnEdit: true
+  diagnosticsOnWrite: true
+  formatOnWrite: false

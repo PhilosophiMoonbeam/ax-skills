@@ -3,14 +3,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "bun --bun --no-env-file --no-install ./node_modules/@biomejs/biome/bin/biome ci --error-on-warnings && bun run --no-env-file typecheck",
+    "check": "bun --bun --no-env-file --no-install ./node_modules/@biomejs/biome/bin/biome ci --error-on-warnings && bun --bun --no-env-file --no-install ./node_modules/typescript/bin/tsc --noEmit",
     "fix": "bun --bun --no-env-file --no-install ./node_modules/@biomejs/biome/bin/biome check --write",
     "format": "bun --bun --no-env-file --no-install ./node_modules/@biomejs/biome/bin/biome format --write",
     "lint": "bun --bun --no-env-file --no-install ./node_modules/@biomejs/biome/bin/biome lint --error-on-warnings",
     "sources:check": "bun --no-env-file sync-ax-sources.ts --check",
     "sources:update": "bun --no-env-file sync-ax-sources.ts --update",
     "test:maintenance": "bun --no-env-file test",
-    "typecheck": "bun --bun --no-env-file --no-install ./node_modules/typescript/bin/tsc --noEmit",
+    "typecheck": "bun --no-env-file check --no-script -p tsconfig.json",
     "validate": "bun --no-env-file validate-ax-skills.ts"
   },
   "dependencies": {
@@ -20,12 +20,12 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
-    "@types/bun": "1.4.5",
-    "typescript": "7.0.2"
+    "@types/bun": "1.5.0",
+    "typescript": "7.1.2"
   },
-  "packageManager": "bun@1.4.5",
+  "packageManager": "bun@1.5.0",
   "engines": {
-    "bun": "1.4.5"
+    "bun": "1.5.0"
   },
   "trustedDependencies": []
 }

@@ -69,9 +69,10 @@
   <body>
     <h1>Ask Chrome’s local model with Ax</h1>
     <p>
-      This runs <strong>Gemini Nano through Chrome’s LanguageModel API</strong>, using
-      <code>@ax-llm/ax@25.4.20</code>. No API key, cloud inference or network fallback. Importing
-      the entry only inspects availability; it does not create a session or download a model.
+      This runs <strong>Gemini Nano through Chrome’s LanguageModel API</strong> using the
+      <code>@ax-llm/ax</code> version pinned in <code>examples/package.json</code>. No API key,
+      cloud inference or network fallback. Importing the entry only inspects availability; it does
+      not create a session or download a model.
     </p>
     <p id="capability">
       Capability not checked: build and serve the browser entry first (instructions below).
@@ -102,7 +103,7 @@
       <summary>1 · Build and open locally</summary>
       <p>
         From the skill root (the directory containing <code>SKILL.md</code>), enter
-        <code>examples/</code>. With Bun 1.4.5 and the collection dependencies installed, use:
+        <code>examples/</code>. With Bun 1.5.0 and the collection dependencies installed, use:
       </p>
       <pre>bun run --no-env-file build:browser</pre>
       <p>

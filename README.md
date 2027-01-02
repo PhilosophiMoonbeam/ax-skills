@@ -39,7 +39,7 @@ When prompted, select **`ax-skills`** and the target agent host. This collection
 
 The [example index](skills/ax-skills/examples/INDEX.md) maps every module, links its guide and explains fixture/live modes, prerequisites, effects and cleanup. The master routes to that single index rather than eagerly linking every module. Choose architecture → narrow guide → selected example for design work; narrow implementation tasks need only their owning guide/example. CLI metadata discovery imports modules without running cases; do not preload their source into the agent context.
 
-The examples package travels with the skill collection and needs no original fixtures, full Ax checkout or repository tooling. Use **Bun 1.4.5** and the package's pinned **Biome 2.6.10**. From this repository root:
+The examples package travels with the skill collection and needs no original fixtures, full Ax checkout or repository tooling. Use **Bun 1.5.0**. The frozen install supplies **TypeScript 7.1.2** and **Biome 2.6.10**. From this repository root:
 
 ```sh
 bun install --no-env-file --cwd skills/ax-skills/examples --frozen-lockfile --ignore-scripts
@@ -115,15 +115,18 @@ Source paths in the table are relative to `upstream/`; destinations are relative
 
 ## Routine synchronization and integration
 
-Track work in Beads: run `bd prime` and `bd ready`, then create or claim the relevant issue. Read `SKILLS_SPEC.md` and affected source and reference sections before editing. Maintainer tools use Bun 1.4.5. From the repository root:
+Track work in Beads: run `bd prime` and `bd ready`, then create or claim the relevant issue. Read `SKILLS_SPEC.md` and affected source and reference sections before editing. Maintainer tools use Bun 1.5.0. From the repository root:
 
 Maintainer source checks require the tracked `upstream/ax-llm` progressive fixtures. If missing, restore the exact archive pinned by the source manifest before synchronization or structural validation; the helper does not bootstrap a missing root. Preserve the other supplied specialist/nested inputs separately. Installed-skill users need none of these repository inputs.
 
 ```sh
 bun install --no-env-file --cwd scripts --frozen-lockfile --ignore-scripts
 bun run --no-env-file --cwd scripts sources:check
+bun run --no-env-file --cwd scripts sources:check --diff
 bun run --no-env-file --cwd scripts sources:update
 ```
+
+Use `--diff` only in check mode to preview changes from local (`-`) to published (`+`) sources. Each preview includes two lines of context, escapes terminal and CI command markers, and stops at 4 KiB of output. Members over 128 KiB on either side or changes over 128 line edits get a summary instead. Exact bytes and publication pins still determine drift, even when a preview is truncated or omitted.
 
 Check mode is read-only. Update mode validates the official publication and writes only `upstream/ax-llm` and the schema-2 manifest. It refuses unexpected local files, symlinks and unreviewed changes to pinned bytes. An added or removed archive member requires an explicit inventory and route review. The helper leaves the specialist wrappers, nested copies, historical supplement, curated guides, examples lockfile and audit receipts unchanged.
 
@@ -144,8 +147,8 @@ Keep one `SKILL.md`, with frontmatter name `ax-skills`, description within 1024 
 
 | Command | Behavior |
 | --- | --- |
-| `check` | Read-only, project-wide gate: strict Biome CI, then native TypeScript with `--noEmit`. |
-| `typecheck` | Project-wide TypeScript checking with `--noEmit`. |
+| `check` | Read-only, project-wide gate: strict Biome CI, then native TypeScript 7.1.2 with `--noEmit`. |
+| `typecheck` | Read-only project check with [Bun’s built-in TypeScript 7.1 checker](https://bun.com/docs/runtime/check). `--no-script` bypasses the package’s `check` script. |
 | `lint` | Read-only linting; warnings fail the command. |
 | `format` | Writes layout changes only. |
 | `fix` | Writes safe lint fixes, enabled assists (including import organization), and layout changes; no unsafe fixes. |
@@ -158,7 +161,13 @@ bun run --no-env-file --cwd skills/ax-skills/examples format 01-signatures.ts
 bun run --no-env-file --cwd skills/ax-skills/examples fix 01-signatures.ts
 ```
 
-For optional editor integration, start **OMP 19.5.1** (`omp`) from the trusted checkout root after installing both packages. The project uses a POSIX launcher; have Bun and Node on `PATH` (Node runs the native TypeScript npm launcher). Restart OMP after changing LSP commands; use `lsp reload` after dependency install changes. OMP reports file diagnostics after edits and writes using native TypeScript 7 and each package's pinned Biome policy. It does not autoformat.
+For optional editor integration, start **OMP** (tested with 19.9.2) from the trusted checkout root after installing both packages. The project uses a POSIX launcher; have Bun and Node on `PATH` (Node runs the native TypeScript npm launcher). OMP discovers native TypeScript and package-local Biome on demand. Run `lsp reload --file '*'` after reinstalling. Project settings enable diagnostics on edits and writes without autoformatting.
+
+Use OMP’s `js-debug-adapter` with [vscode-js-debug](https://github.com/microsoft/vscode-js-debug/releases) for Node, not Bun. To debug a Bun fixture, start the [WebKit inspector](https://bun.com/docs/runtime/debugger) from the checkout root and connect to the printed loopback endpoint:
+
+```sh
+bun --no-env-file --no-install --inspect-brk=127.0.0.1:6499 skills/ax-skills/examples/run.ts 01-signatures
+```
 
 Use both explicit Bun checks as the quality gate, not a root LSP `*` query:
 

@@ -362,6 +362,97 @@ describe('archive integrity', () => {
   });
 });
 
+async function checkOutput(repo: string, indexUrl: string, npmUrl: string, ...flags: string[]) {
+  const child = Bun.spawn(
+    [
+      process.execPath,
+      '--no-env-file',
+      '--no-install',
+      join(import.meta.dir, 'sync-ax-sources.ts'),
+      '--repo',
+      repo,
+      '--index-url',
+      indexUrl,
+      '--npm-url',
+      npmUrl,
+      ...flags,
+    ],
+    { stderr: 'pipe' },
+  );
+  const stderr = await new Response(child.stderr).text();
+  return { stderr, status: await child.exited };
+}
+
+describe('source drift previews', () => {
+  test('shows escaped local-to-published context only on request without writing', () =>
+    withSnapshot(async ({ repo, members }) => {
+      const before = snapshotTree(repo);
+      members.set(
+        TRAIN,
+        Buffer.from(`# ${TRAIN}\nUpdated café.\n::warning::notice\r##[error]bad\x1b[2J\u202e\n`),
+      );
+      await withPublication(members, async (indexUrl, npmUrl) => {
+        const plain = await checkOutput(repo, indexUrl, npmUrl, '--check');
+        expect(plain.status).toBe(1);
+        expect(plain.stderr).toContain(TRAIN);
+        expect(plain.stderr).not.toContain('Updated café.');
+        expect(plain.stderr).not.toContain('@@');
+
+        const { status, stderr } = await checkOutput(repo, indexUrl, npmUrl, '--check', '--diff');
+        expect(status).toBe(1);
+        expect(stderr).toContain(`|  # ${TRAIN}`);
+        expect(stderr).toContain('| -Source fixture.');
+        expect(stderr).toContain('| +Updated café.');
+        expect(stderr).toContain('\\u{1b}[2J\\u{202e}');
+        for (const marker of ['::', '##[', '\r', '\x1b', '\u202e']) {
+          expect(stderr).not.toContain(marker);
+        }
+        expect(snapshotTree(repo)).toEqual(before);
+      });
+    }));
+
+  test('limits member size, edit distance and escaped output without hiding drift', () =>
+    withSnapshot(async ({ repo, members }) => {
+      members.set(TRAIN, Buffer.alloc(128 * 1024 + 1, 0x78));
+      members.set(QUICKSTART, Buffer.from('replacement\n'.repeat(200)));
+      members.set('references/ax-ai.md', Buffer.from(`first\n${'界'.repeat(2000)}\nlast\n`));
+      await withPublication(members, async (indexUrl, npmUrl) => {
+        const { status, stderr } = await checkOutput(repo, indexUrl, npmUrl, '--diff');
+        expect(status).toBe(1);
+        expect(stderr).toContain('member exceeds 128 KiB');
+        expect(stderr).toContain('more than 128 line edits');
+        expect(stderr).toContain('| +first');
+        expect(stderr).toContain('[diff truncated]');
+        expect(stderr).not.toContain('| +last');
+        expect(Buffer.byteLength(stderr)).toBeLessThan(5000);
+      });
+    }));
+
+  test('reports revision-only drift without a source patch', () =>
+    withSnapshot(({ repo, manifestPath, manifest, members }) =>
+      withPublication(members, async (indexUrl, npmUrl) => {
+        const upstream = { ...identity(members, indexUrl), git_commit: 'b'.repeat(40) };
+        putFile(manifestPath, JSON.stringify({ ...manifest, upstream }));
+        const { status, stderr } = await checkOutput(repo, indexUrl, npmUrl, '--diff');
+        expect(status).toBe(1);
+        expect(stderr).toContain('identity differs');
+        expect(stderr).not.toContain('Published source bytes');
+        expect(stderr).not.toContain('@@');
+      }),
+    ));
+
+  test('rejects --diff with --update without writing', () =>
+    withSnapshot(({ repo, members }) =>
+      withPublication(nextMembers(members), async (indexUrl, npmUrl) => {
+        const before = snapshotTree(repo);
+        const result = await checkOutput(repo, indexUrl, npmUrl, '--update', '--diff');
+        expect(result.status).toBe(2);
+        expect(result.stderr).toContain('--diff and --update are mutually exclusive');
+        expect(snapshotTree(repo)).toEqual(before);
+      }),
+    ));
+});
+
 describe('snapshot maintenance', () => {
   test('detects HTTP drift read-only, then imports exact sources and changes only their pins', () =>
     withSnapshot(async ({ repo, manifestPath, members }) => {

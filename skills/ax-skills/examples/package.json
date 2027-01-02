@@ -13,8 +13,8 @@
     "browser/"
   ],
   "scripts": {
-    "build:browser": "bun build --no-env-file browser/chrome-ai.ts --target=browser --conditions=browser --format=esm --external='node:*' --outfile=browser/dist/chrome-ai.js",
-    "check": "bun --bun --no-env-file --no-install ./node_modules/@biomejs/biome/bin/biome ci --error-on-warnings && bun run --no-env-file typecheck",
+    "build:browser": "bun build --no-env-file --check browser/chrome-ai.ts --target=browser --conditions=browser --format=esm --external='node:*' --outfile=browser/dist/chrome-ai.js",
+    "check": "bun --bun --no-env-file --no-install ./node_modules/@biomejs/biome/bin/biome ci --error-on-warnings && bun --bun --no-env-file --no-install ./node_modules/typescript/bin/tsc --noEmit",
     "fix": "bun --bun --no-env-file --no-install ./node_modules/@biomejs/biome/bin/biome check --write",
     "format": "bun --bun --no-env-file --no-install ./node_modules/@biomejs/biome/bin/biome format --write",
     "lint": "bun --bun --no-env-file --no-install ./node_modules/@biomejs/biome/bin/biome lint --error-on-warnings",
@@ -25,7 +25,7 @@
     "offline:node": "node run.ts",
     "setup:sqlite": "bun run --no-env-file --cwd node_modules/better-sqlite3 install",
     "setup:sqlite:prebuilt": "bun run --no-env-file --cwd node_modules/better-sqlite3 prebuild-install",
-    "typecheck": "bun --bun --no-env-file --no-install ./node_modules/typescript/bin/tsc --noEmit"
+    "typecheck": "bun --no-env-file check --no-script -p tsconfig.json"
   },
   "overrides": {
     "@ai-sdk/provider": "4.0.40",
@@ -44,11 +44,11 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
     "@types/node": "24.19.4",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
-  "packageManager": "bun@1.4.5",
+  "packageManager": "bun@1.5.0",
   "engines": {
-    "bun": "1.4.5"
+    "bun": "1.5.0"
   },
   "trustedDependencies": []
 }
