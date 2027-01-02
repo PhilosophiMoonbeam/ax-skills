@@ -1,7 +1,7 @@
 ---
 name: ax-audio
 description: This skill helps an LLM generate correct audio code with @ax-llm/ax. Use when the user asks about ai.transcribe(), ai.speak(), signature audio inputs or outputs, agent audio behavior, .chat() conversational audio, OpenAI audio or realtime models, Gemini Live native audio, Grok Voice Agent models, voices, formats, transcripts, or how audio fits with structured outputs.
-version: "25.6.16"
+version: "25.6.19"
 ---
 
 # Audio I/O Codegen Rules (@ax-llm/ax)
@@ -47,14 +47,15 @@ console.log(speech.transcript);
 
 Providers without the requested batch audio capability throw `AxMediaNotSupportedError`.
 
-TypeScript's OpenAI `speak()` uses `gpt-realtime-2.1-mini` with the `alloy`
+OpenAI `speak()` uses `gpt-realtime-2.1-mini` with the `alloy`
 voice and returns mono 24 kHz WAV by default. Use `format: 'pcm16'` (or
 `'pcm'`) for raw samples. The Realtime path takes a WebSocket constructor with
-header support. Pass `options.webSocket` if the runtime does not supply one.
+header support. In TypeScript, pass `options.webSocket` if the runtime does not
+supply one. Install `axllm[realtime]` for Python, enable the `realtime` feature
+for Rust, or build with `AXLLM_ENABLE_REALTIME=ON` for C++.
 When you request MP3, AAC, FLAC, Opus, or the `fable`, `nova`, or `onyx` voices
 without a model override, Ax uses `gpt-audio-1.5` through Chat Completions.
-Generated SDKs use that HTTP path
-with MP3 by default. Explicit legacy TTS models use `/audio/speech` until
+Explicit legacy TTS models use `/audio/speech` until
 their January 6, 2027 shutdown. Realtime supports speed values from 0.25 to
 1.5. The Chat Completions path passes speech speed as a model instruction.
 
